@@ -1,15 +1,15 @@
 """The notifications outbox: rows written with the event that causes them, sent by the worker.
 
-Also who gets the notifications of US8 and the reports' one (contracts/notifications.md), the
-switches of each account and its push devices.
+Also who gets the notifications of US8, the reports' one and the Wordle reminder
+(contracts/notifications.md), the switches of each account and its push devices.
 """
 
 import uuid
 from collections.abc import Iterable, Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Text, and_, cast, delete, func, or_, select, update
+from sqlalchemy import Text, and_, cast, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,14 +30,19 @@ from sibylle.db.models import (
 )
 from sibylle.domain.lifecycle import State
 from sibylle.domain.notifications import (
+    ABOUT_A_PRONO,
     CLOSING_SOON,
     Channel,
     NotificationType,
+    on_by_default,
     reminder_base,
     reminder_step,
+    wordle_reminder_day,
 )
 from sibylle.domain.permissions import Action, can
+from sibylle.domain.seasons import PARIS
 from sibylle.realtime import bus
+from sibylle.services import minigames
 
 
 async def enqueue(
@@ -82,9 +87,12 @@ async def enqueue_many(session: AsyncSession, rows: Sequence[dict[str, Any]]) ->
         .returning(Notification.id)
     )
     added = result.all()
-    # The bubbles of whoever is on the app move at once (the event leaves with the commit).
+    # The bubbles of whoever is on the app move at once (the event leaves with the commit). The
+    # Wordle reminder is in none.
     for account_id, org_id in {
-        (row["account_id"], row.get("org_id")) for row in rows if row.get("account_id")
+        (row["account_id"], row.get("org_id"))
+        for row in rows
+        if row.get("account_id") and row["type"] in ABOUT_A_PRONO
     }:
         if org_id is not None:
             await _changed(session, account_id, org_id, "notification.created")
@@ -370,6 +378,67 @@ async def message_posted(
     return await enqueue_many(session, rows)
 
 
+def _wordle_key(member: Membership, day: date) -> str:
+    return f"{NotificationType.WORDLE_REMINDER.value}:{member.org_id}:{day}:{member.account_id}"
+
+
+async def queue_wordle_reminders(session: AsyncSession) -> int:
+    """« Wordle pas encore fait », from 18:00 (Paris) until midnight, once a day in each of the
+    member's newsrooms, when their game of the day is not over: not begun, or begun and neither
+    won nor lost. Its switches stay off until turned on (`on_by_default`): only the members with
+    one of them on are queued, those already reminded today left out, so that the job's run each
+    minute queues each reminder once and nothing for the others."""
+    day = wordle_reminder_day(clock.now())
+    if day is None:
+        return 0
+    queued = func.concat(
+        f"{NotificationType.WORDLE_REMINDER.value}:",
+        Membership.org_id,
+        f":{day}:",
+        Membership.account_id,
+    )
+    rows = (
+        await session.execute(
+            select(Membership, Organisation.title)
+            .join(Account, Account.id == Membership.account_id)
+            .join(Organisation, Organisation.id == Membership.org_id)
+            .where(
+                Membership.status == "active",
+                Account.deleted_at.is_(None),
+                Organisation.deleted_at.is_(None),
+                exists().where(
+                    NotificationPref.account_id == Membership.account_id,
+                    NotificationPref.type == NotificationType.WORDLE_REMINDER.value,
+                    NotificationPref.enabled,
+                ),
+                ~exists().where(Notification.dedupe_key == queued),
+            )
+            .order_by(Membership.joined_at, Membership.id)
+        )
+    ).all()
+    titles = {member.id: title for member, title in rows}
+    left = await minigames.wordle_unfinished(session, [member for member, _ in rows], day)
+    return await enqueue_many(
+        session,
+        [
+            _row(
+                NotificationType.WORDLE_REMINDER,
+                member,
+                _wordle_key(member, day),
+                {
+                    "org_id": str(member.org_id),
+                    "org_title": titles[member.id],
+                    "member_id": str(member.id),
+                    "day": day.isoformat(),
+                    "tries": tries,
+                    "streak": streak.current,
+                },
+            )
+            for member, tries, streak in left
+        ],
+    )
+
+
 async def still_relevant(session: AsyncSession, notification: Notification) -> bool:
     """Whether the notification still has an object when it leaves (otherwise `skipped`)."""
     payload = notification.payload
@@ -377,11 +446,20 @@ async def still_relevant(session: AsyncSession, notification: Notification) -> b
     if member is None or member.status != "active":
         return False
     org = await session.get(Organisation, member.org_id)
+    if org is None or org.deleted_at is not None:
+        return False
+    type = NotificationType(notification.type)
+    if type is NotificationType.WORDLE_REMINDER:
+        # The word changes at midnight; a game over since leaves nothing to remind.
+        day = date.fromisoformat(payload["day"])
+        return day == clock.now().astimezone(PARIS).date() and bool(
+            await minigames.wordle_unfinished(session, [member], day)
+        )
     prono = await session.get(Prono, uuid.UUID(payload["prono_id"]))
     # A deleted prono has nothing left to show: its page answers 404.
-    if org is None or org.deleted_at is not None or prono is None or prono.deleted_at is not None:
+    if prono is None or prono.deleted_at is not None:
         return False
-    match NotificationType(notification.type):
+    match type:
         case NotificationType.NEW_PRONO:
             return prono.state == State.OPEN.value
         case NotificationType.CLOSING_SOON:
@@ -422,13 +500,14 @@ async def still_relevant(session: AsyncSession, notification: Notification) -> b
 
 
 def _mine(account_id: uuid.UUID, *org_ids: uuid.UUID) -> list[Any]:
-    """The newsroom's notifications of this account (not the e-mails to an address without an
-    account), whatever became of their push and e-mail: `skipped` also says that no channel could
-    carry one, and the app still shows it to a member who switched both off."""
+    """The newsroom's notifications of this account about a prono (not the e-mails to an address
+    without an account, nor the Wordle reminders), whatever became of their push and e-mail:
+    `skipped` also says that no channel could carry one, and the app still shows it to a member
+    who switched both off."""
     return [
         Notification.account_id == account_id,
         Notification.org_id.in_(org_ids),
-        Notification.type.in_([type.value for type in NotificationType]),
+        Notification.type.in_([type.value for type in ABOUT_A_PRONO]),
     ]
 
 
@@ -598,7 +677,8 @@ async def mark_read(
 
 
 async def prefs(session: AsyncSession, account_id: uuid.UUID) -> list[tuple[str, str, bool]]:
-    """The switches (two per type), in the contract's order; the ones never touched are on."""
+    """The switches (two per type), in the contract's order; the ones never touched are on, but
+    the Wordle reminder's (`on_by_default`)."""
     stored = {
         (pref.type, pref.channel): pref.enabled
         for pref in await session.scalars(
@@ -606,7 +686,7 @@ async def prefs(session: AsyncSession, account_id: uuid.UUID) -> list[tuple[str,
         )
     }
     return [
-        (type.value, channel.value, stored.get((type.value, channel.value), True))
+        (type.value, channel.value, stored.get((type.value, channel.value), on_by_default(type)))
         for type in NotificationType
         for channel in Channel
     ]

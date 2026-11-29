@@ -1,8 +1,10 @@
 """Web Push (VAPID): the message is encrypted for the device and handed to its browser's push
-service, which keeps it 12 hours for a device that is off."""
+service, which keeps it 12 hours for a device that is off (a Wordle reminder only until
+midnight: `push_ttl`)."""
 
 import json
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Protocol
 
 from pywebpush import WebPushException, webpush_async
@@ -23,14 +25,18 @@ class Device:
 
 
 class PushSender(Protocol):
-    async def send(self, device: Device, message: dict[str, str], *, urgency: str) -> None: ...
+    async def send(
+        self, device: Device, message: dict[str, str], *, urgency: str, ttl: timedelta = PUSH_TTL
+    ) -> None: ...
 
 
 class WebPushSender:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    async def send(self, device: Device, message: dict[str, str], *, urgency: str) -> None:
+    async def send(
+        self, device: Device, message: dict[str, str], *, urgency: str, ttl: timedelta = PUSH_TTL
+    ) -> None:
         try:
             await webpush_async(
                 subscription_info={
@@ -41,7 +47,7 @@ class WebPushSender:
                 vapid_private_key=self.settings.vapid_private_key,
                 # pywebpush adds `aud` and `exp` to the dict it gets: a fresh one each time.
                 vapid_claims={"sub": self.settings.vapid_subject},
-                ttl=int(PUSH_TTL.total_seconds()),
+                ttl=int(ttl.total_seconds()),
                 headers={"Urgency": urgency},
                 timeout=10,
             )
@@ -56,12 +62,17 @@ class MemoryPushSender:
     """Keeps the messages instead of sending them (tests)."""
 
     sent: list[tuple[str, dict[str, str], str]] = field(default_factory=list)
+    # How long each message sent would wait for a device that is off, in the order of `sent`.
+    ttls: list[timedelta] = field(default_factory=list)
     gone: set[str] = field(default_factory=set)
     fail: bool = False
 
-    async def send(self, device: Device, message: dict[str, str], *, urgency: str) -> None:
+    async def send(
+        self, device: Device, message: dict[str, str], *, urgency: str, ttl: timedelta = PUSH_TTL
+    ) -> None:
         if device.endpoint in self.gone:
             raise Gone(device.endpoint)
         if self.fail:
             raise ConnectionError("push service unavailable")
         self.sent.append((device.endpoint, message, urgency))
+        self.ttls.append(ttl)

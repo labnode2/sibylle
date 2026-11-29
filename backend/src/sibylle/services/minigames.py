@@ -829,6 +829,33 @@ async def _wordle_streaks(
     return {member_id: wordle_streak(played, day) for member_id, played in days.items()}
 
 
+async def wordle_unfinished(
+    session: AsyncSession, members: Sequence[Membership], day: date
+) -> list[tuple[Membership, int, WordleStreak]]:
+    """Those of `members` whose game of `day` is not over: not begun, or begun and neither won
+    nor lost. Each with the tries they made in it (0 when not begun) and their chain of wins,
+    still the one of the evening before (the 18:00 reminder, services/notifications.py)."""
+    if not members:
+        return []
+    games = {
+        game.membership_id: game
+        for game in await session.scalars(
+            select(WordleGame).where(
+                WordleGame.membership_id.in_([member.id for member in members]),
+                WordleGame.day == day,
+            )
+        )
+    }
+    left = [m for m in members if m.id not in games or games[m.id].state == "playing"]
+    if not left:
+        return []
+    streaks = await _wordle_streaks(session, [member.id for member in left], day)
+    return [
+        (member, len(games[member.id].guesses) if member.id in games else 0, streaks[member.id])
+        for member in left
+    ]
+
+
 async def _wordle_view(
     session: AsyncSession, member: Membership, game: WordleGame | None, today: WordleDay
 ) -> dict[str, Any]:

@@ -17,6 +17,7 @@ TYPES = [
     "report",
     "mention",
     "discussion",
+    "wordle_reminder",
 ]
 DEVICE = {
     "endpoint": "https://fcm.googleapis.com/fcm/send/telephone-de-cami",
@@ -24,13 +25,13 @@ DEVICE = {
 }
 
 
-async def test_two_switches_per_type_all_on_by_default(
+async def test_two_switches_per_type_all_on_by_default_but_the_wordle_reminder(
     make_account: MakeAccount, client_for: ClientFor
 ) -> None:
     cami = await client_for(await make_account())
     prefs = (await cami.get("/api/me/notification-prefs")).json()
     assert prefs == [
-        {"type": type, "channel": channel, "enabled": True}
+        {"type": type, "channel": channel, "enabled": type != "wordle_reminder"}
         for type in TYPES
         for channel in ("push", "email")
     ]
@@ -45,7 +46,13 @@ async def test_two_switches_per_type_all_on_by_default(
     )
     assert response.status_code == 200, response.text
     off = {(p["type"], p["channel"]) for p in response.json() if not p["enabled"]}
-    assert off == {("closing_soon", "email"), ("result", "push"), ("report", "email")}
+    assert off == {
+        ("closing_soon", "email"),
+        ("result", "push"),
+        ("report", "email"),
+        ("wordle_reminder", "push"),
+        ("wordle_reminder", "email"),
+    }
 
     again = await cami.put(
         "/api/me/notification-prefs",
@@ -55,8 +62,16 @@ async def test_two_switches_per_type_all_on_by_default(
         ],
     )
     off = {(p["type"], p["channel"]) for p in again.json() if not p["enabled"]}
-    assert off == {("result", "push")}
+    assert off == {("result", "push"), ("wordle_reminder", "push"), ("wordle_reminder", "email")}
     assert (await cami.get("/api/me/notification-prefs")).json() == again.json()
+
+    # The Wordle reminder is turned on, one channel at a time.
+    response = await cami.put(
+        "/api/me/notification-prefs",
+        json=[{"type": "wordle_reminder", "channel": "push", "enabled": True}],
+    )
+    on = {(p["type"], p["channel"]) for p in response.json() if p["enabled"]}
+    assert ("wordle_reminder", "push") in on and ("wordle_reminder", "email") not in on
 
 
 @pytest.mark.parametrize(

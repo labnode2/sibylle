@@ -1,6 +1,6 @@
 {{ kicker }} · {{ org_title | upper }}
 
-{{ question }}
+{{ headline }}
 
 {{ lead }}
 

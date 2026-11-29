@@ -32,7 +32,8 @@
       "designation_reminder": "{org_title} · Résultat à désigner : {question}",
       "report": "{org_title} · Nouveau signalement : {question}",
       "mention": "{org_title} · {author} t'a taggé : {question}",
-      "discussion": "{org_title} · Nouveau message : {question}"
+      "discussion": "{org_title} · Nouveau message : {question}",
+      "wordle_reminder": "{org_title} · Wordle : le mot du jour t'attend"
     }
   },
   "notify": {
@@ -72,6 +73,14 @@
       "title": "{org_title} · Nouveau signalement",
       "result_error": "Un membre signale un résultat erroné. À toi de trancher.",
       "content": "Un membre signale un contenu qui pose problème. À toi de trancher."
+    },
+    "wordle_reminder": {
+      "title": "{org_title} · Wordle du jour",
+      "headline": "Le mot du jour t'attend",
+      "new": "Tu n'as pas encore joué au Wordle du jour : le mot change à minuit.",
+      "begun_one": "Ta partie du jour n'est pas finie : il te reste un dernier essai avant minuit.",
+      "begun_other": "Ta partie du jour n'est pas finie : il te reste {tries_left} essais avant minuit.",
+      "streak": "Ta chaîne de {streak} victoires t'attend."
     }
   }
 }

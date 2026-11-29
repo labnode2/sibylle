@@ -1,0 +1,1 @@
+{% with kicker="WORDLE DU JOUR", action="Jouer au Wordle" %}{% include "fr/_notification.txt" %}{% endwith %}

@@ -36,7 +36,7 @@ PostgreSQL 18. Identifiants `uuid` (v7, triables par date) sauf mention contrair
 
 ### notification_prefs (préférences de notification)
 
-PK (`account_id`, `type`, `channel`) ; `type` ∈ `new_prono`, `closing_soon`, `result`, `designation_reminder` ; `channel` ∈ `push`, `email` ; `enabled` (vrai par défaut, ligne créée à la première modification).
+PK (`account_id`, `type`, `channel`) ; `type` ∈ `new_prono`, `closing_soon`, `result`, `designation_reminder`, `report`, `mention`, `discussion`, `wordle_reminder` ; `channel` ∈ `push`, `email` ; `enabled` (ligne créée à la première modification ; sans ligne, l'interrupteur est allumé, sauf ceux de `wordle_reminder`, coupés tant qu'on ne les allume pas).
 
 ### push_subscriptions
 

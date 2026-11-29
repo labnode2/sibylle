@@ -1,0 +1,5 @@
+{% extends "fr/base.html" %}
+{% block title %}Le mot du jour t'attend{% endblock %}
+{% block content %}
+{% with kicker="WORDLE DU JOUR", action="Jouer au Wordle" %}{% include "fr/_notification.html" %}{% endwith %}
+{% endblock %}

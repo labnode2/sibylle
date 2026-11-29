@@ -78,6 +78,30 @@ export async function keycloakLinkInMail(to: string, subject: string, count = 1)
   return link;
 }
 
+/** The text of the newest e-mail sent to `to` whose subject holds `subject` (Sibylle's own
+ *  e-mails, which the worker's jobs send to Mailpit too). */
+export async function mailIn(to: string, subject: string): Promise<string> {
+  let text = '';
+  await expect
+    .poll(
+      async () => {
+        const query = new URLSearchParams({ query: `to:"${to}" subject:"${subject}"` });
+        const found = (await (await fetch(`${MAILPIT}/api/v1/search?${query}`)).json()) as {
+          messages: { ID: string }[];
+        };
+        if (found.messages.length === 0) return false;
+        const newest = (await (
+          await fetch(`${MAILPIT}/api/v1/message/${found.messages[0]!.ID}`)
+        ).json()) as { Text: string };
+        text = newest.Text;
+        return true;
+      },
+      { message: `an e-mail « ${subject} » to ${to}`, timeout: 15_000 },
+    )
+    .toBe(true);
+  return text;
+}
+
 /** Back on Sibylle from Keycloak's pages, past the server's way back (/api/auth/callback). */
 export async function backOnSibylle(page: Page, testInfo: TestInfo): Promise<void> {
   const app = new URL(testInfo.project.use.baseURL!).origin;
@@ -180,6 +204,15 @@ export function sibylle(...args: string[]): string {
 /** Puts the simulated clock back on the real time. */
 export function resetClock(): void {
   sibylle('clock', 'set', new Date().toISOString().replace('Z', '+00:00'));
+}
+
+/** Sends every notification due, as the worker does each minute: in batches, until none is
+ *  left (those queued by the other tests too). */
+export function dispatchNotifications(): void {
+  for (let batch = 0; batch < 100; batch += 1) {
+    if (/: 0\s*$/.test(sibylle('jobs', 'run', 'dispatch_notifications'))) return;
+  }
+  throw new Error('dispatch_notifications still had notifications after 100 batches');
 }
 
 /** Moves the simulated clock and lets the worker open and close the pronos. */

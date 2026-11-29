@@ -8,15 +8,18 @@ import {
   backOnSibylle,
   call,
   createNewsroom,
+  dispatchNotifications,
   emailOf,
   invitationPath,
   joinWith,
   keycloakLinkInMail,
+  mailIn,
   newPerson,
   notes,
   orgIdOf,
   publishProno,
   resetClock,
+  sibylle,
 } from './helpers';
 
 test.beforeEach(resetClock);
@@ -146,7 +149,7 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
   await bet(cami, orgId, second.id);
   await expect(offer).toBeHidden();
 
-  // In her settings: this device, then the eight switches.
+  // In her settings: this device, then the switches, two per kind.
   await cami.goto('/compte#notifications');
   const settings = cami.getByRole('region', { name: 'NOTIFICATIONS' });
   await expect(settings).toContainText('ne sont pas activées sur cet appareil');
@@ -174,6 +177,11 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
     'aria-checked',
     'true',
   );
+  // The Wordle reminder at 18:00 waits for her to turn it on.
+  await expect(settings.getByRole('switch', { name: 'Rappel du Wordle par push' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
 
   // Off on this device: the server forgets it.
   const forgotten = cami.waitForResponse(
@@ -185,10 +193,12 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
 });
 
 // US2 of specs/002-keycloak-auth: Keycloak sends the address check at sign-up and again from the
-// settings; its link confirms the address and opens the notification e-mails.
+// settings; its link confirms the address and opens the notification e-mails. Then the first
+// one: the Wordle reminder at 18:00 (card #92), once she turns it on.
 test("the address check of Keycloak's e-mail opens the notification e-mails", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(90_000);
   const SUBJECT = 'Confirme ton adresse pour Sibylle';
   const cami = await newPerson(browser, testInfo, 'Camille');
   const email = emailOf(cami);
@@ -219,6 +229,28 @@ test("the address check of Keycloak's e-mail opens the notification e-mails", as
   // Landed here without a newsroom, the way home is still there.
   await cami.getByRole('link', { name: "Retour à l'accueil" }).click();
   await expect(cami.getByRole('heading', { name: 'Bienvenue sur Sibylle' })).toBeVisible();
+
+  // In her newsroom, the Wordle reminder by e-mail, off until she turns it on.
+  await createNewsroom(cami, 'Gazette du soir', 'Cami');
+  const orgId = orgIdOf(cami);
+  await cami.goto('/compte#notifications');
+  const wordle = settings.getByRole('switch', { name: 'Rappel du Wordle par e-mail' });
+  await expect(wordle).toHaveAttribute('aria-checked', 'false');
+  const saved = cami.waitForResponse(
+    (r) => r.url().endsWith('/api/me/notification-prefs') && r.request().method() === 'PUT',
+  );
+  await wordle.click();
+  expect((await saved).status()).toBe(200);
+  await expect(wordle).toHaveAttribute('aria-checked', 'true');
+
+  // 18:30 in Paris today (19:30 in summer), her Wordle not played: the worker sends it.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  sibylle('clock', 'set', `${today}T18:30:00+01:00`);
+  expect(sibylle('jobs', 'run', 'wordle_reminders')).toMatch(/^wordle_reminders: [1-9]/);
+  dispatchNotifications();
+  const mail = await mailIn(email, 'Gazette du soir · Wordle');
+  expect(mail).toContain("Tu n'as pas encore joué au Wordle du jour : le mot change à minuit.");
+  expect(mail).toContain(`/o/${orgId}/jeux/wordle`);
 });
 
 test('bubbles lead to a new prono without a reload, and go once it is opened', async ({

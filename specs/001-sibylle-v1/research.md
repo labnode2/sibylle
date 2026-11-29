@@ -163,6 +163,7 @@ Un·e journaliste ou la rédaction en chef dépose un dessin (16×16 ou 32×32) 
 
 - « Ferme dans 2 h » : une seule fois par prono et par membre, à la clôture moins 2 h, seulement s'il n'a pas parié ; jamais pour un prono de date « sans fin ».
 - Rappel de désignation : au créateur journaliste, ou au ou à la journaliste qui a validé la proposition ; à la date de résultat attendu (ou le lendemain de la clôture sans cette date), puis à J+1, J+3, J+7, puis chaque semaine, jusqu'à la désignation, la relance ou l'annulation.
+- Rappel du Wordle (carte #92, 29 novembre 2026, à la demande d'Emile : « recevoir une notif si pas fait le wordle avant 18h ») : à 18:00 (Paris), à chaque membre qui l'a allumé et dont la partie du jour n'est pas finie (pas commencée, ou commencée sans être gagnée ni perdue), une fois par jour et par rédaction. Ses deux interrupteurs sont coupés par défaut, les seuls : un rappel quotidien ne part pas sans qu'on l'ait demandé. La tâche `wordle_reminders` tourne chaque minute jusqu'à minuit, comme les autres : un `worker` redémarré après 18:00 l'envoie encore, et qui l'allume dans la soirée a celui du jour. Il dit ce qui reste à jouer (pas encore joué, ou les essais restants) et, dès 2 victoires d'affilée, la chaîne qui attend. Il ne part plus si la partie est finie entre-temps ou si minuit est passé, et le push n'attend un appareil éteint que jusqu'à minuit. Il ne mène à aucun prono : aucune bulle de l'appli ne le compte.
 
 ### J6. Pièces
 

@@ -269,6 +269,12 @@ def wordle_tries(level: int | None) -> int:
     return WORDLE_TRIES
 
 
+def wordle_tries_left(tries: int) -> int:
+    """The tries left in a game still on after `tries`: six minus those made, and the last
+    chance's seventh once six are missed (a game still on then has it)."""
+    return max(WORDLE_TRIES - tries, 1)
+
+
 def wordle_hint(word: str) -> str:
     """The last chance's hint: the word's letters in capitals and in alphabetical order, between
     spaces, a double letter twice. « matin » gives « A I M N T », « belle » « B E E L L »."""

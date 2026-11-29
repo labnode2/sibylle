@@ -30,6 +30,10 @@
     "discussion": {
       "label": "Discussions",
       "hint": "Un nouveau message dans une discussion où tu as écrit ou été tagué."
+    },
+    "wordle_reminder": {
+      "label": "Rappel du Wordle",
+      "hint": "À 18 h, si tu n'as pas encore fait le Wordle du jour."
     }
   },
   "channels": {

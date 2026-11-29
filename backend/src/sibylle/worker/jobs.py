@@ -69,6 +69,18 @@ async def designation_reminders() -> int:
         return await notifications.queue_designation_reminders(session)
 
 
+@job("wordle_reminders", minute="*")
+async def wordle_reminders() -> int:
+    """Queues, from 18:00 (Paris), « Wordle pas encore fait » for the members who switched it on
+    and whose game of the day is not over. Checked every minute until midnight, like the others,
+    so that a worker restarted after 18:00 still sends it, and a member who turns it on later in
+    the evening gets that day's."""
+    from sibylle.services import notifications
+
+    async with transaction() as session:
+        return await notifications.queue_wordle_reminders(session)
+
+
 @job("close_finished_seasons", minute="*")
 async def close_finished_seasons(org_id: uuid.UUID | None = None) -> int:
     """Closes each newsroom's season once it is over and its bets have their results; returns

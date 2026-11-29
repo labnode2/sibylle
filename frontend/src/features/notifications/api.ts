@@ -19,6 +19,7 @@ export const KINDS: NotificationKind[] = [
   'report',
   'mention',
   'discussion',
+  'wordle_reminder',
 ];
 export const CHANNELS: NotificationChannel[] = ['push', 'email'];
 

@@ -905,7 +905,14 @@ class PublicCard(BaseModel):
 # Notifications (US8)
 
 NotificationKind = Literal[
-    "new_prono", "closing_soon", "result", "designation_reminder", "report", "mention", "discussion"
+    "new_prono",
+    "closing_soon",
+    "result",
+    "designation_reminder",
+    "report",
+    "mention",
+    "discussion",
+    "wordle_reminder",
 ]
 NotificationChannel = Literal["push", "email"]
 

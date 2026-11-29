@@ -26,6 +26,7 @@ from sibylle.domain.minigames import (
     wordle_stage,
     wordle_streak,
     wordle_tries,
+    wordle_tries_left,
     wordle_word,
 )
 from sibylle.domain.seasons import PARIS
@@ -426,3 +427,7 @@ def test_with_every_word_out_lately_the_draw_takes_the_one_out_the_longest_ago()
         (DAY - timedelta(days=2), "aaaac"),
     ]
     assert wordle_pick(allowed, history, DAY) == "aaaab"
+
+
+def test_a_game_still_on_has_six_tries_less_those_made_then_the_last_chance() -> None:
+    assert [wordle_tries_left(made) for made in range(7)] == [6, 5, 4, 3, 2, 1, 1]

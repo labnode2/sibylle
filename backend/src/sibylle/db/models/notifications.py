@@ -42,13 +42,14 @@ class Notification(Base):
 
 
 class NotificationPref(Base):
-    """A switch turned off or back on; without a row, the type and channel are on."""
+    """A switch turned off or back on; without a row, the type and channel are on, but the
+    Wordle reminder's, off until turned on (domain/notifications.py, OFF_BY_DEFAULT)."""
 
     __tablename__ = "notification_prefs"
     __table_args__ = (
         CheckConstraint(
             "type IN ('new_prono', 'closing_soon', 'result', 'designation_reminder', 'report',"
-            " 'mention', 'discussion')",
+            " 'mention', 'discussion', 'wordle_reminder')",
             name="type",
         ),
         CheckConstraint("channel IN ('push', 'email')", name="channel"),
