@@ -5,7 +5,7 @@
 # /data/uploads.
 
 FROM python:3.14-slim AS build
-COPY --from=ghcr.io/astral-sh/uv:0.13.11 /uv /bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /bin/uv
 # Le bytecode compilé une fois pour toutes, des copies plutôt que des liens vers le cache (un
 # montage qui disparaît après la construction), le Python de l'image et pas un autre, et
 # l'environnement dans /app, qui passe tel quel dans l'image finale.
