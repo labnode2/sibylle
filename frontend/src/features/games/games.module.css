@@ -36,6 +36,14 @@
   color: var(--ink-2);
 }
 
+/* Under Pixel mystère's red countdown: why its end came forward. */
+.rushed {
+  margin: 0;
+  font: 600 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--danger);
+}
+
 .note {
   margin: 0;
   font: 500 12px/1.5 var(--font-mono);
@@ -298,6 +306,11 @@
 .gameLine {
   font: 500 11px/1.3 var(--font-mono);
   color: var(--ink-2);
+}
+
+/* The time left of a drawing whose end came forward (the rule of the half), as its countdown. */
+.gameRushed {
+  color: var(--danger);
 }
 
 /* What finding the drawing's word now would pay, after its time left: « +42 » and a gold

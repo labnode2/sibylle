@@ -90,11 +90,23 @@ class GameDefault(Base):
 
 
 class PixelPuzzle(Base):
-    """A Pixel mystère drawing: queued, then active (one per newsroom), then finished."""
+    """A Pixel mystère drawing: queued, then active (one per newsroom), then finished.
+
+    In play, its pixels show in a straight line from its anchor (`reveal_anchor_at` and
+    `reveal_anchor_count`, at first its opening and none) to all of them at `ends_at`, its
+    effective end (domain `drawing_end`): the end of its round (`round_ends_at`), or sooner the
+    end of the rule of the half (`rush_ends_at`, once more than half of the players found) or the
+    Monday 00:00 of a week to come without Pixel mystère. Each time the end moves, the anchor
+    moves to the pixels showing then: never one fewer, only another pace (research.md J4)."""
 
     __tablename__ = "pixel_puzzles"
     __table_args__ = (
         CheckConstraint("state IN ('queued', 'active', 'finished')", name="state"),
+        CheckConstraint(
+            "state <> 'active' OR (ends_at IS NOT NULL AND round_ends_at IS NOT NULL"
+            " AND reveal_anchor_at IS NOT NULL)",
+            name="active_end",
+        ),
         Index(
             "uq_pixel_puzzles_org_id_active",
             "org_id",
@@ -114,9 +126,17 @@ class PixelPuzzle(Base):
     words_normalized: Mapped[list[str]] = mapped_column(JSONB)
     # The pixels in the order they show, two bytes each, drawn once at creation.
     reveal_order: Mapped[bytes] = mapped_column(LargeBinary)
+    # The pixels shown at the worker's last minute, or the anchor's when the end moved.
     revealed_count: Mapped[int] = mapped_column(default=0, server_default="0")
     state: Mapped[str] = mapped_column(Text, default="queued", server_default="queued")
     started_at: Mapped[datetime | None]
+    # Set at the opening, kept once finished. `finished_at` is the end itself when the drawing
+    # ran to it, even if the worker noticed a little later: the next one starts from there.
+    ends_at: Mapped[datetime | None]
+    round_ends_at: Mapped[datetime | None]
+    rush_ends_at: Mapped[datetime | None]
+    reveal_anchor_at: Mapped[datetime | None]
+    reveal_anchor_count: Mapped[int] = mapped_column(default=0, server_default="0")
     finished_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 

@@ -2397,10 +2397,12 @@ export interface components {
             words: string[] | null;
             /** Ends At */
             ends_at: string | null;
-            /** Started At */
-            started_at: string | null;
-            /** Gain Ends At */
-            gain_ends_at: string | null;
+            /** Reveal Anchor At */
+            reveal_anchor_at: string | null;
+            /** Reveal Anchor Count */
+            reveal_anchor_count: number | null;
+            /** Rushed */
+            rushed: boolean;
             /** Gain Now */
             gain_now: number | null;
             /** Author Earned */

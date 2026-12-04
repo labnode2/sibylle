@@ -1032,13 +1032,21 @@ class PixelStatus(BaseModel):
     word: str | None
     # Every word of the drawing, the main one first, shown as `word` is.
     words: list[str] | None
-    # When an active drawing ends unless everyone finds it first; null once finished.
+    # When an active drawing ends unless everyone finds it first, its last pixels showing then:
+    # 08:00 seven days after the day it started, or sooner the end of the rule of the half or the
+    # Monday 00:00 of a week without Pixel mystère. Null once finished, as the anchor.
     ends_at: datetime | None
-    # What finding the word pays falls in a line from 50 to 3 laurels between `started_at` and
-    # `gain_ends_at` (the drawing's full week, even if the planning ends it sooner); `gain_now` is
-    # what it pays now, null when the member cannot play or the game ended.
-    started_at: datetime | None
-    gain_ends_at: datetime | None
+    # The pixels show in a line from `reveal_anchor_count` at `reveal_anchor_at` to all of them
+    # (`size` × `size`) at `ends_at`: `anchor + ceil((total − anchor) × elapsed / duration)`.
+    # The anchor moves to the pixels showing whenever the end moves.
+    reveal_anchor_at: datetime | None
+    reveal_anchor_count: int | None
+    # More than half of the players (the active members but the author) found, and the end came
+    # forward to the first 08:00 at least 24 hours after: the countdown turns red.
+    rushed: bool
+    # What finding the word pays now, by the pixels shown: `50 − round(47 × shown / total)`, a
+    # half rounded up, so 50 laurels with none and 3 with all of them. Null when the member
+    # cannot play or the game ended.
     gain_now: int | None
     # What the drawing has paid its author so far; null for everyone else.
     author_earned: int | None

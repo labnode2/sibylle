@@ -280,8 +280,9 @@ const active: PixelStatus = {
   word: null,
   words: null,
   ends_at: null,
-  started_at: null,
-  gain_ends_at: null,
+  reveal_anchor_at: null,
+  reveal_anchor_count: null,
+  rushed: false,
   gain_now: null,
   author_earned: null,
 };

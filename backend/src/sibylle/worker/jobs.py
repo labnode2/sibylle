@@ -139,12 +139,12 @@ async def pay_runner_week(org_id: uuid.UUID | None = None) -> int:
 
 @job("reveal_pixel_puzzles", minute="*")
 async def reveal_pixel_puzzles(org_id: uuid.UUID | None = None) -> int:
-    """Records the Pixel mystère pixels shown so far (in proportion to the time gone), ends
-    the drawings fully shown,
-    and starts the next ones. A week without Pixel mystère ends the drawing in play at its first
-    minute, its word given, and starts none (research.md J7). Checked every minute, so that a
-    worker restarted later catches up. `org_id` keeps one newsroom only (`sibylle games
-    reveal-pixel --org`)."""
+    """Ends the Pixel mystère drawings whose end has come or that everyone found, brings the
+    end of the others up to date (the rule of the half, the weeks to come) and records their
+    pixels shown so far, and starts the next ones (research.md J4). A week without Pixel mystère
+    ends the drawing in play at its first minute, its word given, and starts none (J7). Checked
+    every minute, so that a worker restarted later catches up. `org_id` keeps one newsroom only
+    (`sibylle games reveal-pixel --org`)."""
     from sibylle.services import minigames
 
     async with transaction() as session:

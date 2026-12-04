@@ -6,7 +6,8 @@
     "play": "Jouer",
     "leader": "En tête : {{pseudo}} ({{score}})",
     "pixel": "Pixel mystère",
-    "pixelLine": "UN MOT DE {{count}} LETTRES · FIN DANS {{left}}",
+    "pixelLine": "UN MOT DE {{count}} LETTRES",
+    "pixelEnds": "FIN DANS {{left}}",
     "pixelGain": "lauriers si tu trouves maintenant",
     "pixelSolved": "RÉSOLU",
     "pixelFinished": "LE MOT ÉTAIT « {{word}} »",
@@ -50,6 +51,7 @@
     "letters": "UN MOT DE {{count}} LETTRES",
     "countdown": "Temps restant avant la fin du dessin",
     "endsAt": "FIN LE {{date}}, SAUF SI TOUT LE MONDE TROUVE AVANT",
+    "rushed": "PLUS DE LA MOITIÉ DE LA RÉDACTION A TROUVÉ : FIN AVANCÉE",
     "shown": "{{shown}} PIXELS DÉVOILÉS SUR {{total}}",
     "guess": "TA PROPOSITION",
     "submit": "Proposer",
@@ -65,7 +67,7 @@
     "mine": "C'est ton dessin : tu regardes la rédaction chercher.",
     "authorEarned": "TON DESSIN T'A RAPPORTÉ : {{laurels}}",
     "found": "Tu as trouvé !",
-    "finished": "Partie terminée : le prochain dessin démarre un matin à 8 h.",
+    "finished": "Partie terminée : le prochain dessin démarre à 12 h.",
     "finds": "ONT TROUVÉ",
     "nobody": "Personne n'a encore trouvé.",
     "museum": {
@@ -84,7 +86,7 @@
       "removeWord": "Retirer le mot {{count}}",
       "save": "Déposer",
       "started": "Ton dessin est lancé : la rédaction peut chercher.",
-      "queued": "Ton dessin attend son tour : il démarrera un matin à 8 h.",
+      "queued": "Ton dessin attend son tour : il démarrera à 12 h.",
       "queuedOff": "Ton dessin attend son tour : il démarrera quand Pixel mystère reviendra au programme."
     },
     "queue": {

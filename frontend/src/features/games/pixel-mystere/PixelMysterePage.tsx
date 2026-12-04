@@ -2,7 +2,8 @@
 // who found and in what order, the word at the end; and for journalists, a drawing to post with
 // the pixel editor and the drawings waiting their turn. In a week the editor left it out of
 // (US12), a word saying so, and the last drawing with its word once it ended. A drawing under
-// way counts down to its end. Finding the word plays the burst of a win. Under the intro, for
+// way counts down to its end, in red with a word saying why once more than half of the newsroom
+// found and the end came forward. Finding the word plays the burst of a win. Under the intro, for
 // everyone, the way into the museum of the drawings already played (PixelMuseumPage).
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -118,7 +119,8 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
         <GainNow status={status} />
         {status.state === 'active' && status.ends_at && (
           <>
-            <Countdown until={status.ends_at} label={t('pixel.countdown')} />
+            <Countdown until={status.ends_at} label={t('pixel.countdown')} danger={status.rushed} />
+            {status.rushed && <p className={styles.rushed}>{t('pixel.rushed')}</p>}
             <p className={styles.label}>
               {t('pixel.endsAt', {
                 date: formatDate(status.ends_at, {

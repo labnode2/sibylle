@@ -130,6 +130,11 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const finders = camiPage.getByRole('region', { name: 'ONT TROUVÉ' });
   await expect(finders).toContainText('Cami');
   await expect(finders).toContainText('Léo');
+  // Two of the three players found, more than half: the end comes forward, in red.
+  await camiPage.reload();
+  await expect(
+    camiPage.getByText('PLUS DE LA MOITIÉ DE LA RÉDACTION A TROUVÉ : FIN AVANCÉE'),
+  ).toBeVisible();
 
   // Tomorrow Manon finds too: everyone but Inès did, the game ends for all.
   sibylle('clock', 'advance', '1d');
@@ -137,15 +142,17 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
     word: 'cafe',
   });
   expect(third.body).toMatchObject({ correct: true, rank: 3 });
-  // A day later: the gain fell in proportion to the time, whatever the rank.
-  expect(third.body.laurels).toBeGreaterThanOrEqual(43);
+  // A day later, with the end brought forward, the pixels went fast: the gain fell with them,
+  // whatever the rank.
+  expect(third.body.laurels).toBeGreaterThanOrEqual(3);
   expect(third.body.laurels).toBeLessThan(50);
   await ines.reload();
   await expect(ines.getByText(/^Partie terminée/)).toBeVisible();
   const finished = await call(leoPage, 'GET', `/orgs/${orgId}/games/pixel`);
   expect(finished.body).toMatchObject({ state: 'finished', word: 'Café' });
 
-  // A second drawing waits for the next morning, then ends once every pixel shows.
+  // A second drawing waits for 12:00 at least 4 hours on, then ends once every pixel shows, at
+  // 08:00 seven days after the day it started.
   const blue = Buffer.from(new Uint8Array(256).fill(4)).toString('base64');
   const posted = await call(ines, 'POST', `/orgs/${orgId}/games/pixel/puzzles`, {
     word: 'Boule',
@@ -160,7 +167,7 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
     letters: 5,
     word: null,
   });
-  sibylle('clock', 'advance', '7d');
+  sibylle('clock', 'advance', '8d');
   sibylle('games', 'reveal-pixel', '--org', orgId);
   await camiPage.goto(`/o/${orgId}`);
   await expect(box).toContainText('LE MOT ÉTAIT « Boule »');

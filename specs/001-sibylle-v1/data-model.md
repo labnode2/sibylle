@@ -310,11 +310,13 @@ PK (`org_id`, `game`, `period_key`) ; `paid_at`. Marqueur d'idempotence des gain
 
 ### pixel_puzzles (Pixel mystère)
 
-`id`, `org_id`, `author_membership_id`, `drawing` (PixelImage), `word`, `word_normalized`, `reveal_order` (bytea : permutation des pixels), `revealed_count`, `state` (`queued`, `active`, `finished`), `started_at`, `finished_at`, `created_at`. Au plus un `active` par organisation (index unique partiel).
+`id`, `org_id`, `author_membership_id`, `drawing` (PixelImage), `words`, `words_normalized` (jsonb : le mot principal puis les autres mots acceptés, tels qu'écrits et normalisés), `reveal_order` (bytea : permutation des pixels), `revealed_count` (pixels dévoilés à la dernière minute de la tâche), `state` (`queued`, `active`, `finished`), `started_at`, `finished_at` (la fin effective quand le dessin est allé jusqu'au bout), `created_at`. Au plus un `active` par organisation (index unique partiel).
+
+Fin et rythme (research.md J4, révision 0040), posés à l'ouverture et gardés une fois terminé : `round_ends_at` (fin de manche : 08:00 à J+7), `rush_ends_at` (fin de la règle des 50 %, null tant que la moitié n'est pas dépassée, puis figée), `ends_at` (fin effective : la plus proche des deux et du lundi 00:00 d'une semaine à venir sans Pixel mystère ; tous les pixels sont dévoilés à cet instant), `reveal_anchor_at` et `reveal_anchor_count` (l'ancre : les pixels vont en ligne droite de `reveal_anchor_count` à cet instant jusqu'au total à `ends_at` ; l'ouverture et 0, puis l'instant et les pixels dévoilés chaque fois que `ends_at` change). Contrainte : un dessin `active` a `ends_at`, `round_ends_at` et `reveal_anchor_at`.
 
 ### pixel_guesses, pixel_finds
 
-`pixel_guesses` : `id`, `puzzle_id`, `membership_id`, `guess_normalized`, `correct`, `day` (date, Paris), `created_at` ; au plus 3 par (`puzzle_id`, `membership_id`, `day`). `pixel_finds` : unique (`puzzle_id`, `membership_id`), `rank`, `laurels` (10, 7, 5, puis 3), `found_at` ; le gain écrit une ligne `minigame` au registre.
+`pixel_guesses` : `id`, `puzzle_id`, `membership_id`, `guess_normalized`, `correct`, `day` (date, Paris), `created_at` ; au plus 3 par (`puzzle_id`, `membership_id`, `day`). `pixel_finds` : unique (`puzzle_id`, `membership_id`), `rank`, `laurels` (de 50 à 3 selon les pixels dévoilés au moment de trouver, quel que soit le rang), `found_at` ; le gain écrit une ligne `minigame` au registre.
 
 ### game_weeks (semaine programmée)
 

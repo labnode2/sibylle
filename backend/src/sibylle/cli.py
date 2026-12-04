@@ -307,7 +307,7 @@ def build_parser() -> argparse.ArgumentParser:
     pay_parser.add_argument("--org", type=uuid.UUID, help="identifiant d'une rédaction")
     reveal_parser = games_commands.add_parser(
         "reveal-pixel",
-        help="dévoile les pixels du matin et lance les dessins suivants (toutes, ou une rédaction)",
+        help="dévoile les pixels, termine et lance les dessins (toutes, ou une rédaction)",
     )
     reveal_parser.add_argument("--org", type=uuid.UUID, help="identifiant d'une rédaction")
 

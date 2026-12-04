@@ -1,7 +1,7 @@
 // « Les jeux de la semaine » on la une: a Pixel mystère found shows as the newsroom sees it,
 // masked and without its word, with a blue « RÉSOLU » tag; its author sees it masked too. Whoever
 // can still find it reads what finding it now would pay right after its time left, with a gold
-// laurel.
+// laurel; that time is red once the end came forward.
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,8 +56,9 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
       word: null,
       words: null,
       ends_at: null,
-      started_at: null,
-      gain_ends_at: null,
+      reveal_anchor_at: null,
+      reveal_anchor_count: null,
+      rushed: false,
       gain_now: null,
       author_earned: null,
       ...overrides,
@@ -102,12 +103,12 @@ describe('WeeklyGames', () => {
   it('shows what finding the word would pay now after its time left, to the minute', () => {
     const start = new Date('2026-11-02T09:00:00Z').getTime();
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
-    vi.setSystemTime(start + 84 * 3_600_000); // half of the week
+    vi.setSystemTime(start + 84 * 3_600_000); // half of the round, 128 pixels of 256
     try {
       show(
         pixel({
-          started_at: new Date(start).toISOString(),
-          gain_ends_at: new Date(start + 168 * 3_600_000).toISOString(),
+          reveal_anchor_at: new Date(start).toISOString(),
+          reveal_anchor_count: 0,
           ends_at: new Date(start + 168 * 3_600_000).toISOString(),
           gain_now: 26,
         }),
@@ -122,6 +123,7 @@ describe('WeeklyGames', () => {
         expect.stringMatching(/\/laurel\.png$/),
       );
       expect(link).not.toHaveTextContent('TROUVE MAINTENANT');
+      expect(screen.getByText('FIN DANS 3 J 12 H').className).not.toMatch(/gameRushed/);
       act(() => {
         vi.advanceTimersByTime(84 * 3_600_000);
       });
@@ -129,6 +131,15 @@ describe('WeeklyGames', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('shows the time left in red once more than half found and the end came forward', () => {
+    show(pixel({ ends_at: new Date(Date.now() + 41 * 3_600_000).toISOString(), rushed: true }));
+    const left = screen.getByText(/^FIN DANS 1 J 1[67] H$/);
+    expect(left.className).toMatch(/gameRushed/);
+    expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
+      /^Pixel mystèreUN MOT DE 4 LETTRES · FIN DANS 1 J 1[67] H$/,
+    );
   });
 
   it('shows no gain to whoever cannot play', () => {

@@ -4,9 +4,11 @@
 // games the editor kept for the week show (US12); Wordle, one word a day, is always there and
 // says whether the member played today. The drawing under way says how long it has left and, to
 // whoever can still find it, what finding it now would pay, right after (« FIN DANS 6 J 23 H ·
-// +50 » and a gold laurel). Whoever found it or drew it sees it here as the newsroom does, masked
-// and without its word (the server sends no more); a finder gets a blue « RÉSOLU » tag.
+// +50 » and a gold laurel), that time in red once more than half of the newsroom found and the end
+// came forward. Whoever found it or drew it sees it here as the newsroom does, masked and without
+// its word (the server sends no more); a finder gets a blue « RÉSOLU » tag.
 import type { TFunction } from 'i18next';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -19,11 +21,20 @@ import styles from './games.module.css';
 import { gainAt } from './pixel-mystere/gain';
 import { MysteryDrawing } from './pixel-mystere/MysteryDrawing';
 
-function pixelLine(t: TFunction<'games'>, pixel: Games['pixel'], now: number): string {
+function pixelLine(t: TFunction<'games'>, pixel: Games['pixel'], now: number): ReactNode {
   if (!pixel) return t('box.pixelNone');
   if (pixel.state === 'finished') return t('box.pixelFinished', { word: pixel.word });
-  const left = pixel.ends_at ? shortTimeLeft(t, pixel.ends_at, now) : '';
-  return t('box.pixelLine', { count: pixel.letters, left });
+  const letters = t('box.pixelLine', { count: pixel.letters });
+  if (!pixel.ends_at) return letters;
+  return (
+    <>
+      {letters}
+      {' · '}
+      <span className={pixel.rushed ? styles.gameRushed : undefined}>
+        {t('box.pixelEnds', { left: shortTimeLeft(t, pixel.ends_at, now) })}
+      </span>
+    </>
+  );
 }
 
 export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 48 }) {

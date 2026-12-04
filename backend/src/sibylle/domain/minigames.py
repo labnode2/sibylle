@@ -10,7 +10,7 @@ import uuid
 from collections import Counter
 from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from sibylle.domain.seasons import PARIS, week_bounds, week_start
@@ -79,17 +79,24 @@ def week_to_pay(now: datetime) -> date:
 # Pixel mystère
 
 PIXEL_GUESSES_PER_DAY = 3
-# A drawing lasts a week: its pixels show in proportion to the time gone, and what finding the
-# word pays falls the same way, from 50 laurels at the opening to 3 at the end, whatever the rank.
-REVEAL_DAYS = 7
-PIXEL_DURATION = timedelta(days=REVEAL_DAYS)
+# A drawing that starts on a day ends at 08:00 (Paris) seven days later, the end of its round:
+# started on a Monday at 12:00, it ends on the next Monday at 08:00.
+PIXEL_ROUND_DAYS = 7
+PIXEL_END_HOUR = 8
+# The next drawing starts at the first 12:00 (Paris) at least 4 hours after the last one ended,
+# which stays up whole until then: at 12:00 the same day after an end at 08:00.
+PIXEL_START_HOUR = 12
+PIXEL_REST = timedelta(hours=4)
+# The rule of the half: once more than half of the players found the word, the drawing ends at
+# the first 08:00 at least 24 hours later, if that comes before its end.
+PIXEL_RUSH_NOTICE = timedelta(hours=24)
+# What finding the word pays follows the pixels shown, whatever the rank: 50 laurels with none,
+# falling in a line to 3 with all of them.
 PIXEL_START_GAIN = 50
-PIXEL_OTHER_GAIN = 3
+PIXEL_END_GAIN = 3
 # What a drawing pays its author: once when it goes live, then at each find.
 PIXEL_AUTHOR_BONUS = 25
 PIXEL_AUTHOR_PER_FIND = 5
-# The next drawing starts at this hour (Paris), the day after the last one ended.
-REVEAL_HOUR = 8
 # The value of a pixel not shown yet, in the drawing sent to the players.
 HIDDEN = 255
 WORD = re.compile(r"^[^\W\d_]+(?:[ '’-][^\W\d_]+)*$")
@@ -131,17 +138,80 @@ def _micros(delta: timedelta) -> int:
     return delta // timedelta(microseconds=1)
 
 
-def revealed_count(
-    size: int, started_at: datetime, now: datetime, duration: timedelta = PIXEL_DURATION
+def _after(instant: datetime, delta: timedelta) -> datetime:
+    """`delta` of real time after `instant`: Python adds to the hour on the clock of a Paris
+    time, which a change of summer time would put an hour off."""
+    return instant.astimezone(UTC) + delta
+
+
+def _paris_at(day: date, hour: int) -> datetime:
+    return datetime(day.year, day.month, day.day, hour, tzinfo=PARIS)
+
+
+def first_at(hour: int, earliest: datetime) -> datetime:
+    """The first `hour`:00 (Paris) at `earliest` or after it."""
+    at = _paris_at(earliest.astimezone(PARIS).date(), hour)
+    return at if at >= earliest else _paris_at(at.date() + timedelta(days=1), hour)
+
+
+def round_end(started_at: datetime) -> datetime:
+    """The end of a drawing's round: 08:00 (Paris) seven days after the day it started."""
+    day = started_at.astimezone(PARIS).date() + timedelta(days=PIXEL_ROUND_DAYS)
+    return _paris_at(day, PIXEL_END_HOUR)
+
+
+def next_start(finished_at: datetime) -> datetime:
+    """When the next drawing starts: the first 12:00 (Paris) at least 4 hours after the last one
+    ended, whether at the end of its round, found by everyone or stopped by the planning."""
+    return first_at(PIXEL_START_HOUR, _after(finished_at, PIXEL_REST))
+
+
+def more_than_half(finders: int, players: int) -> bool:
+    """The rule of the half: strictly more than half of the players found the word."""
+    return finders * 2 > players
+
+
+def rush_end(crossed_at: datetime) -> datetime:
+    """The end the rule of the half sets: the first 08:00 (Paris) at least 24 hours after more
+    than half of the players found."""
+    return first_at(PIXEL_END_HOUR, _after(crossed_at, PIXEL_RUSH_NOTICE))
+
+
+def drawing_end(
+    round_ends_at: datetime,
+    rush_ends_at: datetime | None = None,
+    monday_off: datetime | None = None,
+) -> datetime:
+    """A drawing's effective end, when its last pixels show: the end of its round, or the end of
+    the rule of the half or the Monday 00:00 of a week to come without Pixel mystère if it comes
+    first."""
+    return min(end for end in (round_ends_at, rush_ends_at, monday_off) if end is not None)
+
+
+def rushed(round_ends_at: datetime, rush_ends_at: datetime | None, ends_at: datetime) -> bool:
+    """Whether the rule of the half brought the drawing's end forward: its end is that of the
+    rule, before the end of its round."""
+    return rush_ends_at is not None and ends_at == rush_ends_at < round_ends_at
+
+
+def revealed_at(
+    total: int, anchor_at: datetime, anchor_count: int, ends_at: datetime, now: datetime
 ) -> int:
-    """The pixels shown `now`: `ceil(total × elapsed / duration)`, none before the opening."""
-    elapsed = min(max(_micros(now - started_at), 0), _micros(duration))
-    return -(-size * size * elapsed // _micros(duration))
-
-
-def reveal_end(started_at: datetime, duration: timedelta = PIXEL_DURATION) -> datetime:
-    """When the last pixels show, which ends the drawing (unless everyone finds it first)."""
-    return started_at + duration
+    """The pixels shown `now`, in a straight line from `anchor_count` at `anchor_at` to all
+    `total` at `ends_at`: `anchor + ceil((total − anchor) × elapsed / duration)`. Never fewer
+    than the anchor's, and all of them from the end on."""
+    if now >= ends_at:
+        return total
+    anchor = min(max(anchor_count, 0), total)
+    if now <= anchor_at:
+        return anchor
+    # In real time: two Paris times subtract by the hours on the clock.
+    start = anchor_at.astimezone(UTC)
+    elapsed, duration = (
+        _micros(now.astimezone(UTC) - start),
+        _micros(ends_at.astimezone(UTC) - start),
+    )
+    return anchor + -(-(total - anchor) * elapsed // duration)
 
 
 def masked(pixels: bytes, order: bytes, count: int) -> bytes:
@@ -152,21 +222,13 @@ def masked(pixels: bytes, order: bytes, count: int) -> bytes:
     return bytes(shown)
 
 
-def pixel_gain(elapsed: timedelta, duration: timedelta = PIXEL_DURATION) -> int:
-    """What finding the word pays after `elapsed`: 50 laurels at the opening, falling in a line
-    to 3 at the end of `duration`, rounded to the whole laurel. The same for all at that moment."""
-    done = min(max(_micros(elapsed), 0), _micros(duration))
-    span = PIXEL_START_GAIN - PIXEL_OTHER_GAIN
-    return PIXEL_START_GAIN - (span * done * 2 + _micros(duration)) // (2 * _micros(duration))
-
-
-def _morning(day: date) -> datetime:
-    return datetime(day.year, day.month, day.day, REVEAL_HOUR, tzinfo=PARIS)
-
-
-def next_start(finished_at: datetime) -> datetime:
-    """The next drawing starts the day after the last one ended, at 08:00."""
-    return _morning(finished_at.astimezone(PARIS).date() + timedelta(days=1))
+def pixel_gain(shown: int, total: int) -> int:
+    """What finding the word pays with `shown` pixels of `total` showing: 50 laurels with none,
+    falling in a line to 3 with all of them, `50 − round(47 × shown / total)` (a half rounded up,
+    to the finder's loss). The same for all at that moment."""
+    done = min(max(shown, 0), total)
+    span = PIXEL_START_GAIN - PIXEL_END_GAIN
+    return PIXEL_START_GAIN - (span * done * 2 + total) // (2 * total)
 
 
 # Wordle: each newsroom has its word of the day, drawn from the word file's answers

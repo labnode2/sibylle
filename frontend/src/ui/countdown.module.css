@@ -25,6 +25,16 @@
   color: var(--ink-2);
 }
 
+/* An end brought forward (Pixel mystère's rule of the half): the rule and the figures in red. */
+.countdown.danger,
+.countdown.danger > div + div {
+  border-color: var(--danger);
+}
+
+.danger .value {
+  color: var(--danger);
+}
+
 @media (min-width: 1024px) {
   .large {
     max-width: 560px;

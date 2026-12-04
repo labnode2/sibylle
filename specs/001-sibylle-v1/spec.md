@@ -193,7 +193,7 @@ Sur la une, l'encadré « Jeux de la semaine » propose la course de la boule : 
 
 ### User Story 10 - Pixel mystère (Priority: P4)
 
-Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Chaque jour, quelques pixels se dévoilent au hasard. Le premier qui trouve le mot gagne 10 lauriers, le deuxième 7, le troisième 5, les suivants 3. Le jeu se termine quand toute la rédaction a trouvé ou quand tous les pixels sont dévoilés.
+Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Les pixels se dévoilent au hasard, peu à peu, jusqu'à la fin du dessin, une semaine plus tard à 8 h. Plus on trouve tôt, plus on gagne : 50 lauriers au départ, 3 à la fin. Dès que plus de la moitié de la rédaction a trouvé, la fin est avancée. Le jeu se termine quand toute la rédaction a trouvé ou quand tous les pixels sont dévoilés.
 
 **Why this priority**: c'est le jeu qui peut glisser en décembre si le calendrier se tend, comme prévu dans le cahier des charges.
 
@@ -201,7 +201,7 @@ Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Chaque jo
 
 **Acceptance Scenarios**:
 
-1. **Given** un Pixel mystère en cours, **When** Cami propose le bon mot (sans tenir compte des majuscules ni des accents), **Then** elle gagne les lauriers de son rang d'arrivée et voit le dessin entier.
+1. **Given** un Pixel mystère en cours, **When** Cami propose le bon mot (sans tenir compte des majuscules ni des accents), **Then** elle gagne les lauriers du moment, selon les pixels dévoilés, et voit le dessin entier.
 2. **Given** 3 essais déjà faits aujourd'hui, **When** Cami propose un mot, **Then** l'appli refuse jusqu'au lendemain.
 3. **Given** tous les membres sauf l'auteur·rice ont trouvé, **When** le dernier trouve, **Then** le jeu se termine et le dessin s'affiche pour tous.
 4. **Given** tous les pixels dévoilés, **When** la dernière révélation a lieu, **Then** le jeu se termine et le mot est donné.
@@ -427,8 +427,8 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 **Mini-jeux**
 
 - **FR-110**: La course de la boule DOIT offrir 5 essais par membre et par semaine (du lundi 00:00 au dimanche 23:59, heure de Paris), ne retenir que le meilleur score et verser 10, 7, 5 lauriers aux trois premiers et 2 aux autres joueurs à la fin de la semaine.
-- **FR-111**: Pixel mystère DOIT permettre à un·e journaliste ou à la rédaction en chef de déposer un dessin et son mot ; chaque jour, des pixels se dévoilent au hasard, de sorte que le dessin soit entier en 7 jours au plus.
-- **FR-112**: Pixel mystère DOIT verser 10, 7, 5 lauriers aux trois premiers qui trouvent, puis 3 aux suivants ; 3 essais par jour et par membre ; l'auteur·rice ne joue pas ; le jeu se termine quand tous les autres membres ont trouvé ou quand tous les pixels sont dévoilés. Tant que le dessin est en cours, sa page DOIT montrer un compte à rebours (jours, heures, minutes) et la date de sa fin, sauf si tout le monde trouve avant : le matin où ses derniers pixels se dévoilent, ou le lundi d'une semaine sans Pixel mystère s'il vient avant ; la ligne de la une dit le temps restant.
+- **FR-111**: Pixel mystère DOIT permettre à un·e journaliste ou à la rédaction en chef de déposer un dessin et son mot ; les pixels se dévoilent au hasard, en ligne droite jusqu'à la fin effective du dessin : 08:00 le 7ᵉ jour après celui de son démarrage, ou plus tôt quand plus de la moitié des joueurs a trouvé (le premier 08:00 au moins 24 h après) ou qu'une semaine sans Pixel mystère commence (research.md J4).
+- **FR-112**: Pixel mystère DOIT verser à qui trouve un gain qui suit les pixels dévoilés, de 50 lauriers sans pixel à 3 avec tous, quel que soit le rang ; 3 essais par jour et par membre ; l'auteur·rice ne joue pas ; le jeu se termine quand tous les autres membres ont trouvé ou quand tous les pixels sont dévoilés. Tant que le dessin est en cours, sa page DOIT montrer un compte à rebours (jours, heures, minutes) et la date de sa fin, sauf si tout le monde trouve avant : sa fin effective, quand ses derniers pixels se dévoilent ; la ligne de la une dit le temps restant. Quand la fin a été avancée parce que plus de la moitié a trouvé, le compte à rebours et le temps restant de la une passent en rouge, avec une phrase qui le dit.
 - **FR-113**: La rédaction en chef DOIT pouvoir choisir les jeux de la semaine en cours et des 3 suivantes (du lundi 00:00 au dimanche 23:59, heure de Paris), parmi la course de la boule et Pixel mystère. Une semaine peut n'avoir aucun jeu. Seule la rédaction en chef voit et change ce programme.
 - **FR-114**: Une semaine sans programme propre DOIT prendre les jeux d'une semaine ordinaire, que règle la rédaction en chef (les deux jeux à la création de la rédaction). Un changement de ce réglage vaut à partir de la semaine suivante : la semaine en cours et les semaines passées gardent leurs jeux. Une semaine à venir programmée DOIT pouvoir redevenir une semaine ordinaire.
 - **FR-115**: Les membres NE DOIVENT voir et jouer que les jeux de la semaine en cours. L'encadré « Jeux de la semaine » ne montre qu'eux et disparaît s'il n'y en a aucun ; la page d'un jeu hors programme le dit, et le serveur refuse ses parties et ses propositions.
@@ -501,7 +501,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - Le trophée grave les lauriers en or de la fin de saison (le solde de départ compris), pour que le classement « depuis toujours » reste cohérent avec le classement des lauriers verts.
 - Les rappels de désignation partent à la date de résultat attendu, puis à J+1, J+3, J+7, puis chaque semaine ; sans date de résultat attendu, ils partent le lendemain de la clôture.
 - Une correction de résultat peut rendre un solde négatif ; le membre ne peut plus miser tant qu'il l'est.
-- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre le lendemain matin.
+- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre au premier 12:00 au moins 4 h plus tard (carte #93).
 - Le catalogue de la collection (couleurs et cadres à acheter, boules à débloquer) et les prix en pièces sont définis par la plateforme et identiques pour toutes les rédactions ; les codes secrets aussi.
 - Le jeu fixe de réactions rapides est défini par la plateforme (cinq emoji en pixel art, fixes et animés, research.md J17).
 - Sans limite stricte de membres par organisation ; l'appli est conçue pour 10 à 50 membres et doit rester fluide jusqu'à 100.
