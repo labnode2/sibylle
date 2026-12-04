@@ -43,3 +43,9 @@ make e2e     # parcours de bout en bout dans le navigateur (Playwright)
 Pas encore prête : les images Docker, nginx et certbot, le tunnel frpc et les sauvegardes sont
 prévus dans `specs/001-sibylle-v1/tasks.md` (T140 à T145). `make setup` et `make dev` servent au
 développement seulement.
+
+## Licence
+
+[MIT](LICENSE). Le thème Keycloak reprend en partie le thème de base de Keycloak (Apache 2.0) et
+embarque des polices sous OFL, et les fichiers de Spec Kit sont sous MIT : le détail est dans
+[NOTICE](NOTICE).
