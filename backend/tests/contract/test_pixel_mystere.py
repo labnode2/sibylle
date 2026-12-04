@@ -9,11 +9,11 @@ from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from tests.conftest import MakeOrg, MakePerson, Person
 
 from sibylle import clock
-from sibylle.db.models import Membership, PixelPuzzle
+from sibylle.db.models import LedgerEntry, Membership, PixelPuzzle
 from sibylle.db.session import transaction
 from sibylle.domain.minigames import HIDDEN
 from sibylle.domain.seasons import PARIS
@@ -378,13 +378,13 @@ async def test_pixels_and_gain_follow_the_time_gone(
     assert (await status(hugo, org.id))["gain_now"] is None
 
 
-async def test_the_author_is_paid_25_at_the_start_then_5_a_find(
+async def test_the_author_is_paid_25_at_the_start_then_up_to_25_as_the_players_find(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
     org = await make_org()
     hugo = await person(org, "journalist", "Hugo")
-    cami = await person(org, "reader", "Cami")
-    leo = await person(org, "reader", "Léo")
+    players = [await person(org, "reader", name) for name in ("Cami", "Léo", "Manon", "Zoé")]
+    cami = players[0]
     before = await balance(hugo)
     await post(hugo, org.id)
     assert await balance(hugo) == before + 25
@@ -396,19 +396,66 @@ async def test_the_author_is_paid_25_at_the_start_then_5_a_find(
     assert (await guess(hugo, org.id, "café")).status_code == 403
     assert await balance(hugo) == before + 25
 
-    assert (await guess(cami, org.id, "café")).json()["correct"] is True
-    assert await balance(hugo) == before + 30
-    # A replayed answer is refused and pays nothing more.
-    assert (await guess(cami, org.id, "café")).status_code == 409
-    assert await balance(hugo) == before + 30
-    await guess(leo, org.id, "café")
-    assert await balance(hugo) == before + 35
-    assert (await status(hugo, org.id))["author_earned"] == 35
+    # 4 players: 7, 13, 19 then 25 owed after each find, paid as they come.
+    paid = []
+    for who in players:
+        was = await balance(hugo)
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+        paid.append(await balance(hugo) - was)
+        # A replayed answer is refused and pays nothing more.
+        assert (await guess(who, org.id, "café")).status_code == 409
+    assert paid == [7, 6, 6, 6]
+    ended = await status(hugo, org.id)
+    assert (ended["state"], ended["author_earned"]) == ("finished", 50)
+    assert await balance(hugo) == before + 50
+    async with transaction() as session:
+        finds = (
+            await session.scalars(
+                select(LedgerEntry.reason)
+                .where(
+                    LedgerEntry.membership_id == hugo.member.id,
+                    LedgerEntry.kind == "pixel_author_find",
+                )
+                .order_by(LedgerEntry.id)
+            )
+        ).all()
+    assert finds == [f"pixel-find:{ended['puzzle_id']}:{rank}" for rank in (1, 2, 3, 4)]
 
     # Ending the game and the morning job pay no second bonus.
     fake_clock.set(clock.now() + timedelta(days=8))
     await reveal_pixel_puzzles()
-    assert await balance(hugo) == before + 35
+    assert await balance(hugo) == before + 50
+
+
+async def test_members_who_come_lower_the_author_s_share_without_taking_back(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    await post(hugo, org.id)
+    before = await balance(hugo)
+    await guess(cami, org.id, "café")  # 1 of 2 players: 13
+    assert await balance(hugo) == before + 13
+
+    # Two members come: 2 of 4 found owes 13, already paid; nothing is written.
+    manon = await person(org, "reader", "Manon")
+    await person(org, "reader", "Zoé")
+    await guess(leo, org.id, "café")
+    assert await balance(hugo) == before + 13
+    async with transaction() as session:
+        written = await session.scalar(
+            select(func.count()).where(
+                LedgerEntry.membership_id == hugo.member.id,
+                LedgerEntry.kind == "pixel_author_find",
+            )
+        )
+    assert written == 1
+    # The next find pays the rest of 19.
+    await guess(manon, org.id, "café")
+    assert await balance(hugo) == before + 19
+    assert (await status(hugo, org.id))["author_earned"] == 25 + 19
 
 
 async def test_a_drawing_with_several_words_accepts_each_of_them(

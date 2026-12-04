@@ -1,13 +1,17 @@
 """Pixel mystère (research.md J4): a round from its day to 08:00 seven days later, the next one
-at 12:00, the rule of the half, and the pixels and the gain that run to the drawing's end."""
+at 12:00, the rule of the half, the pixels and the gain that run to the drawing's end, and
+what the drawing pays its author."""
 
 import random
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 
 import pytest
 
 from sibylle.domain.minigames import (
     HIDDEN,
+    PIXEL_AUTHOR_BONUS,
+    PIXEL_AUTHOR_SHARE_MAX,
     PIXEL_GUESSES_PER_DAY,
     drawing_end,
     letter_count,
@@ -16,6 +20,7 @@ from sibylle.domain.minigames import (
     next_start,
     normalize_word,
     order_indices,
+    pixel_author_share,
     pixel_gain,
     reveal_order,
     revealed_at,
@@ -199,3 +204,27 @@ def test_the_gain_follows_the_pixels_from_fifty_to_three_whatever_the_rank() -> 
     gains = [pixel_gain(shown, 256) for shown in range(257)]
     assert gains == sorted(gains, reverse=True)
     assert PIXEL_GUESSES_PER_DAY == 3
+
+
+def test_the_author_s_share_follows_the_part_of_the_players_who_found() -> None:
+    assert (PIXEL_AUTHOR_BONUS, PIXEL_AUTHOR_SHARE_MAX) == (25, 25)
+    # Half of 50 players: 12.5, rounded up to the author's gain; 38 with the bonus.
+    assert pixel_author_share(25, 50) == 13
+    assert PIXEL_AUTHOR_BONUS + pixel_author_share(25, 50) == 38
+    # 4 players: 7, 13, 19 and 25 after each find, so 7, 6, 6 and 6 paid at each.
+    owed = [pixel_author_share(found, 4) for found in range(5)]
+    assert owed == [0, 7, 13, 19, 25]
+    assert [b - a for a, b in pairwise(owed)] == [7, 6, 6, 6]
+    assert [pixel_author_share(found, 3) for found in range(4)] == [0, 9, 17, 25]
+    assert pixel_author_share(1, 1) == 25
+
+
+def test_the_author_s_share_is_at_most_25_and_nothing_without_players() -> None:
+    assert pixel_author_share(50, 50) == pixel_author_share(1000, 1000) == 25
+    assert pixel_author_share(6, 4) == 25  # never above 25, whatever the counts
+    assert pixel_author_share(1, 1000) == 1  # a single find of many is paid
+    assert pixel_author_share(0, 0) == pixel_author_share(3, 0) == 0
+    assert pixel_author_share(0, 12) == pixel_author_share(-1, 12) == 0
+    # Growing with each find, never above the most.
+    shares = [pixel_author_share(found, 37) for found in range(38)]
+    assert shares == sorted(shares) and shares[-1] == 25

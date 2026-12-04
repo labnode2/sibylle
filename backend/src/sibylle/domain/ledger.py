@@ -92,7 +92,7 @@ def pixel_author_bonus(gain: int) -> Effect:
 
 
 def pixel_author_find(gain: int) -> Effect:
-    """Paid to a drawing's author each time someone finds the word."""
+    """Paid to a drawing's author as players find the word: its share of the finds."""
     return Effect(LedgerKind.PIXEL_AUTHOR_FIND, _at_least(gain, 1, "author find gain"), 0)
 
 

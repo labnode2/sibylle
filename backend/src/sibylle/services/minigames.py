@@ -11,8 +11,10 @@ sooner: once more than half of the players found, at the first 08:00 at least 24
 rule of the half), and on the Monday 00:00 of a week without Pixel mystère. That effective end is
 kept with the drawing, and everything runs to it: the pixels show in a line from an anchor to all
 of them at the end, and whoever finds the word is paid at once, by the pixels shown, 50 laurels
-with none falling to 3 with all of them, whatever the rank. The game ends there, or as soon as
-every other member found; the next drawing starts at the first 12:00 at least 4 hours after.
+with none falling to 3 with all of them, whatever the rank. Its author is paid 25 laurels when
+it starts, then, as the others find, a share of at most 25 more by the part of them who found.
+The game ends there, or as soon as every other member found; the next drawing starts at the
+first 12:00 at least 4 hours after.
 Once over, a drawing goes to the newsroom's museum, whole and with its word.
 
 Both follow the week's games (US12, research.md J7). Out of them, the race opens and finishes no
@@ -49,7 +51,6 @@ from sibylle.domain.game_schedule import Game
 from sibylle.domain.ledger import minigame, pixel_author_bonus, pixel_author_find
 from sibylle.domain.minigames import (
     PIXEL_AUTHOR_BONUS,
-    PIXEL_AUTHOR_PER_FIND,
     PIXEL_GUESSES_PER_DAY,
     RUN_MAX,
     RUNNER_ATTEMPTS,
@@ -64,6 +65,7 @@ from sibylle.domain.minigames import (
     more_than_half,
     next_start,
     normalize_word,
+    pixel_author_share,
     pixel_gain,
     plausible,
     rank_runner,
@@ -394,12 +396,17 @@ async def _end(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -> dat
     return drawing_end(puzzle.round_ends_at, puzzle.rush_ends_at, monday)
 
 
-async def _author_earned(session: AsyncSession, puzzle: PixelPuzzle) -> int:
-    """What a drawing has paid its author so far: the bonus and the finds."""
+async def _author_earned(
+    session: AsyncSession,
+    puzzle: PixelPuzzle,
+    kinds: Sequence[str] = ("pixel_author_bonus", "pixel_author_find"),
+) -> int:
+    """What a drawing has paid its author so far: the bonus and the share of the finds, or only
+    those of `kinds`."""
     total = await session.scalar(
         select(func.coalesce(func.sum(LedgerEntry.amount), 0)).where(
             LedgerEntry.membership_id == puzzle.author_membership_id,
-            LedgerEntry.kind.in_(("pixel_author_bonus", "pixel_author_find")),
+            LedgerEntry.kind.in_(kinds),
             LedgerEntry.reason.like(f"pixel-%:{puzzle.id}%"),
         )
     )
@@ -723,13 +730,7 @@ async def guess(session: AsyncSession, member: Membership, word: str) -> dict[st
     laurels = _gain_now(puzzle, now)
     session.add(PixelFind(puzzle_id=puzzle.id, membership_id=member.id, rank=rank, laurels=laurels))
     await ledger.append(session, member.id, minigame(laurels), reason=f"pixel:{puzzle.words[0]}")
-    # One find per member (checked above, puzzle locked): the author is paid once for each.
-    await ledger.append(
-        session,
-        puzzle.author_membership_id,
-        pixel_author_find(PIXEL_AUTHOR_PER_FIND),
-        reason=f"pixel-find:{puzzle.id}:{rank}",
-    )
+    await _pay_author_share(session, puzzle, rank)
     await bus.publish(
         session,
         "games.pixel.found",
@@ -741,6 +742,24 @@ async def guess(session: AsyncSession, member: Membership, word: str) -> dict[st
     else:
         await _follow(session, puzzle, now)
     return {"correct": True, "rank": rank, "laurels": laurels, "guesses_left_today": left}
+
+
+async def _pay_author_share(session: AsyncSession, puzzle: PixelPuzzle, rank: int) -> None:
+    """Pays the drawing's author, at a find, what its share now owes beyond what the finds paid
+    so far (`pixel_author_share`, the players counted now). Never takes back: members who come
+    lower the share, and the next finds pay nothing until it is above what was paid. The puzzle
+    is locked: finds are paid one at a time."""
+    players, finders = await _players(session, puzzle)
+    owed = pixel_author_share(finders, players) - await _author_earned(
+        session, puzzle, ("pixel_author_find",)
+    )
+    if owed > 0:
+        await ledger.append(
+            session,
+            puzzle.author_membership_id,
+            pixel_author_find(owed),
+            reason=f"pixel-find:{puzzle.id}:{rank}",
+        )
 
 
 async def reveal_pixel_puzzles(session: AsyncSession, *, org_id: uuid.UUID | None = None) -> int:

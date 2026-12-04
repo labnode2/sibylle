@@ -94,9 +94,10 @@ PIXEL_RUSH_NOTICE = timedelta(hours=24)
 # falling in a line to 3 with all of them.
 PIXEL_START_GAIN = 50
 PIXEL_END_GAIN = 3
-# What a drawing pays its author: once when it goes live, then at each find.
+# What a drawing pays its author: once when it goes live, then a share of at most 25 laurels
+# by the part of its players who find the word (`pixel_author_share`).
 PIXEL_AUTHOR_BONUS = 25
-PIXEL_AUTHOR_PER_FIND = 5
+PIXEL_AUTHOR_SHARE_MAX = 25
 # The value of a pixel not shown yet, in the drawing sent to the players.
 HIDDEN = 255
 WORD = re.compile(r"^[^\W\d_]+(?:[ '’-][^\W\d_]+)*$")
@@ -229,6 +230,17 @@ def pixel_gain(shown: int, total: int) -> int:
     done = min(max(shown, 0), total)
     span = PIXEL_START_GAIN - PIXEL_END_GAIN
     return PIXEL_START_GAIN - (span * done * 2 + total) // (2 * total)
+
+
+def pixel_author_share(finders: int, players: int) -> int:
+    """What a drawing owes its author on top of the bonus once `finders` of its `players` found
+    the word: `ceil(25 × finders / players)`, at most 25, nothing without players. Half of 50
+    players finding owes 13 (12.5 rounded up, to the author's gain); 4 players, 7, 13, 19 and
+    25 after each find."""
+    if players <= 0:
+        return 0
+    found = min(max(finders, 0), players)
+    return (PIXEL_AUTHOR_SHARE_MAX * found + players - 1) // players
 
 
 # Wordle: each newsroom has its word of the day, drawn from the word file's answers
