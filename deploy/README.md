@@ -361,7 +361,7 @@ prod() { sudo -u sibylle -H docker compose --project-directory /opt/sibylle/depl
    ```
 
 7. **No trial account left in the realm**: through the tunnel
-   (`ssh -L 8180:127.0.0.1:8180 ext` from a PC, `ext` being its SSH alias for dev-external),
+   (`make keycloak-prod` from a PC, with `PROD_SSH` in its `deploy/.env`),
    http://localhost:8180/admin/, realm `sibylle`, *Users*: delete each one.
 
 8. **The checks** of `specs/002-keycloak-auth/quickstart.md`, “En production”:

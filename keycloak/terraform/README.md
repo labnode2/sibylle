@@ -30,15 +30,15 @@ The code it applies is the VM's copy, so `main` as deployed: commit and push a c
 deployment move `/opt/sibylle` (the "Keycloak theme" workflow deploys every change under
 `keycloak/`), then plan and apply.
 
-From a PC, the commands below reach the VM as `ext`, the PC's SSH alias for dev-external (a
-`Host ext` entry in `~/.ssh/config`, with its address and user): this repository is public, and
-the VM's address stays out of it.
+Started on a PC, `tofu.sh` runs itself there over SSH, to `PROD_SSH` from the PC's `deploy/.env`
+(`user@address`, or an alias of `~/.ssh/config`), which `make keycloak-prod` also uses for the
+admin console's tunnel: this repository is public, and the VM's address stays out of it.
 
 ## The `terraform` client
 
 OpenTofu signs in to Keycloak as the master realm's `terraform` client. In the admin console,
-through the tunnel (`ssh -L 8180:127.0.0.1:8180 ext`, http://localhost:8180/admin/),
-realm `master`:
+through the tunnel (`make keycloak-prod` from a PC, then http://localhost:8180/admin/), realm
+`master`:
 
 1. Clients, Create client: Client ID `terraform`. Then Client authentication on, Service account
    roles on, Standard flow and Direct access grants off.
@@ -54,12 +54,13 @@ sudo -u sibylle -H bash -c 'umask 077; read -rsp "terraform client secret: " s; 
 
 ## Running it
 
-From any PC that reaches the VM over SSH:
+From the repository's root on a PC with `PROD_SSH` (above); on the VM, as `sibylle`,
+`/opt/sibylle/keycloak/terraform/tofu.sh` does the same:
 
 ```bash
-ssh -t ext sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh init
-ssh -t ext sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh plan
-ssh -t ext sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh apply
+keycloak/terraform/tofu.sh init
+keycloak/terraform/tofu.sh plan
+keycloak/terraform/tofu.sh apply
 ```
 
 `init` is needed once, and again after a change of provider. The sign-in page is then at
