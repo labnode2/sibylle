@@ -253,13 +253,22 @@ curl -sk -o /dev/null -w '%{http_code}\n' --resolve 'sibylle.cc:443:<address>' h
 
 ## 7. GitHub
 
-In the repository's *Settings → Secrets and variables → Actions*:
+The CI's secrets live in environments that only `main` may use: a repository secret would reach
+the workflows of every branch and pull request, whatever they say. In *Settings → Environments*:
 
-- `REGISTRY_USERNAME` and `REGISTRY_PASSWORD`: the CI's account on the registry;
-- `DEPLOY_WEBHOOK_SECRET`: the value from `/etc/sibylle/webhook.env`. To set once
-  `https://sibylle.cc/hooks/` answers (sections 5 and 6); until then, the “Deploy” job warns and
-  stops there. It can live in the `production` environment (*Settings → Environments*), which
-  also keeps the deployment history and can require an approval.
+- `production`: *Deployment branches and tags* → *Selected branches and tags*, one rule for the
+  branch `main`. Its secret `DEPLOY_WEBHOOK_SECRET` is the value from `/etc/sibylle/webhook.env`,
+  to set once `https://sibylle.cc/hooks/` answers (sections 5 and 6); until then, the “Deploy”
+  job warns and stops there. It keeps the deployment history, and can require an approval (each
+  update then waits for it).
+- `registry`: the same rule for `main`, and the secrets `REGISTRY_USERNAME` and
+  `REGISTRY_PASSWORD`, the CI's account on the registry. The image jobs use it on `main` without
+  recording a deployment.
+- `build-only`: no rule and no secret; the image jobs of pull requests, which only build.
+
+The repository itself keeps no secret (*Settings → Secrets and variables → Actions*). A trial:
+*Actions → Deploy → Run workflow* from a branch other than `main` must be refused at once, before
+anything calls the machine.
 
 The `DEPLOY_HOOKS_URL` variable replaces `https://sibylle.cc/hooks` when needed, under which the
 CI calls `deploy` and `deploy-status`. *Actions → Deploy → Run workflow* redeploys `main` by

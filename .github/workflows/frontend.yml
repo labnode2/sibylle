@@ -5,8 +5,8 @@
 # checks pass, the image goes to the registry, tagged `main` and `sha-<commit>` (and with its
 # release tag, v0.2.0, when the commit has one), then the production machine updates itself
 # (deploy.yml); elsewhere, the image is only built. The interface shows the version from the
-# release tags (frontend/vite.config.ts). Repository secrets: the same as the "Backend"
-# workflow's.
+# release tags (frontend/vite.config.ts). Secrets: the same as the "Backend" workflow's, in the
+# same environments.
 name: Frontend
 
 on:
@@ -78,10 +78,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The registry's secrets live in the `registry` environment, which only main may use (its
+    # deployment branch rule): a branch or a pull request never gets them, whatever its workflows
+    # say. Elsewhere the image is only built, in `build-only`, which holds no secret. Neither
+    # records a deployment: pushing an image deploys nothing, deploy.yml does.
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'registry' || 'build-only' }}
+      deployment: false
     outputs:
       pushed: ${{ steps.login.outcome == 'success' }}
     env:
-      # A secret cannot be read in an `if:`: its presence goes through the job's environment.
+      # A secret cannot be read in an `if:`: its presence goes through an environment variable.
       HAS_REGISTRY: ${{ secrets.REGISTRY_USERNAME != '' }}
     steps:
       - uses: actions/checkout@v7
@@ -130,7 +137,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=web
       - name: Warn if the image was not pushed
         if: github.ref == 'refs/heads/main' && env.HAS_REGISTRY != 'true'
-        run: echo "::warning::Image built but not pushed, for lack of the REGISTRY_USERNAME and REGISTRY_PASSWORD secrets."
+        run: echo "::warning::Image built but not pushed, for lack of the REGISTRY_USERNAME and REGISTRY_PASSWORD secrets in the registry environment."
 
   # The machine updates itself (deploy.yml).
   deploy:
