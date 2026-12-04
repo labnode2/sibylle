@@ -3,8 +3,10 @@
 # and checks the health of the services (deploy/update.sh). Cloudflare cuts a response that takes
 # more than 100 s: the `deploy` hook therefore answers at once and the update runs in the
 # background. This job follows it through the `deploy-status` hook, shows its log as it goes and
-# fails with it. When both workflows push an image, the machine runs the two updates one after the
-# other.
+# fails with it. That log is public, like every run's of this repository: it holds update.sh's own
+# lines and the state of each service, while the services' logs stay on the machine
+# (deploy/webhook/deploy.sh). When both workflows push an image, the machine runs the two updates
+# one after the other.
 name: Deploy
 
 on:

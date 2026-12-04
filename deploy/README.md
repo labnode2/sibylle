@@ -38,7 +38,9 @@ which runs sign-up, sign-in and passwords at `auth.sibylle.cc`, on the VM's `key
    uploaded images, restarts what changed, then waits until every service is healthy. If one is
    not, it rolls back to the previous version (commit and images) and says so. Its log is
    written to `/opt/sibylle/deploy-logs/<id>.log` (kept 30 days), and the Discord channel gets
-   the outcome.
+   the outcome. When a service is not healthy, the services' details and last log lines go to
+   `<id>.services.log` beside it, which never leaves the VM: they hold the visitors' addresses
+   and what the API failed on, while the CI's logs, like the repository, are public.
 5. The job polls `https://sibylle.cc/hooks/deploy-status` every 10 s, shows the log as it goes
    and ends green or red with the update. It goes through nginx, which the update may restart:
    it keeps polling for 6 minutes without an answer before it gives up (the update itself goes
@@ -225,7 +227,7 @@ Proxy Hosts → Add Proxy Host*:
 - *SSL*: the custom certificate above; **Force SSL** and **HTTP/2 Support** on; **HSTS** off:
   Sibylle sends its own header (`deploy/nginx/templates/sibylle/headers.inc.template`), and NPM
   would add a second one;
-- *Advanced*: Authenticated Origin Pulls, recommended. Copy `deploy/npm/origin-pull-ca.pem`
+- *Advanced*: Authenticated Origin Pulls, required. Copy `deploy/npm/origin-pull-ca.pem`
   (Cloudflare's certificate authority for it, valid until November 2029) into NPM's data folder,
   the one mounted on `/data` in its container, as `sibylle/origin-pull-ca.pem`, then:
 
@@ -239,7 +241,15 @@ lines are in, NPM refuses, for `sibylle.cc`, any connection that does not show C
 certificate. Without them, someone who reaches NPM directly can also set the `CF-Connecting-IP`
 header, which nginx takes as the visitor's address (rate limits).
 
-Then `https://sibylle.cc/api/health` answers `{"status":"ok","db":"ok"}` from anywhere.
+Then `https://sibylle.cc/api/health` answers `{"status":"ok","db":"ok"}` from anywhere. Without
+Cloudflare, NPM must refuse it: with the box's public address (or the VM's, from the local
+network), this prints a refusal (400, “No required SSL certificate was sent”, with the lines
+above), never 200, which would mean that anyone can go around Cloudflare. `-k`: curl does not
+trust the origin certificate, signed by Cloudflare's own authority.
+
+```bash
+curl -sk -o /dev/null -w '%{http_code}\n' --resolve 'sibylle.cc:443:<address>' https://sibylle.cc/api/health
+```
 
 ## 7. GitHub
 
@@ -351,8 +361,8 @@ prod() { sudo -u sibylle -H docker compose --project-directory /opt/sibylle/depl
    ```
 
 7. **No trial account left in the realm**: through the tunnel
-   (`ssh -L 8180:127.0.0.1:8180 dev@192.168.71.7` from a PC), http://localhost:8180/admin/, realm
-   `sibylle`, *Users*: delete each one.
+   (`ssh -L 8180:127.0.0.1:8180 ext` from a PC, `ext` being its SSH alias for dev-external),
+   http://localhost:8180/admin/, realm `sibylle`, *Users*: delete each one.
 
 8. **The checks** of `specs/002-keycloak-auth/quickstart.md`, “En production”:
    - `https://sibylle.cc` → « Créer un compte »: Keycloak's page on `auth.sibylle.cc`, then back
@@ -380,7 +390,9 @@ network can stay: the previous version ignores them.
 - If a migration ran before a failure, `update.sh` gives the `restore.sh` command that brings
   back the database from before the update.
 - Read again an update started by the CI: `/opt/sibylle/deploy-logs/<run>-<attempt>.log`, from
-  the GitHub run id and the attempt number.
+  the GitHub run id and the attempt number. When a service was not healthy,
+  `<run>-<attempt>.services.log` beside it holds the services' details and last log lines, which
+  the CI never shows.
 
 ## Still missing
 

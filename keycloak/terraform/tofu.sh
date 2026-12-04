@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # OpenTofu in Docker, nothing to install: keycloak/terraform/tofu.sh <command> [arguments].
 # It runs on dev-external, in the VM's copy of the repository, as sibylle, so the state and the
-# secrets live in one place whatever PC starts it (README.md):
-#   ssh -t dev@192.168.71.7 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh plan
+# secrets live in one place whatever PC starts it (README.md); `ext` is the PC's SSH alias for
+# dev-external:
+#   ssh -t ext sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh plan
 # It signs in to Keycloak (127.0.0.1:8180 on the VM) as the master realm's `terraform` client,
 # whose secret is in .env next to this script; Brevo's SMTP login and key come from the app's
 # deploy/.env. Variables already in the environment win: KEYCLOAK_URL, KEYCLOAK_CLIENT_ID,
@@ -14,7 +15,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 # a trial run on another machine, against another Keycloak.
 if [[ $(hostname) != dev-external && -z ${TOFU_ELSEWHERE:-} ]]; then
   echo "Run it on dev-external (README.md):" >&2
-  echo "  ssh -t dev@192.168.71.7 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh $*" >&2
+  echo "  ssh -t ext sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh $*" >&2
   exit 1
 fi
 
