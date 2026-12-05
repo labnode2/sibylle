@@ -1050,6 +1050,11 @@ class PixelStatus(BaseModel):
     gain_now: int | None
     # What the drawing has paid its author so far; null for everyone else.
     author_earned: int | None
+    # Once finished, when the next drawing may start: the first 12:00 at least 4 hours after its
+    # end, or, when everyone found the word, after the end it had then (the rule of the half
+    # applied). It starts then if one waits and Pixel mystère is on; at once if posted later.
+    # Null while in play.
+    next_start_at: datetime | None
 
 
 class WordleTry(BaseModel):

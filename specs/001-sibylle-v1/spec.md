@@ -501,7 +501,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - Le trophée grave les lauriers en or de la fin de saison (le solde de départ compris), pour que le classement « depuis toujours » reste cohérent avec le classement des lauriers verts.
 - Les rappels de désignation partent à la date de résultat attendu, puis à J+1, J+3, J+7, puis chaque semaine ; sans date de résultat attendu, ils partent le lendemain de la clôture.
 - Une correction de résultat peut rendre un solde négatif ; le membre ne peut plus miser tant qu'il l'est.
-- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre au premier 12:00 au moins 4 h plus tard (carte #93).
+- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre au premier 12:00 au moins 4 h plus tard (carte #93) ; quand tout le monde a trouvé, le dessin se termine aussitôt mais le suivant attend comme si tout le monde n'avait pas trouvé : 12:00 après la fin qu'avait le dessin, règle des 50 % comprise (carte #102).
 - Le catalogue de la collection (couleurs et cadres à acheter, boules à débloquer) et les prix en pièces sont définis par la plateforme et identiques pour toutes les rédactions ; les codes secrets aussi.
 - Le jeu fixe de réactions rapides est défini par la plateforme (cinq emoji en pixel art, fixes et animés, research.md J17).
 - Sans limite stricte de membres par organisation ; l'appli est conçue pour 10 à 50 membres et doit rester fluide jusqu'à 100.

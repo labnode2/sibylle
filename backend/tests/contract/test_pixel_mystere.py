@@ -1,7 +1,7 @@
 """Pixel mystère over HTTP (US10, research.md J4): a drawing shows itself up to its end, 08:00
 seven days after the day it started, or sooner once more than half of the players found; whoever
 finds the word wins laurels by the pixels shown; the game ends when everyone found or at its end,
-and the next drawing starts at 12:00."""
+and the next drawing starts at 12:00, after the end it had when everyone found."""
 
 import base64
 from datetime import datetime, timedelta
@@ -184,24 +184,65 @@ async def test_the_game_ends_when_everyone_else_found(
     leo = await person(org, "reader", "Léo")
     await post(hugo, org.id)
     await guess(cami, org.id, "café")
-    assert (await status(cami, org.id))["state"] == "active"
+    playing = await status(cami, org.id)
+    assert (playing["state"], playing["next_start_at"]) == ("active", None)
     await guess(leo, org.id, "café")
     ended = await status(hugo, org.id)
     assert (ended["state"], ended["word"]) == ("finished", "Café")
     assert (await guess(leo, org.id, "café")).status_code == 409
+    # It ends at once, on Monday at 10:00, and goes to the museum.
+    assert near((await museum(leo, org.id))[0]["finished_at"], paris(2, 10))
 
-    # Ended on Monday at 10:00: the next drawing waits for the first 12:00 at least 4 hours on,
-    # Tuesday's.
+    # But the next drawing waits as if not everyone had found: two of two is more than half, so
+    # the end would have been the first 08:00 at least 24 hours on, Wednesday's, and the next
+    # one starts at 12:00 that day. Not on Tuesday at 12:00, the first one 4 hours after.
+    assert at(ended["next_start_at"]) == paris(4, 12)
     assert (await post(hugo, org.id, "Boule")).status_code == 201
     assert (await status(cami, org.id))["state"] == "finished"
-    fake_clock.set(paris(2, 14, 30))
-    assert await reveal_pixel_puzzles() == 0
-    fake_clock.set(paris(3, 11, 59))
-    assert await reveal_pixel_puzzles() == 0
     fake_clock.set(paris(3, 12))
+    assert await reveal_pixel_puzzles() == 0
+    fake_clock.set(paris(4, 11, 59))
+    assert await reveal_pixel_puzzles() == 0
+    fake_clock.set(paris(4, 12))
     assert await reveal_pixel_puzzles() == 1
     following = await status(cami, org.id)
     assert (following["state"], following["letters"], following["word"]) == ("active", 5, None)
+    assert following["next_start_at"] is None
+
+
+async def test_found_by_everyone_the_next_drawing_waits_for_the_end_it_had(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    manon = await person(org, "reader", "Manon")
+    await post(hugo, org.id)
+    await post(hugo, org.id, "Boule")
+
+    # Tuesday at 15:00 two of three players find: the end comes to Thursday at 08:00.
+    fake_clock.set(paris(3, 15))
+    for who in (cami, leo):
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+    assert at((await status(manon, org.id))["ends_at"]) == paris(5, 8)
+    # Wednesday at 07:00 Manon leaves: everyone left found, and the worker's next minute ends
+    # the drawing there. The next one waits for Thursday at 12:00, 4 hours after the end it had,
+    # not for Wednesday at 12:00.
+    fake_clock.set(paris(4, 7))
+    async with transaction() as session:
+        await session.execute(
+            update(Membership).where(Membership.id == manon.member.id).values(status="left")
+        )
+    assert await reveal_pixel_puzzles() == 1
+    ended = await status(cami, org.id)
+    assert (ended["state"], at(ended["next_start_at"])) == ("finished", paris(5, 12))
+    assert near((await museum(cami, org.id))[0]["finished_at"], paris(4, 7))
+    fake_clock.set(paris(4, 12))
+    assert await reveal_pixel_puzzles() == 0
+    fake_clock.set(paris(5, 12))
+    assert await reveal_pixel_puzzles() == 1
+    assert (await status(cami, org.id))["letters"] == 5
 
 
 async def test_the_game_ends_when_every_pixel_shows(
@@ -241,6 +282,7 @@ async def test_the_game_ends_when_every_pixel_shows(
     assert (await guess(leo, org.id, "café")).status_code == 409
     # It ended at 08:00 even when the worker comes a little later: the next one starts at 12:00.
     assert at((await museum(leo, org.id))[0]["finished_at"]) == paris(9, 8)
+    assert at(ended["next_start_at"]) == paris(9, 12)
 
 
 async def test_more_than_half_finding_brings_the_end_forward(
@@ -539,12 +581,13 @@ async def test_the_museum_shows_the_finished_drawings_latest_first(
     assert await reveal_pixel_puzzles() == 1
     assert [item["word"] for item in await museum(cami, org.id)] == ["Café"]
 
-    # Everyone but Inès finds « Boule », which ends at once; the next drawing waits.
+    # Everyone but Inès finds « Boule », which ends at once; the next drawing waits for the end
+    # it had, Friday at 08:00 by the rule of the half, then 12:00.
     for who in (hugo, cami, leo):
         assert (await guess(who, org.id, "boule")).json()["correct"] is True
     boule_end = clock.now()
     assert (await post(hugo, org.id, "Laurier")).json()["state"] == "queued"
-    fake_clock.set(paris(5, 12))
+    fake_clock.set(paris(6, 12))
     assert await reveal_pixel_puzzles() == 1
 
     response = await cami.client.get(pixel(org.id, "/museum"))

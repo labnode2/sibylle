@@ -2407,6 +2407,8 @@ export interface components {
             gain_now: number | null;
             /** Author Earned */
             author_earned: number | null;
+            /** Next Start At */
+            next_start_at: string | null;
         };
         /**
          * PressCard

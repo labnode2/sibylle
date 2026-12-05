@@ -84,7 +84,8 @@ PIXEL_GUESSES_PER_DAY = 3
 PIXEL_ROUND_DAYS = 7
 PIXEL_END_HOUR = 8
 # The next drawing starts at the first 12:00 (Paris) at least 4 hours after the last one ended,
-# which stays up whole until then: at 12:00 the same day after an end at 08:00.
+# which stays up whole until then: at 12:00 the same day after an end at 08:00. A drawing found
+# by everyone ends at once, but the next one waits as if it had not: from the end it had then.
 PIXEL_START_HOUR = 12
 PIXEL_REST = timedelta(hours=4)
 # The rule of the half: once more than half of the players found the word, the drawing ends at
@@ -161,10 +162,12 @@ def round_end(started_at: datetime) -> datetime:
     return _paris_at(day, PIXEL_END_HOUR)
 
 
-def next_start(finished_at: datetime) -> datetime:
+def next_start(ended_at: datetime) -> datetime:
     """When the next drawing starts: the first 12:00 (Paris) at least 4 hours after the last one
-    ended, whether at the end of its round, found by everyone or stopped by the planning."""
-    return first_at(PIXEL_START_HOUR, _after(finished_at, PIXEL_REST))
+    ended, at the end of its round or stopped by the planning. For a drawing found by everyone,
+    `ended_at` is the end it had then (`drawing_end`, the rule of the half applied), not the
+    moment it was found: a newsroom that finds fast does not get a drawing a day."""
+    return first_at(PIXEL_START_HOUR, _after(ended_at, PIXEL_REST))
 
 
 def more_than_half(finders: int, players: int) -> bool:

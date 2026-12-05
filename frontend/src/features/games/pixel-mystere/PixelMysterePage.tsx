@@ -3,8 +3,9 @@
 // the pixel editor and the drawings waiting their turn. In a week the editor left it out of
 // (US12), a word saying so, and the last drawing with its word once it ended. A drawing under
 // way counts down to its end, in red with a word saying why once more than half of the newsroom
-// found and the end came forward. Finding the word plays the burst of a win. Under the intro, for
-// everyone, the way into the museum of the drawings already played (PixelMuseumPage).
+// found and the end came forward; once ended, it says when the next one starts. Finding the word
+// plays the burst of a win. Under the intro, for everyone, the way into the museum of the
+// drawings already played (PixelMuseumPage).
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -12,7 +13,7 @@ import { Link, useParams } from 'react-router';
 import { formatDate, formatNumber } from '../../../i18n';
 import { useCelebration } from '../../../ui/Celebration';
 import { Button, Field, Icon } from '../../../ui/components';
-import { Countdown } from '../../../ui/Countdown';
+import { Countdown, useNow } from '../../../ui/Countdown';
 import { PixelImage } from '../../../ui/PixelImage';
 import { toast } from '../../../ui/Toaster';
 import { useFormErrors } from '../../forms';
@@ -29,6 +30,29 @@ import {
 import styles from '../games.module.css';
 import { GainNow } from './GainNow';
 import { MysteryDrawing } from './MysteryDrawing';
+
+// « jeudi 10 décembre à 12:00 ».
+const DAY_AND_TIME: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+// Once the game ended, when the next drawing starts: at 12:00 after the end, or after the end it
+// had when everyone found it (`next_start_at`); once that time is past, as soon as one is posted.
+function NextDrawing({ at }: { at: string | null }) {
+  const { t } = useTranslation('games');
+  const now = useNow(60_000);
+  return (
+    <p className={styles.text}>
+      {at && Date.parse(at) > now
+        ? t('pixel.finished', { date: formatDate(at, DAY_AND_TIME) })
+        : t('pixel.finishedNow')}
+    </p>
+  );
+}
 
 function GuessForm({
   guess,
@@ -92,9 +116,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
   const total = status.size * status.size;
   const message =
     status.state === 'finished'
-      ? on
-        ? t('pixel.finished')
-        : null
+      ? null
       : status.mine
         ? t('pixel.mine')
         : status.found_by_me
@@ -123,13 +145,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             {status.rushed && <p className={styles.rushed}>{t('pixel.rushed')}</p>}
             <p className={styles.label}>
               {t('pixel.endsAt', {
-                date: formatDate(status.ends_at, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }).toUpperCase(),
+                date: formatDate(status.ends_at, DAY_AND_TIME).toUpperCase(),
               })}
             </p>
           </>
@@ -145,6 +161,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
           </p>
         )}
         {message && <p className={styles.text}>{message}</p>}
+        {status.state === 'finished' && on && <NextDrawing at={status.next_start_at} />}
         {status.state === 'active' && !status.mine && !status.found_by_me && (
           <GuessForm guess={guess} status={status} onFound={celebrate} />
         )}

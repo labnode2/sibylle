@@ -285,6 +285,7 @@ const active: PixelStatus = {
   rushed: false,
   gain_now: null,
   author_earned: null,
+  next_start_at: null,
 };
 const found: PixelStatus = {
   ...active,

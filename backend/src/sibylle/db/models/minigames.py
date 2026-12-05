@@ -97,7 +97,10 @@ class PixelPuzzle(Base):
     effective end (domain `drawing_end`): the end of its round (`round_ends_at`), or sooner the
     end of the rule of the half (`rush_ends_at`, once more than half of the players found) or the
     Monday 00:00 of a week to come without Pixel mystère. Each time the end moves, the anchor
-    moves to the pixels showing then: never one fewer, only another pace (research.md J4)."""
+    moves to the pixels showing then: never one fewer, only another pace (research.md J4).
+
+    Once finished, `next_start_at` says when the next drawing may start: the first 12:00 at least
+    4 hours after its end, or after the end it would have had when everyone found the word."""
 
     __tablename__ = "pixel_puzzles"
     __table_args__ = (
@@ -107,6 +110,7 @@ class PixelPuzzle(Base):
             " AND reveal_anchor_at IS NOT NULL)",
             name="active_end",
         ),
+        CheckConstraint("state <> 'finished' OR next_start_at IS NOT NULL", name="finished_next"),
         Index(
             "uq_pixel_puzzles_org_id_active",
             "org_id",
@@ -138,6 +142,7 @@ class PixelPuzzle(Base):
     reveal_anchor_at: Mapped[datetime | None]
     reveal_anchor_count: Mapped[int] = mapped_column(default=0, server_default="0")
     finished_at: Mapped[datetime | None]
+    next_start_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 
 

@@ -61,6 +61,7 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
       rushed: false,
       gain_now: null,
       author_earned: null,
+      next_start_at: null,
       ...overrides,
     },
   };

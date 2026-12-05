@@ -51,6 +51,7 @@ function open(rushed: boolean) {
     rushed,
     gain_now: 42,
     author_earned: null,
+    next_start_at: null,
   };
   render(
     <MemoryRouter initialEntries={['/o/org/jeux/pixel']}>

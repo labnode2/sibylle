@@ -35,6 +35,7 @@ function status(overrides: Partial<PixelStatus>): PixelStatus {
     rushed: false,
     gain_now: 50,
     author_earned: null,
+    next_start_at: null,
     ...overrides,
   };
 }

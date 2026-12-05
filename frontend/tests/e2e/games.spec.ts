@@ -146,13 +146,17 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   // whatever the rank.
   expect(third.body.laurels).toBeGreaterThanOrEqual(3);
   expect(third.body.laurels).toBeLessThan(50);
+  // The page says when the next drawing starts: as if not everyone had found, at 12:00 after the
+  // end the rule of the half had set.
   await ines.reload();
-  await expect(ines.getByText(/^Partie terminée/)).toBeVisible();
+  await expect(
+    ines.getByText(/^Partie terminée : le prochain dessin démarre \S+ \d+ \S+ à 12:00\.$/),
+  ).toBeVisible();
   const finished = await call(leoPage, 'GET', `/orgs/${orgId}/games/pixel`);
   expect(finished.body).toMatchObject({ state: 'finished', word: 'Café' });
 
-  // A second drawing waits for 12:00 at least 4 hours on, then ends once every pixel shows, at
-  // 08:00 seven days after the day it started.
+  // A second drawing waits for that 12:00, then ends once every pixel shows, at 08:00 seven days
+  // after the day it started.
   const blue = Buffer.from(new Uint8Array(256).fill(4)).toString('base64');
   const posted = await call(ines, 'POST', `/orgs/${orgId}/games/pixel/puzzles`, {
     word: 'Boule',
