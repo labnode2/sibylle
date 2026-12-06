@@ -139,11 +139,14 @@ jobs:
         if: github.ref == 'refs/heads/main' && env.HAS_REGISTRY != 'true'
         run: echo "::warning::Image built but not pushed, for lack of the REGISTRY_USERNAME and REGISTRY_PASSWORD secrets in the registry environment."
 
-  # The machine updates itself (deploy.yml).
+  # The new tag goes into deploy/k8s on main, which Argo CD deploys (deploy.yml). A called
+  # workflow gets at most its caller's permissions: this job lends it the push to main.
   deploy:
     name: Deploy
     needs: image
     if: needs.image.outputs.pushed == 'true'
+    permissions:
+      contents: write
     uses: ./.github/workflows/deploy.yml
     with:
       image: registry.labnode.ovh/sibylle/web
