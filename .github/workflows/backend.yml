@@ -123,4 +123,6 @@ jobs:
     needs: image
     if: needs.image.outputs.pushed == 'true'
     uses: ./.github/workflows/deploy.yml
+    with:
+      image: registry.labnode.ovh/sibylle/backend
     secrets: inherit

@@ -2,11 +2,14 @@
 # `systemctl start sibylle-backup` makes one right away.
 [Unit]
 Description=Sibylle: production backup
-After=docker.service
-Requires=docker.service
+After=k3s.service
 
 [Service]
 Type=oneshot
 User=sibylle
 Group=sibylle
+# A kubeconfig limited to kubectl exec in its namespaces (labnode2/docker, platform/tenants/backup.yaml):
+# systemd reads it as root (/etc/sibylle is root's) and hands this service a copy only it can read.
+LoadCredential=kubeconfig:/etc/sibylle/kubeconfig
+Environment=KUBECONFIG=%d/kubeconfig
 ExecStart=/opt/sibylle/deploy/backup/backup.sh nightly
