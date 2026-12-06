@@ -8,7 +8,7 @@ After=k3s.service
 Type=oneshot
 User=sibylle
 Group=sibylle
-# A kubeconfig limited to kubectl exec in its namespaces (labnode2/docker, platform/tenants/backup.yaml):
+# A kubeconfig limited to kubectl exec in its namespaces (labnode2/infra, platform/tenants/backup.yaml):
 # systemd reads it as root (/etc/sibylle is root's) and hands this service a copy only it can read.
 LoadCredential=kubeconfig:/etc/sibylle/kubeconfig
 Environment=KUBECONFIG=%d/kubeconfig

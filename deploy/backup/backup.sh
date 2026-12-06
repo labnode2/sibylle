@@ -35,7 +35,7 @@ main() {
     >"$base.uploads.tar.gz.part"
   mv "$base.uploads.tar.gz.part" "$base.uploads.tar.gz"
 
-  # Keycloak runs in k3s (labnode2/docker), in its own namespace.
+  # Keycloak runs in k3s (labnode2/infra), in its own namespace.
   if kubectl -n keycloak get deploy keycloak-db >/dev/null 2>&1; then
     log "Keycloak's database -> $base.keycloak.dump"
     kubectl -n keycloak exec -i deploy/keycloak-db -- pg_dump --username=keycloak --dbname=keycloak --format=custom \

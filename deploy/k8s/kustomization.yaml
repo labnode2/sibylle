@@ -1,4 +1,4 @@
-# Sibylle in production: k3s on dev-external, deployed by Argo CD (labnode2/docker) from this
+# Sibylle in production: k3s on dev-external, deployed by Argo CD (labnode2/infra) from this
 # folder. The CI writes each new image tag below (.github/workflows/deploy.yml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

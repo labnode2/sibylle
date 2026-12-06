@@ -1,6 +1,6 @@
 # Deploy: called by the "Backend" and "Frontend" workflows once their image is in the registry. It writes
 # the image's new tag (sha-<commit>) into deploy/k8s/kustomization.yaml and pushes it to main;
-# Argo CD, on dev-external's k3s (labnode2/docker), deploys it within 3 minutes. Rolling back is
+# Argo CD, on dev-external's k3s (labnode2/infra), deploys it within 3 minutes. Rolling back is
 # reverting that commit. Nothing reaches the machine from here: Argo CD pulls.
 name: Deploy
 

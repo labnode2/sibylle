@@ -143,7 +143,7 @@ networks:
   # NPM's network, created by the VM's setup.sh.
   proxy:
     external: true
-  # Keycloak's, `internal: true`, created by the VM's setup.sh (labnode2/docker): it must exist
+  # Keycloak's, `internal: true`, created by the VM's setup.sh (labnode2/infra): it must exist
   # before this file runs.
   keycloak:
     external: true

@@ -11,7 +11,7 @@ VM's `proxy` network. `sibylle` is the nginx container (`deploy/nginx/`): it ser
 interface, and relays `/api/` to the `api` service and `/hooks/` to webhook on the VM. No port is
 published.
 
-The VM's own rules apply (its `CLAUDE.md` and Docker network guide, in the labnode2/docker
+The VM's own rules apply (its `CLAUDE.md` and Docker network guide, in the labnode2/infra
 repository): read-only containers without privileges and with limits, a UID per application,
 nothing on `proxy` but what NPM must reach. The `api` and the `worker` reach the Internet
 (Brevo's SMTP, push notifications, and for the worker Wordle's word file, fetched each night from
@@ -52,7 +52,7 @@ starts nothing.
 
 ## 1. Prepare the VM (once)
 
-What needs root on the VM goes into the `setup.sh` of labnode2/docker, so that a fresh VM gets
+What needs root on the VM goes into the `setup.sh` of labnode2/infra, so that a fresh VM gets
 the same result. That script already creates the `proxy` network; for Sibylle it also needs:
 
 ```bash
@@ -277,7 +277,7 @@ hand, for instance after a change to `deploy/compose.prod.yml` alone, which buil
 ## 8. Backups and restore
 
 `deploy/backup/backup.sh` backs up the database (`pg_dump` in custom format), the uploaded images
-and Keycloak's database, which holds the accounts (`keycloak-db` of labnode2/docker, in
+and Keycloak's database, which holds the accounts (`keycloak-db` of labnode2/infra, in
 `*.keycloak.dump`), to `/opt/sibylle/backups`, every night around 3:30 (`sibylle-backup.timer`)
 and before each update; 14 days are kept. `sudo systemctl start sibylle-backup` makes one right
 away.
@@ -312,7 +312,7 @@ dump goes with the rest. The VPS keeps its copies as long as decided on its side
 ## 9. Switching sign-in to Keycloak (once)
 
 Sign-up, sign-in, passwords and address checks move to Keycloak (`specs/002-keycloak-auth`): it
-runs from labnode2/docker at `https://auth.sibylle.cc`, with the realm `sibylle` that OpenTofu
+runs from labnode2/infra at `https://auth.sibylle.cc`, with the realm `sibylle` that OpenTofu
 made (`keycloak/terraform/README.md`). Production starts again from zero: its database and its
 uploaded images, which hold only trial accounts, are emptied, and nothing is imported
 (research.md K13). In this order, on the VM, with this helper for the Compose project:
@@ -327,7 +327,7 @@ prod() { sudo -u sibylle -H docker compose --project-directory /opt/sibylle/depl
    sudo -u sibylle -H /opt/sibylle/deploy/backup/backup.sh before-keycloak
    ```
 
-2. **The `keycloak` network**, once labnode2/docker's change is pushed. `setup.sh` creates the
+2. **The `keycloak` network**, once labnode2/infra's change is pushed. `setup.sh` creates the
    network and recreates the `keycloak` container on it (it answers again a minute later); the
    second command lists `keycloak`:
 

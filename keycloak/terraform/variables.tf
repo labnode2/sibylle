@@ -11,7 +11,7 @@ variable "backchannel_logout_url" {
 }
 
 variable "keycloak_public_url" {
-  description = "Keycloak's public address, KC_HOSTNAME in labnode2/docker's compose file."
+  description = "Keycloak's public address, KC_HOSTNAME in labnode2/infra's compose file."
   type        = string
   default     = "https://auth.sibylle.cc"
 }

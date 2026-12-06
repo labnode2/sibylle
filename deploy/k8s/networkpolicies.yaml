@@ -1,4 +1,4 @@
-# The same network baseline as k3s/components/baseline in labnode2/docker: everything is denied
+# The same network baseline as k3s/components/baseline in labnode2/infra: everything is denied
 # except DNS (and Let's Encrypt's HTTP-01 challenges); each Deployment then allows its own traffic.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

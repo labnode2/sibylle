@@ -50,7 +50,7 @@ d'essai, avec le realm créé par `keycloak/terraform`.
 ### K4. Le chemin entre le serveur et Keycloak
 
 - **Decision**: un réseau Docker partagé `keycloak` (`internal: true`, créé par `setup.sh` de
-  labnode2/docker) relie `keycloak` au service `api` de Sibylle, le seul qui lui parle : le
+  labnode2/infra) relie `keycloak` au service `api` de Sibylle, le seul qui lui parle : le
   `worker` n'y va pas. Le serveur appelle
   `http://keycloak:8080` pour l'échange du code, les clés et l'API d'admin ; le navigateur va sur
   `https://auth.sibylle.cc`. Réglages : `OIDC_ISSUER` (l'adresse publique du realm, pour les
@@ -192,7 +192,7 @@ d'essai, avec le realm créé par `keycloak/terraform`.
 
 - **Decision**: dans l'ordre :
   1. sauvegarde ;
-  2. labnode2/docker : réseau `keycloak`, rejoint par `keycloak` ;
+  2. labnode2/infra : réseau `keycloak`, rejoint par `keycloak` ;
   3. OpenTofu : portée `kc-admin-api` et adresse back-channel interne du client `sibylle` ;
   4. `deploy/.env` : `OIDC_*`, le secret par `tofu.sh output -raw client_secret` ;
   5. la base de Sibylle et ses images envoyées repartent de zéro, et `update.sh` déploie la
@@ -212,7 +212,7 @@ d'essai, avec le realm créé par `keycloak/terraform`.
   lancement.
 - **Rationale**: FR-019 et le principe V, avec le mécanisme qui existe déjà (copie chiffrée,
   rétention de 14 jours).
-- **Alternatives considered**: un script de sauvegarde dans labnode2/docker (un second
+- **Alternatives considered**: un script de sauvegarde dans labnode2/infra (un second
   mécanisme de copie au VPS) ; la seule sauvegarde Proxmox de la VM (pas hors de la machine).
 
 ### K15. Un compte désactivé ou supprimé dans Keycloak

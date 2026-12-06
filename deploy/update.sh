@@ -159,7 +159,7 @@ rollback() {
   DETAILS+=$'\n'$outcome
 }
 
-# theme_readable REPO: Keycloak (labnode2/docker) mounts keycloak/theme read-only and reads it as
+# theme_readable REPO: Keycloak (labnode2/infra) mounts keycloak/theme read-only and reads it as
 # its own user, not sibylle. Whatever umask the checkout ran with, the theme stays readable by
 # everyone: its pages, styles and fonts are what every browser gets anyway.
 theme_readable() {

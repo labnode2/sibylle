@@ -1,6 +1,6 @@
 # Sibylle's realm (OpenTofu)
 
-The realm `sibylle` and the app's client `sibylle`, in production's Keycloak (labnode2/docker,
+The realm `sibylle` and the app's client `sibylle`, in production's Keycloak (labnode2/infra,
 `dev-external/keycloak`). The realm's settings are those of `../dev-realm.json`, the local
 Keycloak's ("What the realm sets" in `../README.md`): change both together.
 

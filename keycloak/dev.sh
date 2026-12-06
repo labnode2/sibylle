@@ -9,7 +9,7 @@
 #   keycloak/dev.sh logs    follow its log
 set -euo pipefail
 
-# The version of dev-external/keycloak in labnode2/docker: change both together.
+# The version of dev-external/keycloak in labnode2/infra: change both together.
 IMAGE=quay.io/keycloak/keycloak:26.8.2
 NAME=sibylle-keycloak-dev
 PORT=${KEYCLOAK_PORT:-8280}

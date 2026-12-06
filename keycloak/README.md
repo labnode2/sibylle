@@ -53,7 +53,7 @@ Each one has an HTML and a text version.
 
 ## Deployment
 
-There is no image to build. Production's Keycloak (`dev-external/keycloak` in labnode2/docker)
+There is no image to build. Production's Keycloak (`dev-external/keycloak` in labnode2/infra)
 mounts this folder from the machine's copy of the repository, read-only:
 
 ```yaml
@@ -160,6 +160,6 @@ make keycloak-stop
   only. Their SIL Open Font License files sit next to them.
 - **The colours.** The pages are light, the app's choice until it knows an account's. The dark
   tokens apply once something sets `data-theme` on `<html>`.
-- **Keycloak's version.** `dev.sh` and labnode2/docker's compose name the same version: bump
+- **Keycloak's version.** `dev.sh` and labnode2/infra's compose name the same version: bump
   both together. A bump of `dev.sh` runs the workflow. Read the release notes for changes to the
   base theme's templates that this theme rewrites, listed above.
