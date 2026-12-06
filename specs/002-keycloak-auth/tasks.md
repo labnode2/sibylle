@@ -11,7 +11,7 @@ description: "Liste des tâches pour passer la connexion de Sibylle à Keycloak"
 
 **Tests**: inclus. Le principe IV veut les contrats testés avant le code : dans chaque histoire, les tâches de test passent avant l'implémentation et doivent d'abord échouer. Les tests de contrat simulent Keycloak (`backend/tests/keycloak_fake.py`) ; les parcours Playwright passent par les vraies pages du thème, avec `make keycloak`.
 
-**Organisation**: par histoire de la spécification (US1 à US6), dans l'ordre des jalons du plan. Le travail se fait sur `main`, sans branche. Les tâches du dépôt voisin labnode2/infra (`/home/dev/Documents/github/docker`) y font leurs propres commits.
+**Organisation**: par histoire de la spécification (US1 à US6), dans l'ordre des jalons du plan. Le travail se fait sur `main`, sans branche. Les tâches du dépôt voisin labnode2/infra (`/home/dev/Documents/github/infra`) y font leurs propres commits.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -250,7 +250,7 @@ passage par Keycloak. Le dialogue de suppression explique `identity_unavailable`
 
 **Independent Test**: les vérifications « En production » de quickstart.md, et une restauration de `keycloak-db` sur une machine d'essai.
 
-- [X] T044 [P] [US6] Dans labnode2/infra (`/home/dev/Documents/github/docker`), mettre en place le réseau partagé `keycloak` :
+- [X] T044 [P] [US6] Dans labnode2/infra (`/home/dev/Documents/github/infra`), mettre en place le réseau partagé `keycloak` :
   - `setup.sh` le crée (`docker network create --internal keycloak`) dans l'étape « Shared networks » ;
   - `dev-external/keycloak/docker-compose.yaml` y met le service `keycloak`, en plus de `proxy` et `internal` ;
   - le tableau des réseaux de `NETWORK.md` et les notes de `CLAUDE.md` le décrivent.
