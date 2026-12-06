@@ -11,3 +11,8 @@ SIBYLLE_DOMAIN=${PUBLIC_ORIGIN#https://}
 SIBYLLE_DOMAIN=${SIBYLLE_DOMAIN%%/*}
 SIBYLLE_DOMAIN=${SIBYLLE_DOMAIN%%:*}
 export SIBYLLE_DOMAIN
+
+# The resolver and the API's name: Docker's by default, the cluster's under k3s (deploy/k8s/web.yaml).
+SIBYLLE_RESOLVER=${SIBYLLE_RESOLVER:-127.0.0.11}
+SIBYLLE_API_HOST=${SIBYLLE_API_HOST:-api}
+export SIBYLLE_RESOLVER SIBYLLE_API_HOST
