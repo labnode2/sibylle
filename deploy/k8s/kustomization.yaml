@@ -5,8 +5,8 @@ kind: Kustomization
 namespace: sibylle
 resources:
   - networkpolicies.yaml
-  - sealedsecret-env.yaml              # deploy/.env, encrypted
-  - sealedsecret-registry.yaml         # the pull account on registry.labnode.ovh, encrypted
+  - sealedsecret-env.yaml # deploy/.env, encrypted
+  - sealedsecret-registry.yaml # the pull account on registry.labnode.ovh, encrypted
   - db.yaml
   - api.yaml
   - worker.yaml
@@ -16,4 +16,4 @@ images:
   - name: registry.labnode.ovh/sibylle/backend
     newTag: sha-ea605b7
   - name: registry.labnode.ovh/sibylle/web
-    newTag: sha-6a3aefa
+    newTag: sha-4412032
