@@ -6,7 +6,6 @@ metadata:
   name: sibylle
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-dns
-    traefik.ingress.kubernetes.io/router.tls.options: kube-system-cloudflare-aop@kubernetescrd
     # Port 443 only: on HTTP, Traefik's global redirect applies.
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
 spec:
