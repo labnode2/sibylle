@@ -42,6 +42,10 @@ spec:
               value: 10.43.0.10
             - name: SIBYLLE_API_HOST
               value: api.sibylle.svc.cluster.local
+            # The pods' network, where Traefik is: nginx takes the visitor's address from the
+            # CF-Connecting-IP that Traefik passes on, and gives it to the API.
+            - name: SIBYLLE_REAL_IP_FROM
+              value: 10.42.0.0/16
           ports:
             - name: http
               containerPort: 8443
