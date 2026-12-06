@@ -1,5 +1,4 @@
-# https://sibylle.cc: a Let's Encrypt certificate by DNS-01 (cert-manager), and Cloudflare's
-# Authenticated Origin Pull, as with NPM.
+# https://sibylle.cc: a Let's Encrypt certificate by DNS-01 (cert-manager).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
