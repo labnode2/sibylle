@@ -1,9 +1,9 @@
 # Keycloak theme: on every push to main and every pull request that touches the theme
 # (keycloak/), the Keycloak of production starts with it (keycloak/dev.sh), then every page and
 # e-mail of the theme is shown and checked (keycloak/check-theme.py): a template error would break
-# the sign-in of everyone. On main, once they show, the production machine updates itself
-# (deploy.yml): Keycloak reads the theme from that machine's copy of the repository, with no cache,
-# so nothing restarts. No image is built.
+# the sign-in of everyone. Nothing to deploy: production's Keycloak (labnode2/docker, k3s) reads
+# the theme from a clone of main that git-sync updates every minute, with no cache, so nothing
+# restarts. No image is built.
 name: Keycloak theme
 
 on:
@@ -51,11 +51,3 @@ jobs:
       - name: Keycloak's log
         if: failure()
         run: docker logs sibylle-keycloak-dev
-
-  # The machine updates itself (deploy.yml).
-  deploy:
-    name: Deploy
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    uses: ./.github/workflows/deploy.yml
-    secrets: inherit
