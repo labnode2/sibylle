@@ -1,3 +1,30 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json"
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "kubernetes": {
+    "managerFilePatterns": ["/^deploy/k8s/.+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Production manifests: their PRs come first and never automerge, since a merge to main deploys them (Argo CD)",
+      "matchFileNames": ["deploy/k8s/**"],
+      "automerge": false,
+      "prPriority": 1
+    },
+    {
+      "description": "No longer used: production runs in k3s (deploy/k8s)",
+      "matchFileNames": ["deploy/compose.prod.yml"],
+      "enabled": false
+    },
+    {
+      "description": "PostgreSQL: a new major version needs a data migration, not only a new tag",
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Where to read PostgreSQL's release notes",
+      "matchPackageNames": ["postgres"],
+      "changelogUrl": "https://www.postgresql.org/docs/release/"
+    }
+  ]
 }
