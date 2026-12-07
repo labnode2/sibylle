@@ -12,6 +12,8 @@
 # would bring back the previous database if a migration ran. One update at a time: when the
 # "Backend" and "Frontend" workflows both push an image, the second update brings whatever the
 # first did not find yet.
+# When a service is not healthy, the services' details and last log lines go to the terminal, or
+# to DEPLOY_SERVICES_LOG when the hook runs the update (webhook/deploy.sh): never to the CI.
 # Every update, done or failed, is posted to Discord (DISCORD_WEBHOOK_URL in deploy/.env); a
 # machine already up to date and healthy says nothing.
 # Everything lives in functions called on the last line: the repository can change this file
@@ -124,10 +126,9 @@ main() {
     return
   fi
 
-  log "A service is not healthy:"
-  compose ps --all >&2
-  compose logs --no-color --tail 30 api worker sibylle >&2
   DETAILS=$'\n'$(services)
+  log "A service is not healthy:$DETAILS"
+  service_logs
   rollback "$repo" "$old_rev" "${retag[@]}"
   if [[ -n $backup ]]; then
     log "If a migration ran, the previous database is in $backup:"
@@ -158,7 +159,7 @@ rollback() {
   DETAILS+=$'\n'$outcome
 }
 
-# theme_readable REPO: Keycloak (labnode2/docker) mounts keycloak/theme read-only and reads it as
+# theme_readable REPO: Keycloak (labnode2/infra) mounts keycloak/theme read-only and reads it as
 # its own user, not sibylle. Whatever umask the checkout ran with, the theme stays readable by
 # everyone: its pages, styles and fonts are what every browser gets anyway.
 theme_readable() {
@@ -166,9 +167,28 @@ theme_readable() {
     log "Cannot make keycloak/theme readable: Keycloak may not see Sibylle's theme."
 }
 
-# The state of each service, one line each, for Discord.
+# The state of each service, one line each, for the log and for Discord.
 services() {
   compose ps --all --format '• {{.Service}}: {{.Status}}'
+}
+
+# Why a service is not healthy: the services in detail and their last log lines. These hold what
+# visitors sent (nginx's errors give their address) and what the API failed on, so they never go
+# to the log the CI shows, which anyone can read (the repository is public). Run by hand, the
+# update prints them; run by the hook, it writes them to DEPLOY_SERVICES_LOG, on the machine
+# (webhook/deploy.sh). Neither stops the rollback that follows.
+service_logs() {
+  if [[ -n ${DEPLOY_SERVICES_LOG-} ]]; then
+    service_details >"$DEPLOY_SERVICES_LOG" 2>&1 || true
+    log "The services' details and last log lines are on the machine: $DEPLOY_SERVICES_LOG"
+  else
+    service_details >&2 || true
+  fi
+}
+
+service_details() {
+  compose ps --all
+  compose logs --no-color --tail 30 api worker sibylle
 }
 
 # The final Discord message, from SUMMARY (a successful deploy) or FAILURE (lib.sh) and DETAILS

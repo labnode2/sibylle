@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sibylle import clock
 from sibylle.db.models import Account, Notification
 from sibylle.db.session import transaction
-from sibylle.domain.notifications import Channel, NotificationType
+from sibylle.domain.notifications import Channel, NotificationType, push_ttl
 from sibylle.notify import messages
 from sibylle.notify.email import Mail, Renderer, Sender
 from sibylle.notify.push import Device, Gone, PushSender
@@ -140,11 +140,15 @@ async def _push(
 ) -> None:
     message = messages.push_message(notification, account.locale)
     urgency = "high" if notification.type == NotificationType.CLOSING_SOON else "normal"
+    ttl = push_ttl(notification.type, clock.now())
     errors: list[Exception] = []
     for device in await notifications.devices(session, account.id):
         try:
             await push.send(
-                Device(device.endpoint, device.p256dh, device.auth), message, urgency=urgency
+                Device(device.endpoint, device.p256dh, device.auth),
+                message,
+                urgency=urgency,
+                ttl=ttl,
             )
         except Gone:
             await session.delete(device)

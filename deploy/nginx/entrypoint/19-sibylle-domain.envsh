@@ -11,3 +11,10 @@ SIBYLLE_DOMAIN=${PUBLIC_ORIGIN#https://}
 SIBYLLE_DOMAIN=${SIBYLLE_DOMAIN%%/*}
 SIBYLLE_DOMAIN=${SIBYLLE_DOMAIN%%:*}
 export SIBYLLE_DOMAIN
+
+# The resolver, the API's name and the reverse proxy's network, whose CF-Connecting-IP is believed:
+# Docker's by default, the cluster's under k3s (deploy/k8s/web.yaml).
+SIBYLLE_RESOLVER=${SIBYLLE_RESOLVER:-127.0.0.11}
+SIBYLLE_API_HOST=${SIBYLLE_API_HOST:-api}
+SIBYLLE_REAL_IP_FROM=${SIBYLLE_REAL_IP_FROM:-172.16.0.0/12}
+export SIBYLLE_RESOLVER SIBYLLE_API_HOST SIBYLLE_REAL_IP_FROM

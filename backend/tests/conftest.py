@@ -36,10 +36,11 @@ from sibylle.db.models import (
 from sibylle.db.session import dispose_engine, transaction
 from sibylle.domain.content import AVATAR_TEMPLATES
 from sibylle.domain.ledger import starting_balance
-from sibylle.services import deals, keycloak, ledger
+from sibylle.services import deals, keycloak, ledger, wordle_lists
 from sibylle.services.security import new_token, token_hash
 from tests import keycloak_fake
 from tests.keycloak_fake import FakeKeycloak
+from tests.wordle_sample import FakeWordleFile
 
 PARIS = ZoneInfo("Europe/Paris")
 DEFAULT_NOW = datetime(2026, 11, 2, 10, 0, tzinfo=PARIS)
@@ -70,6 +71,16 @@ def fake_keycloak() -> Iterator[FakeKeycloak]:
 
 
 @pytest.fixture(autouse=True)
+def wordle_file() -> Iterator[FakeWordleFile]:
+    """Wordle's word file, for every test: no download reaches the network, and nothing the
+    game kept in memory goes from one test to the next (tests/wordle_sample.py)."""
+    fake = FakeWordleFile()
+    wordle_lists.use_download(fake.download)
+    yield fake
+    wordle_lists.use_download(None)
+
+
+@pytest.fixture(autouse=True)
 def fake_clock(tmp_path: Path) -> Iterator[clock.FakeClock]:
     fake = clock.FakeClock(tmp_path / "clock.json")
     fake.set(DEFAULT_NOW)
@@ -80,13 +91,13 @@ def fake_clock(tmp_path: Path) -> Iterator[clock.FakeClock]:
 
 @pytest.fixture(autouse=True)
 def _known_deal(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The deal of the week falls on the indigo frame at 20 %, which the other tests never buy:
+    """The deal of the week falls on the peach colour at 20 %, which the other tests never buy:
     their purchases keep the usual prices (research.md J10)."""
 
-    def indigo_frame(items: Sequence[CatalogItem]) -> tuple[CatalogItem, int]:
-        return next(item for item in items if item.key == "frame-indigo"), 20
+    def peach(items: Sequence[CatalogItem]) -> tuple[CatalogItem, int]:
+        return next(item for item in items if item.key == "color-48"), 20
 
-    monkeypatch.setattr(deals, "pick", indigo_frame)
+    monkeypatch.setattr(deals, "pick", peach)
 
 
 @pytest.fixture(scope="session")

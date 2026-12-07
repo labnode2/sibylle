@@ -1,0 +1,170 @@
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+.cell {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  font: 800 24px/1 var(--font-text);
+}
+
+.filled {
+  border-color: var(--ink);
+}
+
+.correct,
+.key.correct {
+  border-color: #2f7d3a;
+  background: #2f7d3a;
+  color: #fff;
+}
+
+.present,
+.key.present {
+  border-color: #b8860b;
+  background: #c99a18;
+  color: #15162d;
+}
+
+.absent,
+.key.absent {
+  border-color: var(--ink-2);
+  background: var(--ink-2);
+  color: var(--surface);
+}
+
+/* The word's difficulty: six squares, as many filled as the rank of its tier in the word file. */
+.difficulty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+.squares {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.square {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+}
+
+.squareOn {
+  background: var(--ink);
+}
+
+/* The member's chain of wins, its flame in front, under the difficulty. */
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 12px/1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+
+/* In the ranking of the day: the pseudo, then the flame of the chain right after it. */
+.player {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 700 15px/1.2 var(--font-text);
+}
+
+/* The last chance's letters, above the keyboard: on one line, so a phone never splits them. */
+.hint {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Where the words come from, under the game. */
+.credit {
+  margin-top: 8px;
+}
+
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.keyRow {
+  display: flex;
+  gap: 4px;
+}
+
+.key {
+  min-width: 30px;
+  height: var(--tap);
+  padding: 0 6px;
+  border: 1px solid var(--ink);
+  background: var(--grey);
+  color: var(--ink);
+  font: 700 14px/1 var(--font-text);
+  cursor: pointer;
+}
+
+.keyWide {
+  min-width: 56px;
+}
+
+.key:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 420px) {
+  .cell {
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+  }
+
+  .key {
+    min-width: 26px;
+    padding: 0 4px;
+  }
+}
+
+/* The result to share, as it will be pasted. One click selects it all, to copy it by hand. The
+   squares come from the system's colour emoji, before any monospace font that would draw them in
+   black and white. */
+.share {
+  align-self: flex-start;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 14px/1.45 var(--font-mono);
+  font-family:
+    'Geist Mono', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', ui-monospace, monospace;
+  white-space: pre;
+  user-select: all;
+}

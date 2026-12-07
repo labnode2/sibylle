@@ -19,6 +19,7 @@
     "rate_limited": "Trop d'essais. Réessaie dans quelques minutes.",
     "error": "Une erreur est survenue.",
     "run_finished": "Cette partie est déjà terminée.",
+    "wordle_over": "Le Wordle du jour est déjà terminé.",
     "game_not_scheduled": "Ce jeu n'est pas au programme cette semaine.",
     "identity_unavailable": "Le service de connexion ne répond pas pour le moment. Réessaie dans quelques minutes."
   },
@@ -28,7 +29,11 @@
       "new_prono": "{org_title} · Nouveau prono : {question}",
       "closing_soon": "{org_title} · Plus que 2 h pour jouer",
       "result": "{org_title} · Édition spéciale : {question}",
-      "designation_reminder": "{org_title} · Résultat à désigner : {question}"
+      "designation_reminder": "{org_title} · Résultat à désigner : {question}",
+      "report": "{org_title} · Nouveau signalement : {question}",
+      "mention": "{org_title} · {author} t'a taggé : {question}",
+      "discussion": "{org_title} · Nouveau message : {question}",
+      "wordle_reminder": "{org_title} · Wordle : le mot du jour t'attend"
     }
   },
   "notify": {
@@ -49,11 +54,33 @@
       "corrected_won_one": "Résultat corrigé : {result}. Tu gagnes {payout} laurier.",
       "corrected_won_other": "Résultat corrigé : {result}. Tu gagnes {payout} lauriers.",
       "corrected_lost": "Résultat corrigé : {result}. Pas cette fois.",
-      "cancelled": "Prono annulé : ta mise t'est rendue."
+      "cancelled": "Prono annulé : ta mise t'est rendue.",
+      "result_cancelled": "Résultat annulé : ta mise reste en jeu jusqu'au nouveau résultat."
     },
     "designation_reminder": {
       "title": "{org_title} · Résultat à désigner",
       "lead": "Désigne le résultat, ou relance ou annule le prono."
+    },
+    "mention": {
+      "title": "{org_title} · {author} t'a taggé",
+      "lead": "{author} t'a taggé dans la discussion."
+    },
+    "discussion": {
+      "title": "{org_title} · Nouveau message",
+      "lead": "{author} a écrit dans une discussion où tu es."
+    },
+    "report": {
+      "title": "{org_title} · Nouveau signalement",
+      "result_error": "Un membre signale un résultat erroné. À toi de trancher.",
+      "content": "Un membre signale un contenu qui pose problème. À toi de trancher."
+    },
+    "wordle_reminder": {
+      "title": "{org_title} · Wordle du jour",
+      "headline": "Le mot du jour t'attend",
+      "new": "Tu n'as pas encore joué au Wordle du jour : le mot change à minuit.",
+      "begun_one": "Ta partie du jour n'est pas finie : il te reste un dernier essai avant minuit.",
+      "begun_other": "Ta partie du jour n'est pas finie : il te reste {tries_left} essais avant minuit.",
+      "streak": "Ta chaîne de {streak} victoires t'attend."
     }
   }
 }

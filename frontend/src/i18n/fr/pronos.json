@@ -7,6 +7,7 @@
     "resolved": "RÉSOLUS",
     "section": "Rubrique",
     "allSections": "Toutes les rubriques",
+    "sectionCount": "{{name}} ({{count}})",
     "empty": "Aucun prono ici pour l'instant.",
     "new": "Nouveau prono",
     "more": "Voir plus",
@@ -38,12 +39,15 @@
   "detail": {
     "back": "LA UNE",
     "backList": "PRONOS",
+    "backPrevious": "RETOUR",
     "kicker": "{{section}} · {{org}} · PAR {{creator}}",
     "countdown": "Temps restant avant la clôture",
     "openEnded": "SANS DATE DE CLÔTURE : ON JOUE UNE DATE, ON PEUT REJOUER SI ELLE PASSE",
     "opensAt": "Ce prono ouvre le {{date}}.",
     "closed": "Les pronos sont clos. Résultat attendu {{when}}.",
     "closedNoDate": "Les pronos sont clos. Le résultat arrive bientôt.",
+    "closedEarly": "Les pronos ont été clos plus tôt que prévu, {{date}}. Résultat attendu {{when}}.",
+    "closedEarlyNoDate": "Les pronos ont été clos plus tôt que prévu, {{date}}. Le résultat arrive bientôt.",
     "resolved": "Prono résolu.",
     "cancelled": "Prono annulé : les mises ont été rendues.",
     "yourPick": "TON PRONOSTIC",
@@ -52,6 +56,7 @@
     "unit": "en {{unit}}",
     "stake": "TA MISE · {{balance}} LAURIERS VERTS À MISER",
     "stakeLabel": "Ta mise",
+    "broke": "Pour parier, il faut miser au moins 1 laurier vert : ton solde est de {{balance}}. Tu en regagnes avec tes pronos justes et les jeux de la semaine, et chaque nouvelle saison te rend ton solde de départ.",
     "pot_one": "Cagnotte : {{pot}} laurier, partagé entre les gagnants",
     "pot_other": "Cagnotte : {{pot}} lauriers, partagés entre les gagnants",
     "submit": "Valider mon prono",
@@ -69,7 +74,10 @@
     "nobody": "Personne n'a encore joué. Sois le ou la première !",
     "replaced": "remplacé",
     "distribution": "RÉPARTITION DES PRONOS",
-    "share": "{{pct}} %",
+    "voterGone": "{{pseudo}} ne fait plus partie de la rédaction.",
+    "share": "{{pct}} % DES LAURIERS",
+    "shareCount_one": "{{count}} PERSONNE",
+    "shareCount_other": "{{count}} PERSONNES",
     "rules": "LE RÈGLEMENT",
     "rulesClose": "CLÔTURE",
     "rulesCloseValue": "{{date}}",
@@ -79,7 +87,7 @@
     "rulesReport": "REPORT",
     "rulesReportValue": "le prono est relancé, les mises restent",
     "rulesStake": "MISE",
-    "rulesStakeValue": "sans plafond, perdue si tu te trompes",
+    "rulesStakeValue": "au moins 1 laurier, sans plafond, perdue si tu te trompes",
     "rulesGain": "GAIN",
     "rulesGainValue": "+{{gain}} fixés par {{creator}}, plus ta part de la cagnotte",
     "rulesPot": "CAGNOTTE",
@@ -87,6 +95,13 @@
     "link": "Lire l'article",
     "image": "Illustration du prono",
     "edit": "Modifier",
+    "delete": "Supprimer le prono",
+    "deleteConfirm": "Le prono disparaîtra des listes pour toute la rédaction. Les mises rendues restent dans l'historique de chacun·e. Confirmer la suppression ?",
+    "deleteSubmit": "Confirmer la suppression",
+    "deleteBack": "Retour",
+    "deletedRef": "{{question}} (prono supprimé)",
+    "notFound": "Ce prono est introuvable : il a peut-être été supprimé.",
+    "notFoundBack": "Voir les pronos",
     "proposed": "En attente : un·e journaliste doit valider cette proposition avant sa publication.",
     "proposedNewsroom": "Proposition de {{author}} : à toi de la publier ou de la refuser.",
     "rejected": "Proposition refusée : {{reason}}",
@@ -103,7 +118,7 @@
     "potValue_other": "{{pot}} lauriers",
     "potShared": "DANS LA CAGNOTTE, PARTAGÉE ENTRE LES GAGNANTS AU PRORATA DE LEUR MISE",
     "stakeHelpLabel": "Comment marchent les mises ?",
-    "stakeHelp": "Tu mises des lauriers verts, que tu perds si tu te trompes. Si tu vois juste, tu gagnes le gain fixe et ta part de la cagnotte, en lauriers verts aussi. Tant que le prono est en jeu, ta mise compte encore dans tes lauriers en or."
+    "stakeHelp": "Tu mises au moins 1 laurier vert, et jusqu'à tout ton solde : tape le nombre, ou change-le de 5 en 5 avec − et +. Tu perds ta mise si tu te trompes. Si tu vois juste, tu gagnes le gain fixe et ta part de la cagnotte, en lauriers verts aussi. Tant que le prono est en jeu, ta mise compte encore dans tes lauriers en or."
   },
   "create": {
     "title": "Nouveau prono",
@@ -146,6 +161,48 @@
     "foot": "TU DÉSIGNERAS LE RÉSULTAT APRÈS L'ÉVÉNEMENT",
     "footPropose": "UN·E JOURNALISTE RELIRA TA PROPOSITION ET CHOISIRA LE GAIN"
   },
+  "edit": {
+    "title": "Modifier le prono",
+    "close": "Annuler et revenir au prono",
+    "submit": "Enregistrer les modifications",
+    "foot": "CHAQUE MODIFICATION EST NOTÉE DANS L'HISTORIQUE DU PRONO, VISIBLE PAR TOUTE LA RÉDACTION",
+    "afterBets_one": "Déjà {{count}} pari sur ce prono : pour garder le sens des paris, le type, les choix, l'unité et le gain fixe ne changent plus, et la clôture peut seulement être repoussée.",
+    "afterBets_other": "Déjà {{count}} paris sur ce prono : pour garder le sens des paris, le type, les choix, l'unité et le gain fixe ne changent plus, et la clôture peut seulement être repoussée.",
+    "afterBetsClosed_one": "Déjà {{count}} pari sur ce prono : pour garder le sens des paris, le type, les choix, l'unité et le gain fixe ne changent plus.",
+    "afterBetsClosed_other": "Déjà {{count}} paris sur ce prono : pour garder le sens des paris, le type, les choix, l'unité et le gain fixe ne changent plus.",
+    "closed": "Les pronos sont clos : la clôture ne bouge plus. Pour rouvrir les paris avec une nouvelle clôture, relance le prono depuis sa page.",
+    "locked": "VERROUILLÉ : DES PARIS ONT DÉJÀ ÉTÉ FAITS",
+    "lockedClosed": "VERROUILLÉ : LES PRONOS SONT CLOS, UNE RELANCE LES ROUVRE",
+    "laterOnly": "SEULEMENT PLUS TARD : DES PARIS ONT DÉJÀ ÉTÉ FAITS"
+  },
+  "history": {
+    "title": "Les modifications",
+    "by": "{{date}} · PAR {{pseudo}}",
+    "before": "Avant :",
+    "after": "Après :",
+    "none": "aucun",
+    "noneFeminine": "aucune",
+    "added": "ajoutée",
+    "changed": "changée",
+    "removed": "retirée",
+    "yes": "oui",
+    "no": "non",
+    "gain": "+{{gain}}",
+    "field": {
+      "question": "QUESTION",
+      "section": "RUBRIQUE",
+      "kind": "TYPE",
+      "options": "CHOIX",
+      "number_unit": "UNITÉ",
+      "base_gain": "GAIN FIXE",
+      "open_ended": "SANS DATE DE CLÔTURE",
+      "opens_at": "OUVERTURE",
+      "closes_at": "CLÔTURE",
+      "result_expected_at": "RÉSULTAT ATTENDU",
+      "link_url": "LIEN VERS L'ARTICLE",
+      "image": "IMAGE"
+    }
+  },
   "discussion": {
     "title": "La discussion",
     "older": "Messages précédents",
@@ -165,7 +222,9 @@
     "deleteConfirm": "Supprimer ton message ? Il disparaîtra pour tout le monde.",
     "removeConfirm": "Retirer ce message de la discussion ? Il disparaîtra pour tout le monde.",
     "keep": "Annuler",
-    "yesterday": "hier, {{time}}"
+    "yesterday": "hier, {{time}}",
+    "mentionHint": "Tape @ pour taguer un membre.",
+    "mentionList": "Membres à taguer"
   },
   "reactions": {
     "label": "Réactions",
@@ -190,13 +249,14 @@
   "toast": {
     "published": "Prono publié : la rédaction peut parier.",
     "proposed": "Proposition envoyée à la rédaction en chef.",
-    "bet": "Pari enregistré.",
+    "edited": "Prono modifié : son historique le note.",
     "betStake_one": "Pari enregistré : {{stake}} laurier misé.",
     "betStake_other": "Pari enregistré : {{stake}} lauriers misés.",
     "validated": "Proposition validée : le prono est publié.",
     "rejected": "Proposition refusée.",
     "messagePosted": "Message publié.",
     "messageRemoved": "Message supprimé.",
-    "messageWithdrawn": "Message retiré de la discussion."
+    "messageWithdrawn": "Message retiré de la discussion.",
+    "deleted": "Prono supprimé."
   }
 }

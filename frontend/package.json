@@ -2,6 +2,7 @@
   "name": "sibylle-web",
   "private": true,
   "version": "1.0.1",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24"

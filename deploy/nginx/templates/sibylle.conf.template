@@ -1,17 +1,19 @@
 # Sibylle in production: the interface built into this image, the API and its WebSocket relayed
 # to the api service, and the deploy hooks relayed to webhook on the VM. Visitors come through
-# Cloudflare, then Nginx Proxy Manager (NPM), the VM's reverse proxy, which terminates TLS and
-# forwards to port 8443 here, in plain HTTP, over Docker's `proxy` network (compose.prod.yml).
-# Before nginx starts, the image's entrypoint fills in the site's domain (SIBYLLE_DOMAIN, from
-# PUBLIC_ORIGIN).
+# Cloudflare, then the VM's reverse proxy, which terminates TLS and forwards to port 8443 here, in
+# plain HTTP: Traefik, under k3s (deploy/k8s/); before it, Nginx Proxy Manager (NPM), under Compose
+# (compose.prod.yml). Before nginx starts, the image's entrypoint fills in the site's domain
+# (SIBYLLE_DOMAIN, from PUBLIC_ORIGIN) and what differs between k3s and Compose
+# (entrypoint/19-sibylle-domain.envsh).
 
 server_tokens off;
 
-# The visitor's address, which the API gets in X-Forwarded-For: Cloudflare's CF-Connecting-IP, as
-# NPM passes it on. Only containers reach this port (Docker's addresses); with Authenticated
-# Origin Pulls on NPM's side (deploy/README.md), only Cloudflare reaches NPM for this site, so
-# nobody else sets that header.
-set_real_ip_from 172.16.0.0/12;
+# The visitor's address, which the API gets in X-Forwarded-For (rate limits): Cloudflare's
+# CF-Connecting-IP, as the reverse proxy passes it on, believed only from that proxy's network (the
+# pods' under k3s). Visitors cannot set it themselves: Cloudflare refuses it from them, Traefik lets
+# in only Cloudflare and the LAN (labnode2/infra), and only Traefik and Keycloak reach this port
+# (deploy/k8s/networkpolicies.yaml).
+set_real_ip_from ${SIBYLLE_REAL_IP_FROM};
 real_ip_header CF-Connecting-IP;
 
 map $http_upgrade $connection_upgrade {
@@ -20,11 +22,11 @@ map $http_upgrade $connection_upgrade {
 }
 
 # Docker's DNS: a deploy recreates the api container, whose address nginx then looks up again.
-resolver 127.0.0.11 valid=10s ipv6=off;
+resolver ${SIBYLLE_RESOLVER} valid=10s ipv6=off;
 
 upstream api {
     zone api 64k;
-    server api:8000 resolve;
+    server ${SIBYLLE_API_HOST}:8000 resolve;
 }
 
 server {
@@ -78,8 +80,8 @@ server {
         proxy_set_header X-Forwarded-Proto https;
     }
 
-    # The WebSocket: the server pings every 25 s, under the idle timeouts of nginx, NPM and
-    # Cloudflare.
+    # The WebSocket: the server pings every 25 s, under the idle timeouts of nginx, the reverse
+    # proxy and Cloudflare.
     location = /api/ws {
         include /etc/nginx/conf.d/sibylle/headers.inc;
         proxy_pass http://api;

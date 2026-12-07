@@ -1,9 +1,13 @@
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import get_args
 
 import pytest
 
+from sibylle.api.schemas import LockedField
 from sibylle.domain.betting import (
+    LOCKED_AFTER_BETS,
+    MIN_STAKE,
     Answer,
     BetRefused,
     Kind,
@@ -11,6 +15,7 @@ from sibylle.domain.betting import (
     ValidationFailed,
     check_bet,
     distribution,
+    locked_fields,
     validate_prono,
 )
 from sibylle.domain.lifecycle import State
@@ -89,6 +94,110 @@ def test_an_open_ended_date_has_no_closing() -> None:
     assert "closes_at" in fields_of(with_closing)
 
 
+def test_nothing_is_locked_before_the_first_bet() -> None:
+    assert locked_fields(State.OPEN, 0) == ()
+    assert locked_fields(State.SCHEDULED, 0) == ()
+    assert set(locked_fields(State.OPEN, 1)) == {
+        "kind",
+        "options",
+        "open_ended",
+        "base_gain",
+        "number_unit",
+        "opens_at",
+    }
+    # Closed bets reopen with a relaunch, not an edit.
+    assert set(locked_fields(State.CLOSED, 1)) == {*LOCKED_AFTER_BETS, "closes_at"}
+    # The API names every one of them.
+    assert set(get_args(LockedField)) == {*LOCKED_AFTER_BETS, "closes_at"}
+
+
+def edited(changes: dict[str, object], state: State = State.OPEN, **current: object) -> list[str]:
+    """Validates an edit of a prono someone bet on: `current` as it stands, `changes` asked."""
+    placed = draft(**current)
+    values = {**placed.__dict__, **changes}
+    return validate_prono(
+        PronoDraft(**values),  # type: ignore[arg-type]
+        max_base_gain=50,
+        now=NOW,
+        current=placed,
+        locked=locked_fields(state, 3),
+    )
+
+
+def edit_refused(
+    changes: dict[str, object], state: State = State.OPEN, **current: object
+) -> dict[str, str]:
+    with pytest.raises(ValidationFailed) as refused:
+        edited(changes, state, **current)
+    return refused.value.fields
+
+
+def test_after_bets_the_wording_and_the_dates_can_change() -> None:
+    assert edited(
+        {
+            "question": "Nice ou Monaco dimanche ?",
+            "link_url": "https://exemple.fr/match",
+            "closes_at": NOW + timedelta(days=5),
+            "result_expected_at": NOW + timedelta(days=6),
+        }
+    ) == ["Nice", "Nul", "Monaco"]
+    # The same answers, spaces aside, are no change.
+    assert edited({"options": [" Nice", "Nul ", "Monaco"]}) == ["Nice", "Nul", "Monaco"]
+    yes_no = {"kind": Kind.YES_NO, "options": ["Oui", "Non"]}
+    assert edited({"options": []}, **yes_no) == ["Oui", "Non"]
+
+
+@pytest.mark.parametrize(
+    ("changes", "current"),
+    [
+        ({"kind": Kind.YES_NO, "options": []}, {}),
+        ({"options": ["Nice", "Monaco"]}, {}),
+        ({"options": ["Nice", "Nul", "Monaco", "Lyon"]}, {}),
+        ({"base_gain": 30}, {}),
+        (
+            {"open_ended": False, "closes_at": NOW + timedelta(days=3)},
+            {"kind": Kind.DATE, "options": [], "open_ended": True, "closes_at": None},
+        ),
+        ({"number_unit": "€"}, {"kind": Kind.NUMBER, "options": [], "number_unit": "%"}),
+        ({"opens_at": NOW + timedelta(days=1)}, {}),
+    ],
+)
+def test_after_bets_what_was_bet_on_is_locked(
+    changes: dict[str, object], current: dict[str, object]
+) -> None:
+    fields = edit_refused(changes, **current)
+    for name in changes.keys() & set(LOCKED_AFTER_BETS):
+        assert fields[name] == "locked_after_bets"
+
+
+def test_after_bets_the_closing_only_moves_later() -> None:
+    assert edit_refused({"closes_at": NOW + timedelta(days=2)}) == {"closes_at": "not_later"}
+    assert edit_refused({"closes_at": NOW - timedelta(days=1)}) == {"closes_at": "not_later"}
+    # An open prono past its closing, not yet closed by the worker: still not into the past.
+    late = {"closes_at": NOW - timedelta(hours=2)}
+    assert edit_refused({"closes_at": NOW - timedelta(hours=1)}, **late) == {"closes_at": "past"}
+    assert edited({"closes_at": NOW + timedelta(hours=1)}, **late)
+
+
+def test_a_closed_prono_keeps_its_past_closing() -> None:
+    past = {"closes_at": NOW - timedelta(days=1)}
+    assert edited({"question": "Nice ou Monaco dimanche ?"}, State.CLOSED, **past)
+    # The result expected later than announced, the closing kept as it is.
+    assert edited({"result_expected_at": NOW + timedelta(days=2)}, State.CLOSED, **past)
+    later = {"closes_at": NOW + timedelta(days=3)}
+    assert edit_refused(later, State.CLOSED, **past) == {"closes_at": "locked_after_bets"}
+
+
+def test_a_kept_gain_stays_above_a_lowered_ceiling() -> None:
+    assert edited({"question": "Nice ou Monaco dimanche ?"}, base_gain=80)
+    assert edit_refused({"base_gain": 40}, base_gain=80) == {"base_gain": "locked_after_bets"}
+
+
+def test_without_bets_the_closing_moves_freely() -> None:
+    sooner = draft(closes_at=NOW + timedelta(days=1))
+    assert validate_prono(sooner, max_base_gain=50, now=NOW, current=draft())
+
+
 def bet(**changes: object) -> None:
     values: dict[str, object] = {
         "state": State.OPEN,
@@ -108,15 +217,42 @@ def bet(**changes: object) -> None:
 
 
 def refusal(**changes: object) -> str:
+    return refused_with(**changes).code
+
+
+def refused_with(**changes: object) -> BetRefused:
     with pytest.raises(BetRefused) as refused:
         bet(**changes)
-    return refused.value.code
+    return refused.value
 
 
 def test_a_normal_bet_passes() -> None:
     bet()
-    bet(stake=0)
+    bet(stake=1)
     bet(stake=100)
+
+
+def test_a_bet_stakes_at_least_one_laurel() -> None:
+    assert MIN_STAKE == 1
+    zero = refused_with(stake=0)
+    assert (zero.code, zero.fields) == ("validation_error", {"stake": "too_low"})
+    # A negative stake keeps its own error.
+    negative = refused_with(stake=-1)
+    assert (negative.code, negative.fields) == ("validation_error", {"stake": "negative"})
+    bet(stake=1, balance=1)
+
+
+def test_an_open_ended_date_bet_again_stakes_at_least_one_laurel() -> None:
+    again = {
+        "kind": Kind.DATE,
+        "open_ended": True,
+        "closes_at": None,
+        "answer": Answer(date_value=TODAY + timedelta(days=5)),
+        "has_active_bet": True,
+        "active_bet_date": TODAY - timedelta(days=1),
+    }
+    assert refused_with(**again, stake=0).fields == {"stake": "too_low"}
+    bet(**again, stake=1)
 
 
 @pytest.mark.parametrize("state", [s for s in State if s is not State.OPEN])
@@ -131,8 +267,10 @@ def test_no_bet_from_the_closing_instant() -> None:
 def test_stakes_are_bounded_by_the_balance() -> None:
     assert refusal(stake=101) == "insufficient_balance"
     assert refusal(stake=-1) == "validation_error"
+    # Below one laurel (nothing left, or negative after a correction), no bet any more.
+    assert refusal(balance=0, stake=1) == "insufficient_balance"
     assert refusal(balance=-10, stake=5) == "insufficient_balance"
-    bet(balance=-10, stake=0)
+    assert refusal(balance=-10, stake=0) == "validation_error"
 
 
 def test_one_active_bet_per_prono() -> None:
@@ -150,6 +288,16 @@ def test_an_open_ended_date_can_be_bet_again_once_its_day_has_passed() -> None:
     assert refusal(**open_ended, has_active_bet=True, active_bet_date=TODAY) == "already_bet"
     bet(**open_ended, has_active_bet=True, active_bet_date=TODAY - timedelta(days=1))
     assert refusal(**{**open_ended, "answer": Answer(date_value=TODAY)}) == "validation_error"
+
+
+@pytest.mark.parametrize("open_ended", [True, False])
+def test_a_date_bet_must_be_strictly_after_today(open_ended: bool) -> None:
+    base = {"kind": Kind.DATE, "open_ended": open_ended}
+    if open_ended:
+        base["closes_at"] = None
+    for past in (TODAY, TODAY - timedelta(days=3)):
+        assert refusal(**base, answer=Answer(date_value=past)) == "validation_error"
+    bet(**base, answer=Answer(date_value=TODAY + timedelta(days=1)))
 
 
 @pytest.mark.parametrize(

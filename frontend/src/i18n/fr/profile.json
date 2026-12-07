@@ -53,7 +53,7 @@
       "title": "La promo de la semaine",
       "off": "−{{pct}} %",
       "was": "au lieu de",
-      "until": "JUSQU'AU {{day}} AU SOIR · UN OBJET TIRÉ AU HASARD CHAQUE LUNDI"
+      "until": "JUSQU'AU {{day}} AU SOIR · UNE COULEUR TIRÉE AU HASARD CHAQUE LUNDI"
     },
     "confirm": "Acheter pour {{price}} pièces ?",
     "bought": "{{name}} est à toi !",
@@ -85,10 +85,17 @@
       "reversal": "CORRECTION",
       "purchase": "ACHAT",
       "minigame": "MINI-JEU",
+      "pixel_author_bonus": "DESSIN EN JEU",
+      "pixel_author_find": "MOT TROUVÉ",
       "adjustment": "AJUSTEMENT",
       "season_reset": "NOUVELLE SAISON"
     },
+    "resultCancelled": "RÉSULTAT ANNULÉ",
     "runner": "Course de la boule, semaine du {{day}}",
+    "wordle": "Wordle du {{day}}",
+    "wordleStreak": "Wordle du {{day}} : bonus de ta chaîne de victoires",
+    "pixelBonus": "Pixel mystère : ton dessin est en jeu",
+    "pixelFind": "Pixel mystère : quelqu'un a trouvé ton mot",
     "pixel": "Pixel mystère, « {{word}} » trouvé"
   },
   "catalog": {

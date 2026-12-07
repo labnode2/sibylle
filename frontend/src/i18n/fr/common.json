@@ -36,6 +36,14 @@
     "goldHint": "Lauriers en or : tes lauriers verts plus tes mises encore en jeu. Chaque lundi, ils te rapportent autant de pièces.",
     "coinsHint": "Pièces : pour acheter des couleurs, des cadres et des animations dans la collection. Les dépenser ne touche ni tes lauriers ni ton classement."
   },
+  "account": {
+    "open": "{{pseudo}}, mon compte",
+    "label": "Mon compte",
+    "profile": "Profil",
+    "collection": "Collection",
+    "settings": "Réglages",
+    "logout": "Déconnexion"
+  },
   "tabs": {
     "label": "Navigation principale",
     "une": "LA UNE",
@@ -46,7 +54,9 @@
     "profile": "PROFIL",
     "profileLong": "MON PROFIL",
     "reports_one": "{{count}} signalement ouvert",
-    "reports_other": "{{count}} signalements ouverts"
+    "reports_other": "{{count}} signalements ouverts",
+    "unread_one": "{{count}} notification non lue",
+    "unread_other": "{{count}} notifications non lues"
   },
   "shell": {
     "loading": "Chargement…",
@@ -65,13 +75,18 @@
     "string_pattern_mismatch": "Format invalide.",
     "missing": "Champ obligatoire.",
     "out_of_range": "Valeur hors limites.",
+    "too_low": "Mise trop basse : il faut miser au moins 1 laurier vert.",
     "unknown": "Valeur inconnue.",
+    "unknown_word": "Ce mot n'est pas dans le dictionnaire.",
     "empty": "Écris quelque chose d'abord.",
     "too_long": "Trop long.",
     "past": "Cette date est déjà passée.",
+    "not_future": "Choisis une date à partir de demain : on ne peut pas parier sur aujourd'hui ni sur le passé.",
     "in_past": "Cette date est déjà passée.",
     "after_closing": "L'ouverture doit venir avant la clôture des pronos.",
-    "before_closing": "Le résultat ne peut pas être attendu avant la clôture des pronos."
+    "before_closing": "Le résultat ne peut pas être attendu avant la clôture des pronos.",
+    "locked_after_bets": "Ne change plus : des paris ont déjà été faits.",
+    "not_later": "Des paris ont déjà été faits : la clôture peut seulement être repoussée."
   },
   "countdown": {
     "days": "JOURS",

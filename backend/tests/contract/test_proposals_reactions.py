@@ -39,7 +39,7 @@ async def test_a_reader_proposes_and_a_journalist_validates(
     assert (await leo.client.get(url(org.id, proposal["id"]))).status_code == 404
     # Nobody bets on a proposal.
     early = await place(
-        cami.client, str(org.id), proposal["id"], option_id=option(proposal, "Nice"), stake=0
+        cami.client, str(org.id), proposal["id"], option_id=option(proposal, "Nice"), stake=1
     )
     assert early.status_code == 409 and early.json()["error"]["code"] == "invalid_state"
 
@@ -130,6 +130,8 @@ async def test_a_proposal_reaches_the_journalists_and_its_author_only(
     # Léo hears of the next public prono, never of the proposal.
     await publish(hugo.client, str(org.id), question="Le pot aura-t-il lieu ?")
     event = await next_of(sockets["leo"], "event")
+    if event["event"] == "notification.created":  # the bubbles' event, on Léo's own topic
+        event = await next_of(sockets["leo"], "event")
     assert event["data"]["prono"]["question"] == "Le pot aura-t-il lieu ?"
     for socket in sockets.values():
         await socket.close()

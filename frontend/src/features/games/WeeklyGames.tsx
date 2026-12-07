@@ -1,34 +1,50 @@
 // « Les jeux de la semaine » on la une (canvas B-Accueil, B-Web-Accueil): each game of the week
 // is a line to tap, its picture on the left (the season's ball for the race, the drawing as far
 // as it shows for Pixel mystère), my record and attempts left, or the word's length. Only the
-// games the editor kept for the week show (US12), and nothing at all when there are none. The
-// drawing under way says how long it has left.
+// games the editor kept for the week show (US12); Wordle, one word a day, is always there and
+// says whether the member played today. The drawing under way says how long it has left and, to
+// whoever can still find it, what finding it now would pay, right after (« FIN DANS 6 J 23 H ·
+// +50 » and a gold laurel), that time in red once more than half of the newsroom found and the end
+// came forward. Whoever found it or drew it sees it here as the newsroom does, masked and without
+// its word (the server sends no more); a finder gets a blue « RÉSOLU » tag.
 import type { TFunction } from 'i18next';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import { formatNumber } from '../../i18n';
+import { Chip, Laurel } from '../../ui/components';
 import { shortTimeLeft, useNow } from '../../ui/Countdown';
 import { CrystalBall } from '../../ui/CrystalBall';
 import { useGames, type Games } from './api';
 import styles from './games.module.css';
+import { gainAt } from './pixel-mystere/gain';
 import { MysteryDrawing } from './pixel-mystere/MysteryDrawing';
 
-function pixelLine(t: TFunction<'games'>, pixel: Games['pixel'], now: number): string {
+function pixelLine(t: TFunction<'games'>, pixel: Games['pixel'], now: number): ReactNode {
   if (!pixel) return t('box.pixelNone');
   if (pixel.state === 'finished') return t('box.pixelFinished', { word: pixel.word });
-  if (pixel.found_by_me && pixel.word) return t('box.pixelFound', { word: pixel.word });
-  const left = pixel.ends_at ? shortTimeLeft(t, pixel.ends_at, now) : '';
-  return t('box.pixelLine', { count: pixel.letters, left });
+  const letters = t('box.pixelLine', { count: pixel.letters });
+  if (!pixel.ends_at) return letters;
+  return (
+    <>
+      {letters}
+      {' · '}
+      <span className={pixel.rushed ? styles.gameRushed : undefined}>
+        {t('box.pixelEnds', { left: shortTimeLeft(t, pixel.ends_at, now) })}
+      </span>
+    </>
+  );
 }
 
 export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 48 }) {
   const { t } = useTranslation('games');
   const games = useGames(orgId);
   const now = useNow(60_000);
-  if (!games.data || games.data.scheduled.length === 0) return null;
-  const { runner, pixel, scheduled } = games.data;
+  if (!games.data) return null;
+  const { runner, pixel, scheduled, wordle } = games.data;
   const thumb = { width: size, height: size };
+  const gain = pixel?.state === 'active' ? gainAt(pixel, now) : null;
 
   return (
     <ul className={`${styles.gameList} ${size === 48 ? styles.gameListLarge : ''}`}>
@@ -64,12 +80,40 @@ export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 4
               <span className={`${styles.gameThumb} ${styles.gameThumbEmpty}`} style={thumb} />
             )}
             <span className={styles.gameText}>
-              <span className={styles.gameTitle}>{t('box.pixel')}</span>
-              <span className={styles.gameLine}>{pixelLine(t, pixel, now)}</span>
+              <span className={styles.gameTitle}>
+                {t('box.pixel')}
+                {pixel?.found_by_me && (
+                  <span className={styles.gameTag}>
+                    <Chip variant="indigo">{t('box.pixelSolved')}</Chip>
+                  </span>
+                )}
+              </span>
+              <span className={styles.gameLine}>
+                {pixelLine(t, pixel, now)}
+                {gain != null && (
+                  <>
+                    {' · '}
+                    <span className={styles.gameGain}>
+                      +{gain} <Laurel tone="gold" label={t('box.pixelGain')} />
+                    </span>
+                  </>
+                )}
+              </span>
             </span>
           </Link>
         </li>
       )}
+      <li>
+        <Link to={`/o/${orgId}/jeux/wordle`} className={styles.gameLink}>
+          <span className={`${styles.gameThumb} ${styles.wordleThumb}`} style={thumb} aria-hidden>
+            W
+          </span>
+          <span className={styles.gameText}>
+            <span className={styles.gameTitle}>{t('box.wordle')}</span>
+            <span className={styles.gameLine}>{t(`box.wordleLine_${wordle.state}`)}</span>
+          </span>
+        </Link>
+      </li>
     </ul>
   );
 }

@@ -1,5 +1,5 @@
-// Routes: public pages (the ways to Keycloak's pages), pages behind a session, and a
-// newsroom's pages under /o/:orgId. Each user story adds its screens here.
+// Routes: public pages (the ways to Keycloak's pages), invitation links, pages behind a session,
+// and a newsroom's pages under /o/:orgId. Each user story adds its screens here.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +10,7 @@ import {
   Outlet,
   useLocation,
   useRouteError,
+  type RouteObject,
 } from 'react-router';
 
 import {
@@ -22,7 +23,13 @@ import {
 } from '../features/auth/AuthPages';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import { NewsroomPage } from '../features/orgs/NewsroomPage';
-import { CreateOrgPage, HomeRedirect, JoinPage, StartPage } from '../features/orgs/OrgPages';
+import {
+  CreateOrgPage,
+  HomeRedirect,
+  InvitedPage,
+  JoinPage,
+  StartPage,
+} from '../features/orgs/OrgPages';
 import { AdminLayout } from '../features/admin/AdminLayout';
 import { GameSchedulePage } from '../features/admin/GameSchedulePage';
 import { MembersPage } from '../features/admin/MembersPage';
@@ -31,10 +38,12 @@ import { ParametersPage } from '../features/admin/ParametersPage';
 import { ReportsPage } from '../features/admin/ReportsPage';
 import { CollectionPage } from '../features/collection/CollectionPage';
 import { LeaderboardPage } from '../features/leaderboard/LeaderboardPage';
-import { CreatePronoPage } from '../features/pronos/CreatePronoPage';
+import { CreatePronoPage, EditPronoPage } from '../features/pronos/CreatePronoPage';
 import { PronoListPage } from '../features/pronos/PronoListPage';
 import { PronoPage } from '../features/pronos/PronoPage';
+import { PixelMuseumPage } from '../features/games/pixel-mystere/PixelMuseumPage';
 import { PixelMysterePage } from '../features/games/pixel-mystere/PixelMysterePage';
+import { WordlePage } from '../features/games/wordle/WordlePage';
 import { RunnerPage } from '../features/games/runner/RunnerPage';
 import { CardEditorPage } from '../features/profile/CardEditorPage';
 import { PressCardPage } from '../features/profile/PressCardPage';
@@ -104,7 +113,7 @@ function RouteError() {
   );
 }
 
-export const router = createBrowserRouter([
+export const routes: RouteObject[] = [
   {
     element: <PublicPage />,
     errorElement: <RouteError />,
@@ -124,6 +133,30 @@ export const router = createBrowserRouter([
   // A press card its member made public (US15): without an account and without the app's
   // frame, so that another site can show it in an iframe.
   { path: '/carte/:token', element: <PublicCardPage />, errorElement: <RouteError /> },
+  // An invitation link, with its token or its code: signed in, the newsroom and the profile to
+  // fill in; without a session, first the choice between creating an account and signing in,
+  // rather than Keycloak's sign-in page at once. Both come back to the link.
+  {
+    element: (
+      <RequireAuth
+        signedOut={
+          <PublicPage>
+            <InvitedPage />
+          </PublicPage>
+        }
+      />
+    ),
+    errorElement: <RouteError />,
+    children: [
+      {
+        element: <PublicPage signedIn />,
+        children: [
+          { path: '/rejoindre', element: <JoinPage /> },
+          { path: '/rejoindre/:token', element: <JoinPage /> },
+        ],
+      },
+    ],
+  },
   {
     element: <RequireAuth />,
     errorElement: <RouteError />,
@@ -134,8 +167,6 @@ export const router = createBrowserRouter([
         children: [
           { path: '/bienvenue', element: <StartPage /> },
           { path: '/creer', element: <CreateOrgPage /> },
-          { path: '/rejoindre', element: <JoinPage /> },
-          { path: '/rejoindre/:token', element: <JoinPage /> },
           // The former list of newsrooms: they are on the welcome page now.
           { path: '/redactions', element: <Navigate to="/bienvenue" replace /> },
           { path: '/compte', element: <SettingsPage /> },
@@ -149,6 +180,7 @@ export const router = createBrowserRouter([
           { path: 'pronos', element: <PronoListPage /> },
           { path: 'pronos/nouveau', element: <CreatePronoPage />, handle: { bare: true } },
           { path: 'pronos/:pronoId', element: <PronoPage /> },
+          { path: 'pronos/:pronoId/modifier', element: <EditPronoPage />, handle: { bare: true } },
           { path: 'classement', element: <LeaderboardPage /> },
           { path: 'profil', element: <PressCardPage /> },
           { path: 'profil/carte', element: <CardEditorPage /> },
@@ -157,6 +189,8 @@ export const router = createBrowserRouter([
           { path: 'collection', element: <CollectionPage /> },
           { path: 'jeux/course', element: <RunnerPage /> },
           { path: 'jeux/pixel', element: <PixelMysterePage /> },
+          { path: 'jeux/pixel/musee', element: <PixelMuseumPage /> },
+          { path: 'jeux/wordle', element: <WordlePage /> },
           {
             path: 'reglages',
             element: <AdminLayout />,
@@ -180,4 +214,6 @@ export const router = createBrowserRouter([
       </PublicPage>
     ),
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

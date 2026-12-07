@@ -1,5 +1,6 @@
 // The time left before a moment: a box of days, hours and minutes (canvas B-Prono: white box,
-// 2 px rule, hard shadow), or a short line of text. A prono's closing, Pixel mystère's end.
+// 2 px rule, hard shadow), or a short line of text. A prono's closing, Pixel mystère's end; in
+// red (`danger`) when that end came forward.
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,15 +34,17 @@ export function shortTimeLeft(t: TFunction, until: string, now: number): string 
   return t('common:countdown.short.minutes', { minutes });
 }
 
-/** `large`: the prono's, bigger on a computer. */
+/** `large`: the prono's, bigger on a computer. `danger`: in red, an end brought forward. */
 export function Countdown({
   until,
   label,
   large = false,
+  danger = false,
 }: {
   until: string;
   label: string;
   large?: boolean;
+  danger?: boolean;
 }) {
   const { t } = useTranslation('common');
   const now = useNow(15_000);
@@ -53,7 +56,12 @@ export function Countdown({
   ];
   return (
     <div role="timer" aria-label={label}>
-      <Card as="div" className={`${styles.countdown} ${large ? styles.large : ''}`}>
+      <Card
+        as="div"
+        className={[styles.countdown, large && styles.large, danger && styles.danger]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {units.map((unit) => (
           <div key={unit.label}>
             <span className={styles.value}>{String(unit.value).padStart(2, '0')}</span>

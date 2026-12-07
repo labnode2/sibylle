@@ -574,7 +574,11 @@ export interface paths {
         get: operations["get_prono_api_orgs__org_id__pronos__prono_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Prono
+         * @description Deletes a cancelled prono from the lists (`409 invalid_state` in any other state).
+         */
+        delete: operations["delete_prono_api_orgs__org_id__pronos__prono_id__delete"];
         options?: never;
         head?: never;
         /** Edit Prono */
@@ -703,6 +707,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/pronos/{prono_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description Closes the bets now, before the planned closing: an open prono, not an open-ended date
+         *     (`409 invalid_state` otherwise). Its closing becomes now, the planned one stays in its
+         *     history, and its result can be designated at once.
+         */
+        post: operations["close_api_orgs__org_id__pronos__prono_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{org_id}/pronos/{prono_id}/resolve": {
         parameters: {
             query?: never;
@@ -731,6 +757,27 @@ export interface paths {
         put?: never;
         /** Correct */
         post: operations["correct_api_orgs__org_id__pronos__prono_id__correct_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/pronos/{prono_id}/cancel-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Result
+         * @description Takes the result back: the payouts are reversed, the stakes stay in play and the prono
+         *     waits for a new result.
+         */
+        post: operations["cancel_result_api_orgs__org_id__pronos__prono_id__cancel_result_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -992,6 +1039,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/games/wordle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wordle */
+        get: operations["get_wordle_api_orgs__org_id__games_wordle_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/games/wordle/guesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wordle Guess */
+        post: operations["wordle_guess_api_orgs__org_id__games_wordle_guesses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{org_id}/games/pixel": {
         parameters: {
             query?: never;
@@ -1020,6 +1101,23 @@ export interface paths {
         put?: never;
         /** Guess */
         post: operations["guess_api_orgs__org_id__games_pixel_guesses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/games/pixel/museum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Museum */
+        get: operations["get_museum_api_orgs__org_id__games_pixel_museum_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1096,6 +1194,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/games/wordle/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Wordle Level */
+        put: operations["put_wordle_level_api_orgs__org_id__games_wordle_level_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/cards/{token}": {
         parameters: {
             query?: never;
@@ -1147,6 +1262,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description The member's notifications in this newsroom, newest first, with how many are unread.
+         */
+        get: operations["list_notifications_api_orgs__org_id__notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unread
+         * @description The bubbles of the menus: per prono, the member's unread notifications that still lead to
+         *     it (a new prono while it is open, a result, a tag…), the most recently notified first.
+         */
+        get: operations["unread_api_orgs__org_id__notifications_unread_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read All
+         * @description Marks the member's notifications here read: those about `prono_id`, or all of them.
+         */
+        post: operations["read_all_api_orgs__org_id__notifications_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read One */
+        post: operations["read_one_api_orgs__org_id__notifications__notification_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1171,7 +1364,12 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** BetIn */
+        /**
+         * BetIn
+         * @description The answer the prono's kind asks for, and the stake: at least 1 laurel (`422
+         *     validation_error`, `fields.stake: too_low`) and at most the balance (`409
+         *     insufficient_balance`).
+         */
         BetIn: {
             /** Option Id */
             option_id?: string | null;
@@ -1227,7 +1425,11 @@ export interface components {
             /** File */
             file: string;
         };
-        /** BucketOut */
+        /**
+         * BucketOut
+         * @description A value, or a range of values, of a number or date prono: `count` bets in force, their
+         *     `stake_total` laurels and its `share_pct` % of the laurels staked, as for an answer.
+         */
         BucketOut: {
             /** Label */
             label: string;
@@ -1388,13 +1590,19 @@ export interface components {
         /**
          * GameSchedule
          * @description `default`: the games of an ordinary week, from next week on. `weeks`: the current week and
-         *     the three after it; `planned` when a week has games of its own.
+         *     the three after it; `planned` when a week has games of its own. `wordle_level`: the level of
+         *     the newsroom's words of the day, a change counting from tomorrow's word.
          */
         GameSchedule: {
             /** Default */
             default: ("runner" | "pixel")[];
             /** Weeks */
             weeks: components["schemas"]["GameWeekOut"][];
+            /**
+             * Wordle Level
+             * @enum {integer}
+             */
+            wordle_level: 1 | 2 | 3;
         };
         /** GameWeekOut */
         GameWeekOut: {
@@ -1418,6 +1626,7 @@ export interface components {
             scheduled: ("runner" | "pixel")[];
             runner: components["schemas"]["RunnerStatus"] | null;
             pixel: components["schemas"]["PixelStatus"] | null;
+            wordle: components["schemas"]["WordleStatus"];
         };
         /**
          * GamesIn
@@ -1589,6 +1798,8 @@ export interface components {
             /** Reason */
             reason: string | null;
             prono: components["schemas"]["PronoRef"] | null;
+            /** Settlement Kind */
+            settlement_kind: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1789,20 +2000,35 @@ export interface components {
             org: components["schemas"]["OrgCard"];
             membership: components["schemas"]["MemberSelf"];
             /**
-             * Unanswered
+             * Waiting
              * @default 0
              */
-            unanswered: number;
+            waiting: number;
             /**
              * Sole Editor
              * @default false
              */
             sole_editor: boolean;
         };
+        /** Mention */
+        Mention: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pseudo */
+            pseudo: string;
+        };
         /** MessageIn */
         MessageIn: {
             /** Body */
             body: string;
+            /**
+             * Mentions
+             * @default []
+             */
+            mentions: string[];
         };
         /** MessageOut */
         MessageOut: {
@@ -1814,6 +2040,8 @@ export interface components {
             author: components["schemas"]["MemberPublic"];
             /** Body */
             body: string;
+            /** Mentions */
+            mentions: components["schemas"]["Mention"][];
             /**
              * Created At
              * Format: date-time
@@ -1840,13 +2068,50 @@ export interface components {
          * @enum {string}
          */
         Metric: "laurels" | "wins";
+        /** NotificationList */
+        NotificationList: {
+            /** Unread */
+            unread: number;
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+        };
+        /**
+         * NotificationOut
+         * @description A notification of the member: what happened, on which prono, and whether it was read.
+         */
+        NotificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder";
+            /**
+             * Prono Id
+             * Format: uuid
+             */
+            prono_id: string;
+            /** Question */
+            question: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read At */
+            read_at: string | null;
+        };
         /** NotificationPrefItem */
         NotificationPrefItem: {
             /**
              * Type
              * @enum {string}
              */
-            type: "new_prono" | "closing_soon" | "result" | "designation_reminder";
+            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder";
             /**
              * Channel
              * @enum {string}
@@ -1855,7 +2120,17 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
-        /** OptionOut */
+        /** NotificationReadIn */
+        NotificationReadIn: {
+            /** Prono Id */
+            prono_id?: string | null;
+        };
+        /**
+         * OptionOut
+         * @description An answer of a choice or yes/no prono: `count` bets in force chose it, staking
+         *     `stake_total` laurels, which are `share_pct` % of the laurels staked on those bets (rounded;
+         *     0 while nothing is staked).
+         */
         OptionOut: {
             /**
              * Id
@@ -2010,11 +2285,41 @@ export interface components {
             /** Pixels */
             pixels: string;
         };
+        /**
+         * PixelMuseumItem
+         * @description A drawing of the museum: a game over, whole, with its main word, its author and how many
+         *     found it.
+         */
+        PixelMuseumItem: {
+            /**
+             * Puzzle Id
+             * Format: uuid
+             */
+            puzzle_id: string;
+            /**
+             * Size
+             * @enum {integer}
+             */
+            size: 16 | 32;
+            drawing: components["schemas"]["PixelImage"];
+            /** Word */
+            word: string;
+            author: components["schemas"]["MemberPublic"];
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Found Count */
+            found_count: number;
+        };
         /** PixelPuzzleIn */
         PixelPuzzleIn: {
             drawing: components["schemas"]["PixelImage"];
             /** Word */
             word: string;
+            /** Other Words */
+            other_words?: string[];
         };
         /**
          * PixelQueueItem
@@ -2042,6 +2347,8 @@ export interface components {
             mine: boolean;
             /** Word */
             word: string | null;
+            /** Words */
+            words: string[] | null;
             drawing: components["schemas"]["PixelImage"] | null;
             /**
              * Created At
@@ -2086,8 +2393,22 @@ export interface components {
             state: "active" | "finished";
             /** Word */
             word: string | null;
+            /** Words */
+            words: string[] | null;
             /** Ends At */
             ends_at: string | null;
+            /** Reveal Anchor At */
+            reveal_anchor_at: string | null;
+            /** Reveal Anchor Count */
+            reveal_anchor_count: number | null;
+            /** Rushed */
+            rushed: boolean;
+            /** Gain Now */
+            gain_now: number | null;
+            /** Author Earned */
+            author_earned: number | null;
+            /** Next Start At */
+            next_start_at: string | null;
         };
         /**
          * PressCard
@@ -2190,6 +2511,8 @@ export interface components {
             /** Message Count */
             message_count: number;
             created_by: components["schemas"]["MemberPublic"];
+            /** Image Id */
+            image_id: string | null;
             /** Options */
             options: components["schemas"]["OptionOut"][];
             /** Distribution */
@@ -2201,6 +2524,10 @@ export interface components {
             can_rebet: boolean;
             /** Can Edit */
             can_edit: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Locked Fields */
+            locked_fields: ("kind" | "options" | "open_ended" | "base_gain" | "number_unit" | "opens_at" | "closes_at")[];
             /** Reactions */
             reactions: {
                 [key: string]: number;
@@ -2218,7 +2545,11 @@ export interface components {
             events: components["schemas"]["PronoEventOut"][];
             special_edition?: components["schemas"]["SpecialEditionOut"] | null;
         };
-        /** PronoEventOut */
+        /**
+         * PronoEventOut
+         * @description A step in the history of a prono. An edit's `data` lists what changed:
+         *     `{"changes": [{"field", "before", "after"}]}` (data-model.md, prono_events).
+         */
         PronoEventOut: {
             /** Kind */
             kind: string;
@@ -2231,6 +2562,7 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+            by: components["schemas"]["MemberPublic"] | null;
         };
         /** PronoIn */
         PronoIn: {
@@ -2311,6 +2643,8 @@ export interface components {
             id: string;
             /** Question */
             question: string;
+            /** Deleted */
+            deleted: boolean;
         };
         /** PronoSummary */
         PronoSummary: {
@@ -2738,6 +3072,41 @@ export interface components {
             /** Podium */
             podium: boolean;
         };
+        /**
+         * UnreadNotifications
+         * @description The bubbles of the menus: the unread notifications that still lead to a prono, counted
+         *     beside « Pronos », then on the list's filters and on each prono.
+         */
+        UnreadNotifications: {
+            /** Total */
+            total: number;
+            /** Pronos */
+            pronos: components["schemas"]["UnreadProno"][];
+        };
+        /**
+         * UnreadProno
+         * @description A prono with notifications the member has not read: its state and section say under which
+         *     filters of the list it stands.
+         */
+        UnreadProno: {
+            /**
+             * Prono Id
+             * Format: uuid
+             */
+            prono_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "rejected" | "scheduled" | "open" | "closed" | "resolved" | "cancelled";
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Unread */
+            unread: number;
+        };
         /** UploadOut */
         UploadOut: {
             /**
@@ -2817,6 +3186,107 @@ export interface components {
             early_bird: number;
             /** Pot Share */
             pot_share: number;
+        };
+        /** WordleGuessIn */
+        WordleGuessIn: {
+            /** Word */
+            word: string;
+        };
+        /** WordleLevelIn */
+        WordleLevelIn: {
+            /**
+             * Level
+             * @enum {integer}
+             */
+            level: 1 | 2 | 3;
+        };
+        /**
+         * WordleRankingRow
+         * @description A member whose game of the day is over: `rank` among those who found the word, null for
+         *     those who lost; `tries`, 7 for a word found at the last chance; `streak`, their chain of
+         *     wins, the day's game counted. Never a letter of their tries.
+         */
+        WordleRankingRow: {
+            member: components["schemas"]["MemberPublic"];
+            /** Rank */
+            rank: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "won" | "lost";
+            /** Tries */
+            tries: number;
+            /** Streak */
+            streak: number;
+            /** Is Me */
+            is_me: boolean;
+        };
+        /**
+         * WordleStatus
+         * @description The member's Wordle of the day (Paris). `solution` only once it is over; `laurels` and
+         *     `streak_bonus` only once won: what the tries paid (32, 8, 6, 4, 2 and 1 laurels from the
+         *     first try to the sixth), and what the chain of wins paid on top, the rank of its stage, the
+         *     day's win counted (1 from 3 to 8, 2 from 9 to 26…; 0 below 3).
+         *     `level`: the word's difficulty, the rank of its tier in the word file, from 1 (the most
+         *     common words) to 6; null for a word of the lists written by hand. A word of level 4 or more
+         *     gives a last chance once six tries missed: the game goes on with `tries_left` 1 and `hint`,
+         *     the word's letters in capitals and alphabetical order, between spaces (« A I M N T » for
+         *     « matin », « B E E L L » for « belle »); `hint` is null the rest of the time. Found at the
+         *     seventh try, the word is a win for the chain with `laurels` and `streak_bonus` 0.
+         *     `streak`: the member's chain of wins. `ranking`: the newsroom's active members whose game
+         *     of the day is over, those who found the word first, from the fewest tries and, on a tie,
+         *     the first to find; then those who lost, in the order they ended.
+         */
+        WordleStatus: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "playing" | "won" | "lost";
+            /** Level */
+            level: number | null;
+            /** Tries */
+            tries: components["schemas"]["WordleTry"][];
+            /** Tries Left */
+            tries_left: number;
+            /** Hint */
+            hint: string | null;
+            /** Laurels */
+            laurels: number | null;
+            /** Streak Bonus */
+            streak_bonus: number | null;
+            /** Solution */
+            solution: string | null;
+            streak: components["schemas"]["WordleStreakOut"];
+            /** Ranking */
+            ranking: components["schemas"]["WordleRankingRow"][];
+        };
+        /**
+         * WordleStreakOut
+         * @description A member's chain of Wordle wins (« chaîne de victoires »), day after day (Paris) from their
+         *     first game: `current` days won in a row, today only once its game is over. A day missed
+         *     (lost, unfinished, not played) sends it back to 0 unless the joker of its stage keeps it:
+         *     `joker` says whether that joker is still there, never below 3. The stages are the powers of
+         *     3 (from 3 to 8, from 9 to 26…); each new one brings a joker back.
+         */
+        WordleStreakOut: {
+            /** Current */
+            current: number;
+            /** Joker */
+            joker: boolean;
+        };
+        /** WordleTry */
+        WordleTry: {
+            /** Word */
+            word: string;
+            /** Marks */
+            marks: ("correct" | "present" | "absent")[];
         };
     };
     responses: never;
@@ -4122,6 +4592,36 @@ export interface operations {
             };
         };
     };
+    delete_prono_api_orgs__org_id__pronos__prono_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                prono_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     edit_prono_api_orgs__org_id__pronos__prono_id__patch: {
         parameters: {
             query?: never;
@@ -4492,6 +4992,38 @@ export interface operations {
             };
         };
     };
+    close_api_orgs__org_id__pronos__prono_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                prono_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PronoDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resolve_api_orgs__org_id__pronos__prono_id__resolve_post: {
         parameters: {
             query?: never;
@@ -4541,6 +5073,42 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ResultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PronoDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_result_api_orgs__org_id__pronos__prono_id__cancel_result_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                prono_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
             };
         };
         responses: {
@@ -5070,6 +5638,72 @@ export interface operations {
             };
         };
     };
+    get_wordle_api_orgs__org_id__games_wordle_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordleStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wordle_guess_api_orgs__org_id__games_wordle_guesses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WordleGuessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WordleStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_pixel_api_orgs__org_id__games_pixel_get: {
         parameters: {
             query?: never;
@@ -5123,6 +5757,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PixelGuessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_museum_api_orgs__org_id__games_pixel_museum_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelMuseumItem"][];
                 };
             };
             /** @description Validation Error */
@@ -5336,6 +6001,41 @@ export interface operations {
             };
         };
     };
+    put_wordle_level_api_orgs__org_id__games_wordle_level_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WordleLevelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_public_card_api_public_cards__token__get: {
         parameters: {
             query?: never;
@@ -5416,6 +6116,131 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notifications_api_orgs__org_id__notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unread_api_orgs__org_id__notifications_unread_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadNotifications"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_all_api_orgs__org_id__notifications_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NotificationReadIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_one_api_orgs__org_id__notifications__notification_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

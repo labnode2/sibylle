@@ -4,11 +4,13 @@
 // other briefs. On a computer the title and the navigation come from the frame; the prono runs
 // large beside the ranking and the games, and « En bref » closes the page. The blocks keep the
 // spec's order (FR-080): pronos, what waits for a result (journalists), results, ranking, games,
-// the editor's note. A week without a game (US12) has no games block at all. In a browser's tab,
-// « Installer l'appli » sits beside the newsroom's card.
+// then the editor's note. A week without a game (US12) has no games block at all. In a browser's
+// tab, « Installer l'appli » sits beside the newsroom's card, or below it when there is no room.
+// « Tuto », the book that opens the game's bases again, ends the newsroom card's line on a phone;
+// on a computer the frame puts it left of the navigation.
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 
 import type { Org } from '../../api/types';
 import { formatDate, formatNumber } from '../../i18n';
@@ -24,6 +26,7 @@ import {
 } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
 import { PixelImage } from '../../ui/PixelImage';
+import { Shop } from '../../ui/Shop';
 import { useGames } from '../games/api';
 import { WeeklyGames } from '../games/WeeklyGames';
 import { InstallButton } from '../install/InstallButton';
@@ -31,6 +34,7 @@ import { NewsroomSwitcher } from '../orgs/NewsroomPage';
 import { useOrg } from '../orgs/api';
 import type { PronoSummary } from '../pronos/api';
 import { ProposalsPanel } from '../pronos/ProposalsPanel';
+import { TutoButton } from '../welcome/ReadAgain';
 import { useFrontPage, type FrontPage, type FrontProno, type LatestResult } from './api';
 import styles from './une.module.css';
 
@@ -72,7 +76,8 @@ function PronoLine({ prono, gain = false }: { prono: PronoSummary; gain?: boolea
   );
 }
 
-/** The gauge of la une: the favourite in ink, the others in indigo and mist (canvas G-Style). */
+/** The gauge of la une: each answer's share of the laurels staked, the favourite in ink, the
+ *  others in indigo and mist (canvas G-Style). */
 function Poll({ prono }: { prono: FrontProno }) {
   const { t } = useTranslation('une');
   const rows = shares(prono);
@@ -95,6 +100,9 @@ function Poll({ prono }: { prono: FrontProno }) {
           </div>
         );
       })}
+      <span className={styles.pollNote} aria-hidden="true">
+        {t('pollNote')}
+      </span>
     </div>
   );
 }
@@ -145,7 +153,8 @@ function Headline({ orgId, front }: { orgId: string; front: FrontPage }) {
   );
 }
 
-/** "NON 72 % · JEU. 9:00": the favourite answer, then the closing. */
+/** "NON 72 % DES LAURIERS · JEU. 9:00": the favourite answer once laurels are staked (bets placed
+ *  without a stake before the minimum stake weigh nothing), then the closing. */
 function briefTag(t: TFunction<'une'>, prono: FrontProno): string {
   const rows = shares(prono);
   const favourite = rows.reduce<{ label: string; pct: number } | null>(
@@ -153,7 +162,9 @@ function briefTag(t: TFunction<'une'>, prono: FrontProno): string {
     null,
   );
   return [
-    prono.bet_count > 0 && favourite ? `${favourite.label.toUpperCase()} ${favourite.pct} %` : null,
+    favourite && favourite.pct > 0
+      ? t('favourite', { answer: favourite.label.toUpperCase(), pct: favourite.pct })
+      : null,
     prono.closes_at ? t('closes', { date: closing(prono.closes_at) }) : t('openEnded'),
   ]
     .filter(Boolean)
@@ -196,17 +207,12 @@ function ResultBrief({ orgId, latest }: { orgId: string; latest: LatestResult })
 
 function Ranking({ orgId, front }: { orgId: string; front: FrontPage }) {
   const { t } = useTranslation('une');
-  // "2026-autumn" → "SAISON D'AUTOMNE 2026".
-  const [year, name] = front.leaderboard_period.split('-');
   return (
     <section className={styles.ranking} aria-labelledby="une-ranking">
       <SectionHead
         id="une-ranking"
         title={t('leaderboard')}
-        meta={t('leaderboard:seasonTitle', {
-          season: t(`leaderboard:season.${name}`),
-          year,
-        }).toUpperCase()}
+        meta={t('leaderboard:period.all_time')}
       />
       <ol className={styles.top}>
         {front.leaderboard_top.map((row, index) => (
@@ -225,7 +231,7 @@ function Ranking({ orgId, front }: { orgId: string; front: FrontPage }) {
             </Link>
             <Streak value={row.streak} />
             <span className={styles.topValue}>
-              <Laurel value={row.value} />
+              <Laurel value={row.value} tone="gold" />
             </span>
           </li>
         ))}
@@ -237,9 +243,12 @@ function Ranking({ orgId, front }: { orgId: string; front: FrontPage }) {
   );
 }
 
-/** « N° 305 · DIM. 1 NOV. 2026 », then my laurels: the phone's top line. */
+/** « N° 305 · DIM. 1 NOV. 2026 », then my laurels, my coins and the shop that opens « Ma
+ *  collection », where coins are spent: the phone's top line. Like the line under my press card,
+ *  the shop tells the collection which page opened it, for its way back. */
 function Dateline({ org }: { org: Org }) {
   const { t } = useTranslation('une');
+  const { pathname } = useLocation();
   const me = org.my_membership;
   const today = formatDate(new Date(), {
     weekday: 'short',
@@ -252,6 +261,15 @@ function Dateline({ org }: { org: Org }) {
       <span>{t('common:shell.dateline', { number: org.edition_number, date: today })}</span>
       <span className={styles.mine}>
         <Wallet balance={me.balance} gold={me.gold} coins={me.coins} />
+        <Link
+          to={`/o/${org.id}/collection`}
+          state={{ from: pathname }}
+          className={styles.shop}
+          title={t('profile:collectionLink')}
+          aria-label={t('profile:collectionLink')}
+        >
+          <Shop />
+        </Link>
       </span>
     </div>
   );
@@ -279,8 +297,11 @@ export function UnePage() {
         <Masthead size="compact" />
       </div>
       <div className={`only-mobile ${styles.editionBar}`}>
-        <NewsroomSwitcher org={org.data} align="start" />
-        <InstallButton />
+        <div className={styles.editionCards}>
+          <NewsroomSwitcher org={org.data} align="start" />
+          <InstallButton />
+        </div>
+        <TutoButton org={org.data} className={styles.tuto} />
       </div>
 
       {!front ? (

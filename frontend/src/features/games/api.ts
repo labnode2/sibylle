@@ -10,14 +10,26 @@ import { orgKey } from '../orgs/api';
 export type Games = components['schemas']['Games'];
 export type Game = Games['scheduled'][number];
 export type GameSchedule = components['schemas']['GameSchedule'];
+/** Wordle's level of a newsroom: 1 Facile, 2 Normal, 3 Difficile. */
+export type WordleLevel = GameSchedule['wordle_level'];
 export type RunnerStatus = components['schemas']['RunnerStatus'];
 export type PixelStatus = components['schemas']['PixelStatus'];
+export type WordleStatus = components['schemas']['WordleStatus'];
 export type PixelPuzzleIn = components['schemas']['PixelPuzzleIn'];
+export type PixelMuseumItem = components['schemas']['PixelMuseumItem'];
 
 /** Every game, in the order the server lists them. */
 export const GAMES: readonly Game[] = ['runner', 'pixel'];
+/** Wordle's levels, from the easiest. */
+export const WORDLE_LEVELS: readonly WordleLevel[] = [1, 2, 3];
 
 export const gamesKey = (orgId: string) => ['games', orgId] as const;
+// Under the games' key, so that whatever refreshes the games refreshes it too.
+// Under the games' key too: playing a try refreshes the card of la une.
+const wordleKey = (orgId: string) => [...gamesKey(orgId), 'wordle'] as const;
+const pixelKey = (orgId: string) => [...gamesKey(orgId), 'pixel'] as const;
+// Under the games' key too: whatever refreshes them, a game ending first, refreshes the museum.
+const museumKey = (orgId: string) => [...gamesKey(orgId), 'pixel-museum'] as const;
 const queueKey = (orgId: string) => ['pixel-queue', orgId] as const;
 const scheduleKey = (orgId: string) => ['game-schedule', orgId] as const;
 const GAME_EVENTS = new Set([
@@ -44,6 +56,16 @@ export function useGames(orgId: string) {
     queryKey: gamesKey(orgId),
     queryFn: () =>
       unwrap(api.GET('/api/orgs/{org_id}/games', { params: { path: { org_id: orgId } } })),
+  });
+}
+
+/** Pixel mystère as its own page shows it: the whole drawing and the word for whoever found it
+ *  or drew it, which the games of la une leave out. Live with the games. */
+export function usePixel(orgId: string) {
+  return useQuery({
+    queryKey: pixelKey(orgId),
+    queryFn: () =>
+      unwrap(api.GET('/api/orgs/{org_id}/games/pixel', { params: { path: { org_id: orgId } } })),
   });
 }
 
@@ -103,6 +125,24 @@ export function useGuess(orgId: string) {
   });
 }
 
+/** Pixel mystère's museum: the drawings whose game is over, the latest first, whole and with
+ *  their word. Live: a game that ends brings its drawing in. */
+export function usePixelMuseum(orgId: string) {
+  const client = useQueryClient();
+  useTopic(`org:${orgId}`, (event) => {
+    if (event.event === 'games.pixel.finished') {
+      void client.invalidateQueries({ queryKey: museumKey(orgId) });
+    }
+  });
+  return useQuery({
+    queryKey: museumKey(orgId),
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/orgs/{org_id}/games/pixel/museum', { params: { path: { org_id: orgId } } }),
+      ),
+  });
+}
+
 /** The drawings to come, for the journalists. */
 export function usePixelQueue(orgId: string, enabled: boolean) {
   return useQuery({
@@ -142,7 +182,11 @@ export function useGameSchedule(orgId: string) {
 }
 
 /** A change of the planning answers with the whole planning; this week's games may change too. */
-function useScheduleChange<T>(orgId: string, change: (input: T) => Promise<GameSchedule>) {
+function useScheduleChange<T>(
+  orgId: string,
+  change: (input: T) => Promise<GameSchedule>,
+  success = 'admin:games.saved',
+) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: change,
@@ -150,7 +194,7 @@ function useScheduleChange<T>(orgId: string, change: (input: T) => Promise<GameS
       client.setQueryData(scheduleKey(orgId), schedule);
       void client.invalidateQueries({ queryKey: gamesKey(orgId) });
     },
-    meta: { success: 'admin:games.saved' },
+    meta: { success },
   });
 }
 
@@ -178,6 +222,21 @@ export function usePlanWeek(orgId: string) {
   );
 }
 
+/** Wordle's level, from tomorrow's word on. */
+export function useSetWordleLevel(orgId: string) {
+  return useScheduleChange(
+    orgId,
+    (level: WordleLevel) =>
+      unwrap(
+        api.PUT('/api/orgs/{org_id}/games/wordle/level', {
+          params: { path: { org_id: orgId } },
+          body: { level },
+        }),
+      ),
+    'admin:games.wordle.saved',
+  );
+}
+
 /** An upcoming week back to an ordinary week. */
 export function useUnplanWeek(orgId: string) {
   return useScheduleChange(orgId, (week: string) =>
@@ -187,4 +246,33 @@ export function useUnplanWeek(orgId: string) {
       }),
     ),
   );
+}
+
+/** The member's Wordle of the day, kept by the server. */
+export function useWordle(orgId: string) {
+  return useQuery({
+    queryKey: wordleKey(orgId),
+    queryFn: () =>
+      unwrap(api.GET('/api/orgs/{org_id}/games/wordle', { params: { path: { org_id: orgId } } })),
+  });
+}
+
+/** One try: the answer is the whole game of the day, with the colours of every try. */
+export function useWordleGuess(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (word: string) =>
+      unwrap(
+        api.POST('/api/orgs/{org_id}/games/wordle/guesses', {
+          params: { path: { org_id: orgId } },
+          body: { word },
+        }),
+      ),
+    meta: { quiet: true },
+    onSuccess: (game) => {
+      client.setQueryData(wordleKey(orgId), game);
+      void client.invalidateQueries({ queryKey: gamesKey(orgId) });
+      if (game.state === 'won') void client.invalidateQueries({ queryKey: orgKey(orgId) });
+    },
+  });
 }

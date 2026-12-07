@@ -24,7 +24,7 @@ base qui repart de zéro, et la base de Keycloak dans la sauvegarde de chaque nu
 
 **Primary Dependencies**: serveur : ajout de `httpx` (passe des dépendances de test à celles du
 serveur) et de `PyJWT[crypto]` (research.md K2) ; retrait d'`argon2-cffi`. Keycloak 26.8.2
-(labnode2/docker, `dev-external/keycloak`), realm et client par OpenTofu 1.13
+(labnode2/infra, `dev-external/keycloak`), realm et client par OpenTofu 1.13
 (`keycloak/terraform`), pages et e-mails par le thème `keycloak/theme`.
 
 **Storage**: PostgreSQL 18 de Sibylle, migration `0023_keycloak` (data-model.md :
@@ -41,7 +41,7 @@ passages vers Keycloak ; `tofu.sh plan` pour le realm ; `check-theme.py` pour le
 `https://auth.sibylle.cc` et par le serveur à `http://keycloak:8080`.
 
 **Project Type**: application web (serveur + interface), plus la configuration de Keycloak
-(`keycloak/`, labnode2/docker).
+(`keycloak/`, labnode2/infra).
 
 **Performance Goals**: une connexion fait l'aller-retour vers Keycloak en moins de 2 s hors
 saisie ; une session fermée dans Keycloak l'est dans Sibylle en moins d'une minute (SC-003) ;
@@ -69,7 +69,7 @@ Constitution 1.0.0 (`.specify/memory/constitution.md`).
 | II. Rédactions étanches | Inchangé : Keycloak ne connaît ni rédactions ni rôles ; les routes de jeu et leurs tests d'accès ne bougent pas. | ✅ | ✅ |
 | III. Les lauriers sont un registre | Inchangé. La remise à zéro de la production (FR-007) se fait par une base neuve, pas par des écritures retirées. | ✅ | ✅ |
 | IV. Règles testées d'abord | Les contrats de `contracts/auth.md` sont écrits avant le code, contre le faux Keycloak ; les parcours clés de bout en bout repassent par les pages du thème (SC-005). | ✅ | ✅ |
-| V. Simple à héberger | Un service de plus, Keycloak et sa base, dans labnode2/docker : écart justifié ci-dessous. Sa base entre dans la sauvegarde de chaque nuit, avec la copie chiffrée hors de la machine, et sa restauration est documentée et répétée (research.md K14). | ⚠️ | ⚠️ |
+| V. Simple à héberger | Un service de plus, Keycloak et sa base, dans labnode2/infra : écart justifié ci-dessous. Sa base entre dans la sauvegarde de chaque nuit, avec la copie chiffrée hors de la machine, et sa restauration est documentée et répétée (research.md K14). | ⚠️ | ⚠️ |
 | VI. Français d'abord, accessible, Gazette | Pages et e-mails de Keycloak au thème de la Gazette, en français seul ; `check-theme.py` vérifie chaque page et e-mail, et les parcours Playwright passent axe-core sur les pages du thème. | ✅ | ✅ |
 
 Les deux écarts sont justifiés dans le Complexity Tracking, ainsi que celui du flux de travail
@@ -134,7 +134,7 @@ deploy/
 ├── backup/backup.sh, backup/restore.sh    # + keycloak-db
 └── README.md                              # la bascule (research.md K13)
 
-labnode2/docker (dépôt voisin)
+labnode2/infra (dépôt voisin)
 ├── dev-external/keycloak/docker-compose.yaml  # + réseau externe `keycloak`
 ├── setup.sh                                   # crée le réseau `keycloak` (--internal)
 └── CLAUDE.md, NETWORK.md
@@ -147,7 +147,7 @@ specs/001-sibylle-v1/
 **Structure Decision**: la structure web de la v1 (`backend/`, `frontend/`) ne change pas ; le
 nouveau code tient dans un service (`services/keycloak.py`) et les routes existantes. Ce qui
 configure Keycloak reste dans `keycloak/` (thème, realm), et ce qui le fait tourner dans
-labnode2/docker.
+labnode2/infra.
 
 ## Jalons
 
@@ -168,6 +168,6 @@ labnode2/docker.
 
 | Écart | Pourquoi | Alternative plus simple écartée |
 |---|---|---|
-| Principe V : un service de plus, Keycloak et sa base (`keycloak`, `keycloak-db` dans labnode2/docker), et un réseau partagé avec Sibylle | Choix d'Emile des 6 et 7 novembre 2026 : confier comptes, mots de passe, liens envoyés par e-mail et freinage des attaques à un outil éprouvé, administrable, et réutilisable par d'autres applis (un realm par appli) | Garder la connexion maison de la v1 (R4), qui couvrait déjà la spécification, écartée par Emile |
+| Principe V : un service de plus, Keycloak et sa base (`keycloak`, `keycloak-db` dans labnode2/infra), et un réseau partagé avec Sibylle | Choix d'Emile des 6 et 7 novembre 2026 : confier comptes, mots de passe, liens envoyés par e-mail et freinage des attaques à un outil éprouvé, administrable, et réutilisable par d'autres applis (un realm par appli) | Garder la connexion maison de la v1 (R4), qui couvrait déjà la spécification, écartée par Emile |
 | Principe I : le proxy de Cloudflare devant `auth.sibylle.cc` voit les pages de connexion en clair | Le même choix que pour `sibylle.cc` (001, research.md R14), pour le même domaine | Le DNS seul pour ce sous-domaine, avec un certificat Let's Encrypt, écarté avec celui de `sibylle.cc` |
 | Flux de travail : la fonctionnalité se fait sur `main`, sans branche `002-keycloak-auth` | Choix d'Emile : tout va sur `main` | Une branche par fonctionnalité, écartée par Emile |

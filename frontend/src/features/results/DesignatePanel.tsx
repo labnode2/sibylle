@@ -1,15 +1,25 @@
 // Designating the result (canvas G-Designer): a journalist ticks the correct answers or types the
-// real value, or relaunches a postponed prono. The editor can also correct a published result and
-// cancel a prono, each after a confirmation.
+// real value, or relaunches a postponed prono. When the event comes early, the journalist closes the
+// bets of an open prono before their planned time, and designates its result at once. The editor
+// can also correct a published result, take it back (the prono waits for a new one, stakes kept)
+// and cancel a prono. Each of these asks for a confirmation first.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatNumber, fromParisInput, parisDayAt, parseDecimal } from '../../i18n';
+import { formatDate, formatNumber, fromParisInput, parisDayAt, parseDecimal } from '../../i18n';
 import { Button, Card, Field, Icon } from '../../ui/components';
 import { useFormErrors } from '../forms';
 import type { PronoDetail } from '../pronos/api';
 import pronoStyles from '../pronos/pronos.module.css';
-import { useCancel, useCorrect, useRelaunch, useResolve, type ResultIn } from './api';
+import {
+  useCancel,
+  useCancelResult,
+  useCloseNow,
+  useCorrect,
+  useRelaunch,
+  useResolve,
+  type ResultIn,
+} from './api';
 import styles from './results.module.css';
 
 type Role = 'reader' | 'journalist' | 'editor';
@@ -121,9 +131,15 @@ function ResultForm({
                   <span className={pronoStyles.box} aria-hidden="true">
                     {on && <Icon name="check" size={12} />}
                   </span>
-                  <span className={pronoStyles.choiceLabel}>{option.label}</span>
-                  <span className={pronoStyles.pct}>
-                    {t('designate.stat', { count: option.count, pct: option.share_pct })}
+                  <span className={pronoStyles.choiceText}>
+                    <span className={pronoStyles.choiceLabel}>{option.label}</span>
+                    <span className={pronoStyles.share}>
+                      <span className={pronoStyles.pct}>
+                        {t('designate.share', { pct: option.share_pct })}
+                      </span>
+                      {' · '}
+                      {t('designate.people', { count: option.count })}
+                    </span>
                   </span>
                 </button>
               );
@@ -184,6 +200,56 @@ function ResultForm({
         </Button>
       )}
     </div>
+  );
+}
+
+/** « Clore les paris maintenant »: the event came early, so the bets stop before their planned
+ *  closing, which becomes now; with bets in, the result can then be designated at once. */
+function CloseNowForm({ orgId, prono }: { orgId: string; prono: PronoDetail }) {
+  const { t } = useTranslation('results');
+  const closeNow = useCloseNow(orgId, prono.id);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <div className={styles.panel}>
+        <Button variant="secondary" block onClick={() => setOpen(true)}>
+          {t('designate.closeNow')}
+        </Button>
+        <p className={`${styles.small} ${styles.centered}`}>{t('designate.closeNowNote')}</p>
+      </div>
+    );
+  }
+  const planned = formatDate(prono.closes_at!, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return (
+    <form
+      className={styles.confirm}
+      aria-label={t('designate.closeNow')}
+      onSubmit={(event) => {
+        event.preventDefault();
+        closeNow.mutate();
+      }}
+    >
+      <p>
+        {t(prono.bet_count > 0 ? 'designate.closeNowConfirm' : 'designate.closeNowConfirmNoBets', {
+          date: planned,
+        })}
+      </p>
+      <div className={styles.actions}>
+        <Button type="submit" disabled={closeNow.isPending}>
+          {t('designate.closeNowSubmit')}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {t('designate.back')}
+        </Button>
+      </div>
+    </form>
   );
 }
 
@@ -253,6 +319,49 @@ function RelaunchForm({ orgId, prono }: { orgId: string; prono: PronoDetail }) {
   );
 }
 
+/** « Annuler le résultat »: the gains are taken back and the bets wait for a new result, their
+ *  stakes still in play; the prono stays, closed again (open again for an open-ended date). */
+function CancelResultForm({ orgId, prono }: { orgId: string; prono: PronoDetail }) {
+  const { t } = useTranslation('results');
+  const cancelResult = useCancelResult(orgId, prono.id);
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+
+  if (!open) {
+    return (
+      <Button variant="secondary" block onClick={() => setOpen(true)}>
+        {t('designate.cancelResult')}
+      </Button>
+    );
+  }
+  return (
+    <form
+      className={styles.confirm}
+      aria-label={t('designate.cancelResult')}
+      onSubmit={(event) => {
+        event.preventDefault();
+        cancelResult.mutate({ reason: reason.trim() || null });
+      }}
+    >
+      <p>{t('designate.cancelResultConfirm')}</p>
+      <Field
+        label={t('designate.cancelReason')}
+        value={reason}
+        maxLength={200}
+        onChange={(event) => setReason(event.target.value)}
+      />
+      <div className={styles.actions}>
+        <Button type="submit" disabled={cancelResult.isPending}>
+          {t('designate.cancelResultSubmit')}
+        </Button>
+        <Button variant="secondary" onClick={() => setOpen(false)}>
+          {t('designate.back')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function CancelForm({ orgId, prono }: { orgId: string; prono: PronoDetail }) {
   const { t } = useTranslation('results');
   const cancel = useCancel(orgId, prono.id);
@@ -307,10 +416,12 @@ export function DesignatePanel({
   const newsroom = role !== 'reader';
   const designating =
     newsroom && (prono.state === 'closed' || (prono.state === 'open' && prono.open_ended));
+  // Before its planned closing; an open-ended date has none, its result closes it.
+  const canClose = newsroom && prono.state === 'open' && !prono.open_ended && !!prono.closes_at;
   const canCorrect = role === 'editor' && prono.state === 'resolved';
   const canRelaunch = newsroom && prono.state === 'closed';
   const canCancel = role === 'editor' && CANCELLABLE.includes(prono.state);
-  if (!designating && !canCorrect && !canRelaunch && !canCancel) return null;
+  if (!designating && !canClose && !canCorrect && !canRelaunch && !canCancel) return null;
 
   return (
     <section className={styles.panel} aria-label={t('designate.label')}>
@@ -324,10 +435,14 @@ export function DesignatePanel({
         (correcting ? (
           <ResultForm orgId={orgId} prono={prono} role={role} correcting />
         ) : (
-          <Button variant="secondary" block onClick={() => setCorrecting(true)}>
-            {t('designate.correctOpen')}
-          </Button>
+          <>
+            <Button variant="secondary" block onClick={() => setCorrecting(true)}>
+              {t('designate.correctOpen')}
+            </Button>
+            <CancelResultForm orgId={orgId} prono={prono} />
+          </>
         ))}
+      {canClose && <CloseNowForm orgId={orgId} prono={prono} />}
       {canRelaunch && <RelaunchForm orgId={orgId} prono={prono} />}
       {canCancel && <CancelForm orgId={orgId} prono={prono} />}
     </section>

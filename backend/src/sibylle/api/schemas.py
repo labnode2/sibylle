@@ -110,8 +110,9 @@ class MemberSelf(MemberPublic):
 class MembershipEntry(BaseModel):
     org: OrgCard
     membership: MemberSelf
-    # The newsroom's open pronos the member has not bet on yet: a badge in the newsroom lists.
-    unanswered: int = 0
+    # The newsroom's bubble in the lists of newsrooms: the bubbles of its menus added up, so that
+    # it always leads somewhere and goes with them (notifications.md, « Dans l'appli »).
+    waiting: int = 0
     # The newsroom's only editor while others stay: they name another one before leaving or
     # deleting their account (`last_editor`).
     sole_editor: bool = False
@@ -136,7 +137,7 @@ class Me(BaseModel):
         account: Account,
         memberships: list[tuple[Organisation, Membership]],
         in_play: dict[uuid.UUID, int],
-        unanswered: dict[uuid.UUID, int],
+        waiting: dict[uuid.UUID, int],
         sole_editors: set[uuid.UUID],
     ) -> Self:
         return cls(
@@ -153,7 +154,7 @@ class Me(BaseModel):
                 MembershipEntry(
                     org=OrgCard.of(org),
                     membership=MemberSelf.build(member, in_play=in_play.get(member.id, 0)),
-                    unanswered=unanswered.get(member.id, 0),
+                    waiting=waiting.get(member.id, 0),
                     sole_editor=member.id in sole_editors,
                 )
                 for org, member in memberships
@@ -365,6 +366,10 @@ class PronoSummary(BaseModel):
 
 
 class OptionOut(BaseModel):
+    """An answer of a choice or yes/no prono: `count` bets in force chose it, staking
+    `stake_total` laurels, which are `share_pct` % of the laurels staked on those bets (rounded;
+    0 while nothing is staked)."""
+
     id: uuid.UUID
     label: str
     is_correct: bool | None
@@ -374,6 +379,9 @@ class OptionOut(BaseModel):
 
 
 class BucketOut(BaseModel):
+    """A value, or a range of values, of a number or date prono: `count` bets in force, their
+    `stake_total` laurels and its `share_pct` % of the laurels staked, as for an answer."""
+
     label: str
     count: int
     stake_total: int
@@ -396,9 +404,14 @@ class BetOut(BaseModel):
 
 
 class PronoEventOut(BaseModel):
+    """A step in the history of a prono. An edit's `data` lists what changed:
+    `{"changes": [{"field", "before", "after"}]}` (data-model.md, prono_events)."""
+
     kind: str
     at: datetime
     data: dict[str, Any]
+    # Who did it; None for what the worker does (opening, closing).
+    by: MemberPublic | None
 
 
 class WinnerOut(BaseModel):
@@ -425,13 +438,25 @@ class SpecialEditionOut(BaseModel):
     winners: list[WinnerOut]
 
 
+# What an edit can no longer change once someone bet (domain/betting.py, `locked_fields`).
+LockedField = Literal[
+    "kind", "options", "open_ended", "base_gain", "number_unit", "opens_at", "closes_at"
+]
+
+
 class PronoDetail(PronoSummary):
+    # The upload behind `image_url`, for the edit form.
+    image_id: uuid.UUID | None
     options: list[OptionOut]
     distribution: list[BucketOut]
     bets: list[BetOut]
     my_bet: BetOut | None
     can_rebet: bool
     can_edit: bool
+    # « Supprimer », for the editor on a cancelled prono (lifecycle.can_delete).
+    can_delete: bool
+    # With `can_edit`, what the member's edit cannot change: empty until the first bet.
+    locked_fields: list[LockedField]
     reactions: dict[str, int]
     my_reactions: list[str]
     # Why a journalist turned the proposal down; its author sees it.
@@ -452,12 +477,20 @@ class PronoList(BaseModel):
 class MessageIn(BaseModel):
     # 1 to 500 characters once the spaces around are gone; the service says which is wrong.
     body: Annotated[str, StringConstraints(max_length=2000)]
+    # The members tagged with « @pseudo » in the body: active members of the newsroom.
+    mentions: Annotated[list[uuid.UUID], Field(max_length=20)] = []
+
+
+class Mention(BaseModel):
+    id: uuid.UUID
+    pseudo: str
 
 
 class MessageOut(BaseModel):
     id: uuid.UUID
     author: MemberPublic
     body: str
+    mentions: list[Mention]
     created_at: datetime
     likes: int
     # Whether the member reading likes it, and the pseudos of who does, in the order they did.
@@ -512,9 +545,15 @@ class PronoPatch(BaseModel):
 
 
 class BetIn(BaseModel):
+    """The answer the prono's kind asks for, and the stake: at least 1 laurel (`422
+    validation_error`, `fields.stake: too_low`) and at most the balance (`409
+    insufficient_balance`)."""
+
     option_id: uuid.UUID | None = None
     number_value: Annotated[Decimal, Field(max_digits=14, decimal_places=2)] | None = None
     date_value: date | None = None
+    # A negative stake is refused here (`greater_than_equal`), a stake of 0 by the rules of the
+    # game (`too_low`, domain/betting.py).
     stake: int = Field(ge=0)
 
 
@@ -579,6 +618,8 @@ class ReportOut(BaseModel):
 class PronoRef(BaseModel):
     id: uuid.UUID
     question: str
+    # A deleted prono (cancelled, then deleted): its page answers 404, so nothing links to it.
+    deleted: bool
 
 
 class ReportDetail(ReportOut):
@@ -700,6 +741,9 @@ class LedgerEntryOut(BaseModel):
     score_delta: int
     reason: str | None
     prono: PronoRef | None
+    # The kind of the prono's settlement that wrote the entry (models.Settlement): its reversals
+    # undo a result corrected, cancelled with the prono, or cancelled alone (« Résultat annulé »).
+    settlement_kind: str | None
     created_at: datetime
 
 
@@ -860,7 +904,16 @@ class PublicCard(BaseModel):
 
 # Notifications (US8)
 
-NotificationKind = Literal["new_prono", "closing_soon", "result", "designation_reminder"]
+NotificationKind = Literal[
+    "new_prono",
+    "closing_soon",
+    "result",
+    "designation_reminder",
+    "report",
+    "mention",
+    "discussion",
+    "wordle_reminder",
+]
 NotificationChannel = Literal["push", "email"]
 
 
@@ -868,6 +921,45 @@ class NotificationPrefItem(BaseModel):
     type: NotificationKind
     channel: NotificationChannel
     enabled: bool
+
+
+class NotificationOut(BaseModel):
+    """A notification of the member: what happened, on which prono, and whether it was read."""
+
+    id: uuid.UUID
+    type: NotificationKind
+    prono_id: uuid.UUID
+    question: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationList(BaseModel):
+    unread: int
+    items: list[NotificationOut]
+
+
+class UnreadProno(BaseModel):
+    """A prono with notifications the member has not read: its state and section say under which
+    filters of the list it stands."""
+
+    prono_id: uuid.UUID
+    state: PronoState
+    section_id: uuid.UUID
+    unread: int
+
+
+class UnreadNotifications(BaseModel):
+    """The bubbles of the menus: the unread notifications that still lead to a prono, counted
+    beside « Pronos », then on the list's filters and on each prono."""
+
+    total: int
+    pronos: list[UnreadProno]
+
+
+class NotificationReadIn(BaseModel):
+    # Only the notifications about this prono (the member opened it); all of them when left out.
+    prono_id: uuid.UUID | None = None
 
 
 class VapidKey(BaseModel):
@@ -938,8 +1030,95 @@ class PixelStatus(BaseModel):
     mine: bool
     state: Literal["active", "finished"]
     word: str | None
-    # When an active drawing ends unless everyone finds it first; null once finished.
+    # Every word of the drawing, the main one first, shown as `word` is.
+    words: list[str] | None
+    # When an active drawing ends unless everyone finds it first, its last pixels showing then:
+    # 08:00 seven days after the day it started, or sooner the end of the rule of the half or the
+    # Monday 00:00 of a week without Pixel mystère. Null once finished, as the anchor.
     ends_at: datetime | None
+    # The pixels show in a line from `reveal_anchor_count` at `reveal_anchor_at` to all of them
+    # (`size` × `size`) at `ends_at`: `anchor + ceil((total − anchor) × elapsed / duration)`.
+    # The anchor moves to the pixels showing whenever the end moves.
+    reveal_anchor_at: datetime | None
+    reveal_anchor_count: int | None
+    # More than half of the players (the active members but the author) found, and the end came
+    # forward to the first 08:00 at least 24 hours after: the countdown turns red.
+    rushed: bool
+    # What finding the word pays now, by the pixels shown: `50 − round(47 × shown / total)`, a
+    # half rounded up, so 50 laurels with none and 3 with all of them. Null when the member
+    # cannot play or the game ended.
+    gain_now: int | None
+    # What the drawing has paid its author so far; null for everyone else.
+    author_earned: int | None
+    # Once finished, when the next drawing may start: the first 12:00 at least 4 hours after its
+    # end, or, when everyone found the word, after the end it had then (the rule of the half
+    # applied). It starts then if one waits and Pixel mystère is on; at once if posted later.
+    # Null while in play.
+    next_start_at: datetime | None
+
+
+class WordleTry(BaseModel):
+    word: str
+    # One per letter: in its place, elsewhere in the word, or not in it.
+    marks: list[Literal["correct", "present", "absent"]]
+
+
+class WordleStreakOut(BaseModel):
+    """A member's chain of Wordle wins (« chaîne de victoires »), day after day (Paris) from their
+    first game: `current` days won in a row, today only once its game is over. A day missed
+    (lost, unfinished, not played) sends it back to 0 unless the joker of its stage keeps it:
+    `joker` says whether that joker is still there, never below 3. The stages are the powers of
+    3 (from 3 to 8, from 9 to 26…); each new one brings a joker back."""
+
+    current: int
+    joker: bool
+
+
+class WordleRankingRow(BaseModel):
+    """A member whose game of the day is over: `rank` among those who found the word, null for
+    those who lost; `tries`, 7 for a word found at the last chance; `streak`, their chain of
+    wins, the day's game counted. Never a letter of their tries."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    member: MemberPublic
+    rank: int | None
+    state: Literal["won", "lost"]
+    tries: int
+    streak: int
+    is_me: bool
+
+
+class WordleStatus(BaseModel):
+    """The member's Wordle of the day (Paris). `solution` only once it is over; `laurels` and
+    `streak_bonus` only once won: what the tries paid (32, 8, 6, 4, 2 and 1 laurels from the
+    first try to the sixth), and what the chain of wins paid on top, the rank of its stage, the
+    day's win counted (1 from 3 to 8, 2 from 9 to 26…; 0 below 3).
+    `level`: the word's difficulty, the rank of its tier in the word file, from 1 (the most
+    common words) to 6; null for a word of the lists written by hand. A word of level 4 or more
+    gives a last chance once six tries missed: the game goes on with `tries_left` 1 and `hint`,
+    the word's letters in capitals and alphabetical order, between spaces (« A I M N T » for
+    « matin », « B E E L L » for « belle »); `hint` is null the rest of the time. Found at the
+    seventh try, the word is a win for the chain with `laurels` and `streak_bonus` 0.
+    `streak`: the member's chain of wins. `ranking`: the newsroom's active members whose game
+    of the day is over, those who found the word first, from the fewest tries and, on a tie,
+    the first to find; then those who lost, in the order they ended."""
+
+    day: date
+    state: Literal["playing", "won", "lost"]
+    level: Annotated[int, Field(ge=1, le=6)] | None
+    tries: list[WordleTry]
+    tries_left: int
+    hint: str | None
+    laurels: int | None
+    streak_bonus: int | None
+    solution: str | None
+    streak: WordleStreakOut
+    ranking: list[WordleRankingRow]
+
+
+class WordleGuessIn(BaseModel):
+    word: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
 class Games(BaseModel):
@@ -949,6 +1128,7 @@ class Games(BaseModel):
     scheduled: list[Game]
     runner: RunnerStatus | None
     pixel: PixelStatus | None
+    wordle: WordleStatus
 
 
 class GamesIn(BaseModel):
@@ -963,17 +1143,31 @@ class GameWeekOut(BaseModel):
     planned: bool
 
 
+# Wordle's level of a newsroom: 1 Facile, 2 Normal, 3 Difficile (domain/minigames.py).
+WordleLevel = Literal[1, 2, 3]
+
+
 class GameSchedule(BaseModel):
     """`default`: the games of an ordinary week, from next week on. `weeks`: the current week and
-    the three after it; `planned` when a week has games of its own."""
+    the three after it; `planned` when a week has games of its own. `wordle_level`: the level of
+    the newsroom's words of the day, a change counting from tomorrow's word."""
 
     default: list[Game]
     weeks: list[GameWeekOut]
+    wordle_level: WordleLevel
+
+
+class WordleLevelIn(BaseModel):
+    level: WordleLevel
 
 
 class PixelPuzzleIn(BaseModel):
     drawing: PixelImage
     word: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    # Other words that fit the drawing: 5 words at most with `word`, none twice.
+    other_words: list[
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    ] = Field(default_factory=list, max_length=4)
 
 
 class PixelQueueItem(BaseModel):
@@ -985,8 +1179,22 @@ class PixelQueueItem(BaseModel):
     letters: int
     mine: bool
     word: str | None
+    words: list[str] | None
     drawing: PixelImage | None
     created_at: datetime
+
+
+class PixelMuseumItem(BaseModel):
+    """A drawing of the museum: a game over, whole, with its main word, its author and how many
+    found it."""
+
+    puzzle_id: uuid.UUID
+    size: Literal[16, 32]
+    drawing: PixelImage
+    word: str
+    author: MemberPublic
+    finished_at: datetime
+    found_count: int
 
 
 class PixelGuessIn(BaseModel):

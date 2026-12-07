@@ -4,7 +4,14 @@
   "previous": "Précédent",
   "next": "Suivant",
   "done": "C'est parti !",
-  "replay": "Revoir les bases du jeu",
+  "readAgain": {
+    "tutoName": "Tuto : revoir les bases du jeu",
+    "charterName": "Charte : relire la charte de la rédaction"
+  },
+  "charter": {
+    "title": "La charte de la rédaction",
+    "close": "Fermer"
+  },
   "intro": {
     "title": "Bienvenue dans {{org}} !",
     "text": "Sibylle, c'est la gazette des pronostics entre collègues et ami·es : on parie sur ce qui va arriver (un match, une date, un chiffre) et on voit qui avait vu juste. Voici l'essentiel en quelques étapes."
@@ -22,10 +29,6 @@
   "coins": {
     "title": "Des pièces pour ta carte de presse",
     "text": "Avec tes pièces, tu achètes dans la collection des cadres, des animations et des couleurs pour ton avatar. Un achat ne touche ni à tes lauriers ni à ton classement."
-  },
-  "leaderboard": {
-    "title": "Le classement et les saisons",
-    "text": "Le classement compare tes lauriers verts, sur la saison ou depuis toujours, et les pronos gagnés, sur le mois, la saison ou depuis toujours. Une fois tous les paris de la saison réglés, chaque joueur reçoit une boule de cristal gravée de ses lauriers en or, le podium un cadre doré, et tout le monde repart au solde de départ."
   },
   "role": {
     "editor": {

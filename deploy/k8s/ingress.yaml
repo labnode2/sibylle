@@ -1,0 +1,25 @@
+# https://sibylle.cc: a Let's Encrypt certificate by DNS-01 (cert-manager).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sibylle
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns
+    # Port 443 only: on HTTP, Traefik's global redirect applies.
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [sibylle.cc]
+      secretName: sibylle-cc-tls
+  rules:
+    - host: sibylle.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: sibylle
+                port:
+                  name: http

@@ -62,9 +62,23 @@
 
 .body {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 44px 20px 14px;
+}
+
+.bodyText {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
-  padding: 44px 20px 14px;
+  min-width: 0;
+}
+
+/* « Charte », the parchment, at the right of the name. Its 44 pixels to tap reach into the card's
+   margin, so that the drawing's right edge lines up with « Inviter ». */
+.charter {
+  margin-right: -9px;
 }
 
 .name {

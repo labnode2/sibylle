@@ -25,26 +25,24 @@ main() {
   base="$(cd "$dir" && pwd)/sibylle-$(date +%Y%m%d-%H%M%S)-$label"
 
   log "Database -> $base.dump"
-  compose exec -T db sh -c \
+  kubectl -n sibylle exec -i deploy/db -- sh -c \
     'pg_dump --username="$POSTGRES_USER" --dbname="$POSTGRES_DB" --format=custom' \
     >"$base.dump.part"
   mv "$base.dump.part" "$base.dump"
 
   log "Uploaded images -> $base.uploads.tar.gz"
-  compose run --rm --no-deps -T --entrypoint tar api -C /data -czf - uploads \
+  kubectl -n sibylle exec -i deploy/api -- tar -C /data -czf - uploads \
     >"$base.uploads.tar.gz.part"
   mv "$base.uploads.tar.gz.part" "$base.uploads.tar.gz"
 
-  # Keycloak runs from labnode2/docker, next to Sibylle: its database container, by name.
-  local keycloak_db
-  keycloak_db=$(setting KEYCLOAK_DB_CONTAINER keycloak-db)
-  if docker container inspect "$keycloak_db" >/dev/null 2>&1; then
+  # Keycloak runs in k3s (labnode2/infra), in its own namespace.
+  if kubectl -n keycloak get deploy keycloak-db >/dev/null 2>&1; then
     log "Keycloak's database -> $base.keycloak.dump"
-    docker exec "$keycloak_db" pg_dump --username=keycloak --dbname=keycloak --format=custom \
+    kubectl -n keycloak exec -i deploy/keycloak-db -- pg_dump --username=keycloak --dbname=keycloak --format=custom \
       >"$base.keycloak.dump.part"
     mv "$base.keycloak.dump.part" "$base.keycloak.dump"
   else
-    log "No $keycloak_db container: Keycloak's accounts are not in this backup."
+    log "No keycloak-db Deployment: Keycloak's accounts are not in this backup."
   fi
 
   find "$dir" -maxdepth 1 -type f -name 'sibylle-*' -mtime "+$keep" -delete

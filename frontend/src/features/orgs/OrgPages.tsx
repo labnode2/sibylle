@@ -2,14 +2,25 @@
 // a newsroom, or go back to one of the account's newsrooms.
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import type { OrgCard, PixelImage } from '../../api/types';
-import { Button, ButtonLink, Card, CountBadge, Field, Icon, Rule } from '../../ui/components';
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CountBadge,
+  countedName,
+  Field,
+  Icon,
+  Rule,
+} from '../../ui/components';
 import { PixelImage as Pixels } from '../../ui/PixelImage';
 import { toast } from '../../ui/Toaster';
 import { useMe } from '../auth/api';
+import { signInUrl } from '../auth/signIn';
 import { useFormErrors } from '../forms';
+import { useBubbleEvents } from '../notifications/api';
 import { useContent, useCreateOrg, useJoin, useJoinPreview, type JoinSource } from './api';
 import { OrgLogo } from './NewsroomPage';
 import { PixelEditor } from '../pixel-editor/PixelEditor';
@@ -28,6 +39,8 @@ export function StartPage() {
   const { t } = useTranslation('orgs');
   const navigate = useNavigate();
   const me = useMe();
+  // Each newsroom's bubble, below, follows its notifications and reports without a reload.
+  useBubbleEvents();
   const [code, setCode] = useState('');
   const memberships = me.data?.memberships ?? [];
   return (
@@ -61,19 +74,27 @@ export function StartPage() {
           <h2 id="start-newsrooms" className={styles.switcherTitle}>
             {t('switcher.title')}
           </h2>
-          {memberships.map(({ org, unanswered }) => (
-            <Link key={org.id} to={`/o/${org.id}`} className={styles.switcherItem}>
-              <span
-                className={`${styles.switcherBand} bg-${org.background_key}`}
-                aria-hidden="true"
+          {memberships.map(({ org, waiting }) => {
+            const badge = { count: waiting, label: t('waiting', { count: waiting }) };
+            return (
+              <Link
+                key={org.id}
+                to={`/o/${org.id}`}
+                className={styles.switcherItem}
+                aria-label={countedName(org.title, badge)}
               >
-                <OrgLogo org={org} size={24} />
-              </span>
-              <span className={styles.switcherName}>{org.title}</span>
-              <CountBadge count={unanswered} label={t('unanswered', { count: unanswered })} />
-              <Icon name="chevronRight" />
-            </Link>
-          ))}
+                <span
+                  className={`${styles.switcherBand} bg-${org.background_key}`}
+                  aria-hidden="true"
+                >
+                  <OrgLogo org={org} size={24} />
+                </span>
+                <span className={styles.switcherName}>{org.title}</span>
+                <CountBadge {...badge} />
+                <Icon name="chevronRight" />
+              </Link>
+            );
+          })}
         </nav>
       )}
     </section>
@@ -241,6 +262,33 @@ export function CreateOrgPage() {
         </Button>
         <p className={styles.hint}>{t('create.editor')}</p>
       </form>
+    </section>
+  );
+}
+
+/** An invitation link opened without a session (`/rejoindre/:token`, `/rejoindre?code=…`): create
+ *  an account or sign in first, on Keycloak's pages, which both come back to the whole link, where
+ *  `JoinPage` shows the newsroom and the profile to fill in. The server is asked nothing here: it
+ *  only reads the invitation for an account. */
+export function InvitedPage() {
+  const { t } = useTranslation('orgs');
+  const { token } = useParams();
+  const { pathname, search } = useLocation();
+  if (!token && !new URLSearchParams(search).get('code')) {
+    return <Navigate to="/bienvenue" replace />;
+  }
+  const link = pathname + search;
+  return (
+    <section className={styles.page}>
+      <h1 className={`${styles.title} ${styles.invited}`}>{t('invited.title')}</h1>
+      <div className={styles.ways}>
+        <ButtonLink to={signInUrl('signup', link)} reloadDocument>
+          {t('invited.signup')}
+        </ButtonLink>
+        <ButtonLink to={signInUrl('login', link)} reloadDocument variant="secondary">
+          {t('invited.login')}
+        </ButtonLink>
+      </div>
     </section>
   );
 }

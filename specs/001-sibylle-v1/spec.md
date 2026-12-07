@@ -54,10 +54,10 @@ Hugo, journaliste, publie « Nice ou Monaco samedi ? » avec trois choix, une cl
 1. **Given** un·e journaliste, **When** il ou elle crée un prono de type choix, oui/non, nombre ou date avec une question, une rubrique, une date de clôture et un gain de base sous le plafond, **Then** le prono est publié et ouvert (ou programmé si une date d'ouverture est fixée).
 2. **Given** un prono ouvert et un solde de 342 lauriers, **When** Cami choisit une réponse et mise 20, **Then** son pari est enregistré, son solde passe à 322 et la cagnotte augmente de 20.
 3. **Given** un pari déjà fait, **When** Cami essaie de changer de réponse ou de mise, **Then** l'appli refuse : le choix est définitif.
-4. **Given** une mise supérieure au solde, **When** Cami valide, **Then** le pari est refusé ; une mise de 0 (« sans mise ») est toujours possible.
+4. **Given** une mise supérieure au solde, ou de moins de 1 laurier, **When** Cami valide, **Then** le pari est refusé ; avec un solde de moins de 1 laurier, l'appli dit pourquoi Cami ne peut pas parier. Les paris faits avant cette règle avec une mise de 0 (« sans mise ») restent tels quels.
 5. **Given** deux membres qui regardent le même prono, **When** l'un parie, **Then** l'autre voit dans les 2 secondes la nouvelle répartition, le nouveau pari et la nouvelle cagnotte.
 6. **Given** la date de clôture passée, **When** quelqu'un essaie de parier, **Then** le pari est refusé et le prono apparaît « clos, en attente du résultat ».
-7. **Given** un prono sur lequel personne n'a encore parié, **When** son ou sa journaliste le modifie, **Then** la modification est acceptée ; dès le premier pari, elle ne l'est plus.
+7. **Given** un prono sur lequel personne n'a encore parié, **When** son ou sa journaliste le modifie, **Then** la modification est acceptée ; dès le premier pari, il ou elle peut encore reformuler la question, changer la rubrique, le lien, l'image et le résultat attendu, et repousser la clôture, mais plus le type, les choix, l'unité, le gain fixe ni la date « sans fin » ; chaque modification est notée dans l'historique du prono, que toute la rédaction lit.
 8. **Given** un prono de date « sans fin », **When** la date choisie par Cami passe sans que l'événement arrive, **Then** Cami peut parier une nouvelle date, et sa première mise reste dans la cagnotte.
 
 ---
@@ -82,6 +82,7 @@ Après le match, un·e journaliste désigne la bonne réponse. Les gagnants reç
 8. **Given** un résultat erroné, **When** un membre appuie sur « Signaler une erreur », **Then** la rédaction en chef est prévenue et peut corriger le résultat ; les gains sont alors recalculés.
 9. **Given** un prono annulé par la rédaction en chef, **When** l'annulation est confirmée, **Then** toutes les mises sont rendues et aucun gain n'est versé.
 10. **Given** un prono clos sans résultat, **When** sa date de résultat attendu passe, **Then** son créateur reçoit des rappels pour le désigner.
+11. **Given** un prono ouvert dont l'événement arrive plus tôt que prévu, **When** un·e journaliste clôt les paris maintenant et le confirme, **Then** plus personne ne peut parier, la clôture prend l'heure de la clôture, chacun voit le prono clos sans recharger, et le résultat peut être désigné tout de suite, avant la date de résultat attendu.
 
 ---
 
@@ -192,7 +193,7 @@ Sur la une, l'encadré « Jeux de la semaine » propose la course de la boule : 
 
 ### User Story 10 - Pixel mystère (Priority: P4)
 
-Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Chaque jour, quelques pixels se dévoilent au hasard. Le premier qui trouve le mot gagne 10 lauriers, le deuxième 7, le troisième 5, les suivants 3. Le jeu se termine quand toute la rédaction a trouvé ou quand tous les pixels sont dévoilés.
+Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Les pixels se dévoilent au hasard, peu à peu, jusqu'à la fin du dessin, une semaine plus tard à 8 h. Plus on trouve tôt, plus on gagne : 50 lauriers au départ, 3 à la fin. Dès que plus de la moitié de la rédaction a trouvé, la fin est avancée. Le jeu se termine quand toute la rédaction a trouvé ou quand tous les pixels sont dévoilés.
 
 **Why this priority**: c'est le jeu qui peut glisser en décembre si le calendrier se tend, comme prévu dans le cahier des charges.
 
@@ -200,7 +201,7 @@ Un·e journaliste dépose un dessin en pixel art et le mot à deviner. Chaque jo
 
 **Acceptance Scenarios**:
 
-1. **Given** un Pixel mystère en cours, **When** Cami propose le bon mot (sans tenir compte des majuscules ni des accents), **Then** elle gagne les lauriers de son rang d'arrivée et voit le dessin entier.
+1. **Given** un Pixel mystère en cours, **When** Cami propose le bon mot (sans tenir compte des majuscules ni des accents), **Then** elle gagne les lauriers du moment, selon les pixels dévoilés, et voit le dessin entier.
 2. **Given** 3 essais déjà faits aujourd'hui, **When** Cami propose un mot, **Then** l'appli refuse jusqu'au lendemain.
 3. **Given** tous les membres sauf l'auteur·rice ont trouvé, **When** le dernier trouve, **Then** le jeu se termine et le dessin s'affiche pour tous.
 4. **Given** tous les pixels dévoilés, **When** la dernière révélation a lieu, **Then** le jeu se termine et le mot est donné.
@@ -360,13 +361,13 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - **FR-032**: Un prono à choix DOIT accepter une liste de choix sans limite de taille (au moins deux).
 - **FR-033**: Un·e journaliste DOIT pouvoir publier directement ; un·e lecteur·rice DOIT pouvoir proposer un prono, publié après validation ou refusé par un·e journaliste.
 - **FR-034**: Un prono DOIT suivre le cycle : proposé → publié (programmé) → ouvert → clos → résolu, avec relance (clos → ouvert, nouvelle date, paris conservés), refus d'une proposition et annulation.
-- **FR-035**: Un prono DOIT être modifiable par son créateur journaliste ou la rédaction en chef tant que personne n'a parié.
+- **FR-035**: Un prono DOIT être modifiable par son créateur journaliste ou la rédaction en chef : entièrement tant que personne n'a parié ; ensuite, tant qu'il n'est ni résolu ni annulé, seulement ce qui ne change pas le sens des paris déjà faits (la question reformulée, la rubrique, le lien, l'image, la date de clôture repoussée, jamais avancée ni mise dans le passé, et la date de résultat attendu). Le type, les choix, l'unité, le gain fixe, la date « sans fin » et l'ouverture restent tels quels (`locked_after_bets`) ; la clôture d'un prono clos aussi, une relance le rouvre. Chaque modification DOIT être notée dans l'historique du prono, avec l'ancienne et la nouvelle valeur, visible par les membres.
 
 **Paris et mises**
 
 - **FR-040**: Chaque membre DOIT pouvoir parier une seule fois par prono, de façon définitive ; le créateur peut parier comme les autres.
-- **FR-041**: Une mise DOIT être un nombre entier de lauriers entre 0 et le solde du membre, sans autre plafond ; elle est retirée du solde au moment du pari.
-- **FR-042**: La répartition des votes, le choix et la mise de chaque membre, et la cagnotte DOIVENT être visibles par toute la rédaction dès le pari, et mis à jour en direct.
+- **FR-041**: Une mise DOIT être un nombre entier de lauriers entre 1 et le solde du membre, sans autre plafond ; elle est retirée du solde au moment du pari. Elle se tape au laurier près ou se règle de 5 en 5 avec « − » et « + ». Les paris faits avant cette règle avec une mise de 0 restent valides.
+- **FR-042**: La répartition des votes, le choix et la mise de chaque membre, et la cagnotte DOIVENT être visibles par toute la rédaction dès le pari, et mis à jour en direct. Le pourcentage de chaque réponse (ou tranche de valeurs) est celui des lauriers misés sur elle parmi les lauriers misés sur le prono (0 % tant que rien n'est misé), avec à côté le nombre de personnes qui l'ont choisie.
 - **FR-043**: Pour un prono de date « sans fin », un membre dont la date est passée sans l'événement DOIT pouvoir parier une nouvelle date (strictement future) ; sa mise précédente reste dans la cagnotte.
 - **FR-044**: Aucun pari NE DOIT être accepté hors de l'état « ouvert ».
 
@@ -380,6 +381,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - **FR-055**: Un·e journaliste DOIT pouvoir relancer un prono clos (événement reporté ou annulé, ou aucun pari avant la clôture) avec une nouvelle date ; les paris sont conservés.
 - **FR-056**: Chaque membre DOIT pouvoir « Signaler une erreur » sur un résultat ; la rédaction en chef DOIT pouvoir corriger le résultat (les gains sont alors recalculés par écritures inverses) ou annuler le prono (les mises sont rendues).
 - **FR-057**: Le créateur d'un prono clos (ou le ou la journaliste qui l'a validé) DOIT recevoir des rappels pour désigner le résultat, à partir de la date de résultat attendu.
+- **FR-058**: Tout·e journaliste ou rédaction en chef DOIT pouvoir clore les paris d'un prono ouvert avant sa date de clôture (jamais un prono de date « sans fin »), après confirmation : la clôture prend l'heure de la clôture, l'ancienne reste dans l'historique et la date de résultat attendu ne change pas. Le résultat d'un prono clos PEUT être désigné à tout moment, même avant la date de résultat attendu.
 
 **Lauriers**
 
@@ -410,7 +412,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - **FR-092**: La collection DOIT contenir les trophées de saison (la boule gravée) et les boules débloquées par code secret ; les boules ne s'achètent pas.
 - **FR-093**: Des codes secrets DOIVENT pouvoir débloquer une seule fois une surprise (variante de boule, couleur rare).
 - **FR-094**: Chaque lundi à 00:00 (heure de Paris), chaque membre actif arrivé avant ce moment DOIT recevoir autant de pièces que ses lauriers en or (solde plus mises des paris pas encore réglés ; rien s'ils sont à zéro ou négatifs). Ses lauriers ne changent pas. La conversion a lieu une seule fois par semaine et par membre, même si le `worker` redémarre.
-- **FR-095**: Les pièces DOIVENT être le seul moyen de payer dans la collection ; elles ne comptent dans aucun classement et ne repartent pas à zéro en fin de saison. Chaque semaine (du lundi 00:00 au dimanche 23:59, heure de Paris), un objet à vendre de la collection, tiré au hasard pour chaque rédaction, DOIT être en promotion d'un pourcentage lui aussi tiré au hasard (20, 30, 40 ou 50 %), pendant toute la semaine : la collection montre l'ancien prix barré et le nouveau, et l'achat se paie au prix réduit. Si la semaine change entre l'affichage et l'achat, l'achat est refusé et la collection montre le nouveau prix.
+- **FR-095**: Les pièces DOIVENT être le seul moyen de payer dans la collection ; elles ne comptent dans aucun classement et ne repartent pas à zéro en fin de saison. Chaque semaine (du lundi 00:00 au dimanche 23:59, heure de Paris), une couleur à vendre de la collection, tirée au hasard pour chaque rédaction, DOIT être en promotion d'un pourcentage lui aussi tiré au hasard (20, 30, 40 ou 50 %), pendant toute la semaine : la collection montre l'ancien prix barré et le nouveau, et l'achat se paie au prix réduit. Si la semaine change entre l'affichage et l'achat, l'achat est refusé et la collection montre le nouveau prix.
 - **FR-096**: L'appli DOIT montrer séparément les lauriers verts (le solde, ce qu'on peut miser), les lauriers en or (solde plus mises en jeu) et les pièces. On mise et on gagne des lauriers verts : les mises, les gains, la carte de presse et les classements les montrent en vert. Chaque compteur DOIT expliquer ce qu'il représente au survol, au focus ou au toucher. À la première ouverture après une conversion, une fenêtre DOIT annoncer les pièces reçues, une seule fois.
 - **FR-097**: Le menu principal DOIT avoir un onglet « Rédaction » : la carte de la rédaction (logo, nom, membres, rédaction en chef ; pour la rédaction en chef, les invitations, le code d'accès et les réglages), puis la liste des membres avec leur rôle (rédaction en chef, journalistes, puis lecteur·rices), chacun ouvrant sa carte de presse ; le relevé reste visible de son seul titulaire. Une petite carte de la rédaction (logo, nom, membres), à droite de la navigation sur ordinateur et sur la une sur téléphone, DOIT ouvrir sur place un menu déroulant : les rédactions du compte, celle en cours marquée, pour en changer, puis en dernier « Rejoindre ou créer une rédaction ». Partout, la rédaction se montre par son logo, jamais par une initiale.
 - **FR-098**: Chaque membre DOIT pouvoir personnaliser sa carte sur un seul écran : pseudo, avatar dessiné, cadre parmi ceux qu'il possède, et jusqu'à trois objets de sa collection ou trophées de saison mis en avant, montrés dans l'ordre choisi. L'écran DOIT montrer la carte telle que les autres membres la verront, mise à jour à chaque changement, avec dessous « Annuler » (qui remet ce qui était enregistré) et « Enregistrer » (qui garde tout d'un geste), actifs seulement après une modification ; l'écran reste ouvert après l'enregistrement. Un objet qui ne lui appartient plus disparaît de la carte.
@@ -425,8 +427,8 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 **Mini-jeux**
 
 - **FR-110**: La course de la boule DOIT offrir 5 essais par membre et par semaine (du lundi 00:00 au dimanche 23:59, heure de Paris), ne retenir que le meilleur score et verser 10, 7, 5 lauriers aux trois premiers et 2 aux autres joueurs à la fin de la semaine.
-- **FR-111**: Pixel mystère DOIT permettre à un·e journaliste ou à la rédaction en chef de déposer un dessin et son mot ; chaque jour, des pixels se dévoilent au hasard, de sorte que le dessin soit entier en 7 jours au plus.
-- **FR-112**: Pixel mystère DOIT verser 10, 7, 5 lauriers aux trois premiers qui trouvent, puis 3 aux suivants ; 3 essais par jour et par membre ; l'auteur·rice ne joue pas ; le jeu se termine quand tous les autres membres ont trouvé ou quand tous les pixels sont dévoilés. Tant que le dessin est en cours, sa page DOIT montrer un compte à rebours (jours, heures, minutes) et la date de sa fin, sauf si tout le monde trouve avant : le matin où ses derniers pixels se dévoilent, ou le lundi d'une semaine sans Pixel mystère s'il vient avant ; la ligne de la une dit le temps restant.
+- **FR-111**: Pixel mystère DOIT permettre à un·e journaliste ou à la rédaction en chef de déposer un dessin et son mot ; les pixels se dévoilent au hasard, en ligne droite jusqu'à la fin effective du dessin : 08:00 le 7ᵉ jour après celui de son démarrage, ou plus tôt quand plus de la moitié des joueurs a trouvé (le premier 08:00 au moins 24 h après) ou qu'une semaine sans Pixel mystère commence (research.md J4).
+- **FR-112**: Pixel mystère DOIT verser à qui trouve un gain qui suit les pixels dévoilés, de 50 lauriers sans pixel à 3 avec tous, quel que soit le rang ; 3 essais par jour et par membre ; l'auteur·rice ne joue pas ; le jeu se termine quand tous les autres membres ont trouvé ou quand tous les pixels sont dévoilés. Tant que le dessin est en cours, sa page DOIT montrer un compte à rebours (jours, heures, minutes) et la date de sa fin, sauf si tout le monde trouve avant : sa fin effective, quand ses derniers pixels se dévoilent ; la ligne de la une dit le temps restant. Quand la fin a été avancée parce que plus de la moitié a trouvé, le compte à rebours et le temps restant de la une passent en rouge, avec une phrase qui le dit.
 - **FR-113**: La rédaction en chef DOIT pouvoir choisir les jeux de la semaine en cours et des 3 suivantes (du lundi 00:00 au dimanche 23:59, heure de Paris), parmi la course de la boule et Pixel mystère. Une semaine peut n'avoir aucun jeu. Seule la rédaction en chef voit et change ce programme.
 - **FR-114**: Une semaine sans programme propre DOIT prendre les jeux d'une semaine ordinaire, que règle la rédaction en chef (les deux jeux à la création de la rédaction). Un changement de ce réglage vaut à partir de la semaine suivante : la semaine en cours et les semaines passées gardent leurs jeux. Une semaine à venir programmée DOIT pouvoir redevenir une semaine ordinaire.
 - **FR-115**: Les membres NE DOIVENT voir et jouer que les jeux de la semaine en cours. L'encadré « Jeux de la semaine » ne montre qu'eux et disparaît s'il n'y en a aucun ; la page d'un jeu hors programme le dit, et le serveur refuse ses parties et ses propositions.
@@ -499,7 +501,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - Le trophée grave les lauriers en or de la fin de saison (le solde de départ compris), pour que le classement « depuis toujours » reste cohérent avec le classement des lauriers verts.
 - Les rappels de désignation partent à la date de résultat attendu, puis à J+1, J+3, J+7, puis chaque semaine ; sans date de résultat attendu, ils partent le lendemain de la clôture.
 - Une correction de résultat peut rendre un solde négatif ; le membre ne peut plus miser tant qu'il l'est.
-- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre le lendemain matin.
+- Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre au premier 12:00 au moins 4 h plus tard (carte #93) ; quand tout le monde a trouvé, le dessin se termine aussitôt mais le suivant attend comme si tout le monde n'avait pas trouvé : 12:00 après la fin qu'avait le dessin, règle des 50 % comprise (carte #102).
 - Le catalogue de la collection (couleurs et cadres à acheter, boules à débloquer) et les prix en pièces sont définis par la plateforme et identiques pour toutes les rédactions ; les codes secrets aussi.
 - Le jeu fixe de réactions rapides est défini par la plateforme (cinq emoji en pixel art, fixes et animés, research.md J17).
 - Sans limite stricte de membres par organisation ; l'appli est conçue pour 10 à 50 membres et doit rester fluide jusqu'à 100.

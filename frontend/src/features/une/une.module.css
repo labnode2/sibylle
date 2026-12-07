@@ -4,7 +4,7 @@
   flex-direction: column;
 }
 
-/* « N° 305 · DIM. 1 NOV. 2026 » and my laurels, on a phone. */
+/* « N° 305 · DIM. 1 NOV. 2026 », then my laurels, my coins and the shop, on a phone. */
 .dateline {
   display: flex;
   flex-wrap: wrap;
@@ -29,15 +29,47 @@
   color: var(--ink);
 }
 
-/* The newsroom's small card under the title, on a phone: it opens the menu of the newsrooms. */
+/* The shop that opens « Ma collection », right of my coins: as far from them as they are from my
+   laurels (12 px), and a whole tap wide (12 + 17 + 15 px), but taking no more room in the line
+   than that gap and its 17 pixels. The rest of the tap spills over the page's margin, so the shop
+   ends where the line does; the focus ring stays inside the tap, clear of the coins. */
+.shop {
+  display: flex;
+  align-items: center;
+  height: var(--tap);
+  padding: 0 15px 0 12px;
+  margin-right: -15px;
+}
+
+.shop:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The newsroom's small card under the title, on a phone: it opens the menu of the newsrooms. In
+   a browser's tab, « Installer l'appli » beside it, or below it when there is no room. « Tuto »
+   ends the card's line. */
 .editionBar {
   display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--ink);
+}
+
+.editionCards {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: stretch;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 0 14px;
-  border-bottom: 1px solid var(--ink);
+  min-width: 0;
+}
+
+/* The book's 44 pixels to tap are as tall as the newsroom's card beside it, and reach past the
+   line's end so that the drawing's right edge ends it. */
+.tuto {
+  margin-right: -7px;
 }
 
 .columns,
@@ -131,6 +163,14 @@
 
 .pollPct {
   font: 600 13px/1 var(--font-mono);
+  text-align: right;
+}
+
+/* What the gauge counts, under its percentages. */
+.pollNote {
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.03em;
+  color: var(--ink-2);
   text-align: right;
 }
 

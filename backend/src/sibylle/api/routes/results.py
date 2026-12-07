@@ -1,4 +1,5 @@
-"""Designating a prono's result, relaunching, correcting and cancelling it."""
+"""Closing a prono's bets early, designating its result, relaunching, correcting and cancelling
+it, or only its result."""
 
 import uuid
 
@@ -19,6 +20,17 @@ def _result(body: ResultIn) -> results.Result:
     )
 
 
+@router.post("/close")
+async def close(
+    org_id: uuid.UUID, prono_id: uuid.UUID, member: CurrentMember, session: Db
+) -> PronoDetail:
+    """Closes the bets now, before the planned closing: an open prono, not an open-ended date
+    (`409 invalid_state` otherwise). Its closing becomes now, the planned one stays in its
+    history, and its result can be designated at once."""
+    prono = await results.close_now(session, member, prono_id)
+    return PronoDetail.model_validate(await pronos.detail(session, member, prono))
+
+
 @router.post("/resolve")
 async def resolve(
     org_id: uuid.UUID, prono_id: uuid.UUID, body: ResultIn, member: CurrentMember, session: Db
@@ -32,6 +44,16 @@ async def correct(
     org_id: uuid.UUID, prono_id: uuid.UUID, body: ResultIn, member: CurrentMember, session: Db
 ) -> PronoDetail:
     prono = await results.correct(session, member, prono_id, _result(body))
+    return PronoDetail.model_validate(await pronos.detail(session, member, prono))
+
+
+@router.post("/cancel-result")
+async def cancel_result(
+    org_id: uuid.UUID, prono_id: uuid.UUID, body: CancelIn, member: CurrentMember, session: Db
+) -> PronoDetail:
+    """Takes the result back: the payouts are reversed, the stakes stay in play and the prono
+    waits for a new result."""
+    prono = await results.cancel_result(session, member, prono_id, body.reason)
     return PronoDetail.model_validate(await pronos.detail(session, member, prono))
 
 

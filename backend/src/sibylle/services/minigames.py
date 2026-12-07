@@ -5,10 +5,17 @@ The race: the server opens each run (seed, start) and counts the week's attempts
 in the browser and sends its score and duration, which the server checks before keeping them. On
 Monday, the past week's ranking is paid to the balance, once per newsroom.
 
-Pixel mystère: a journalist posts a drawing and its word; one drawing is active per newsroom, the
-others wait. A seventh of its pixels shows at the opening and each morning; the first members to
-find the word are paid at once. The game ends when every other member found or every pixel shows,
-and the next drawing starts the following morning.
+Pixel mystère (research.md J4): a journalist posts a drawing and its word; one drawing is active
+per newsroom, the others wait. A drawing that starts on a day ends at 08:00 seven days later, or
+sooner: once more than half of the players found, at the first 08:00 at least 24 hours on (the
+rule of the half), and on the Monday 00:00 of a week without Pixel mystère. That effective end is
+kept with the drawing, and everything runs to it: the pixels show in a line from an anchor to all
+of them at the end, and whoever finds the word is paid at once, by the pixels shown, 50 laurels
+with none falling to 3 with all of them, whatever the rank. Its author is paid 25 laurels when
+it starts, then, as the others find, a share of at most 25 more by the part of them who found.
+The game ends there, or as soon as every other member found; the next drawing starts at the
+first 12:00 at least 4 hours after.
+Once over, a drawing goes to the newsroom's museum, whole and with its word.
 
 Both follow the week's games (US12, research.md J7). Out of them, the race opens and finishes no
 run, and Monday does not pay its week; Pixel mystère takes no guess and starts no drawing, and
@@ -18,16 +25,18 @@ the drawing in play ends with its word given.
 import base64
 import secrets
 import uuid
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select, true
+from sqlalchemy import exists, func, select, true, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
 from sibylle.api.errors import AppError
 from sibylle.db.models import (
+    LedgerEntry,
     Membership,
     MinigamePayout,
     Organisation,
@@ -35,33 +44,56 @@ from sibylle.db.models import (
     PixelGuess,
     PixelPuzzle,
     RunnerRun,
+    WordleDay,
+    WordleGame,
 )
 from sibylle.domain.game_schedule import Game
-from sibylle.domain.ledger import minigame
+from sibylle.domain.ledger import minigame, pixel_author_bonus, pixel_author_find
 from sibylle.domain.minigames import (
+    PIXEL_AUTHOR_BONUS,
     PIXEL_GUESSES_PER_DAY,
     RUN_MAX,
     RUNNER_ATTEMPTS,
+    WORDLE_TRIES,
+    WORDS_MAX,
     RunResult,
+    WordleResult,
+    WordleStreak,
+    drawing_end,
     letter_count,
     masked,
+    more_than_half,
     next_start,
     normalize_word,
+    pixel_author_share,
     pixel_gain,
     plausible,
     rank_runner,
-    reveal_end,
+    rank_wordle,
     reveal_order,
-    revealed_count,
+    revealed_at,
+    round_end,
     runner_gains,
+    rush_end,
+    rushed,
     valid_word,
     week_to_pay,
+    wordle_allowed,
+    wordle_answer,
+    wordle_gain,
+    wordle_hint,
+    wordle_level,
+    wordle_marks,
+    wordle_pick,
+    wordle_streak,
+    wordle_tries,
+    wordle_word,
 )
 from sibylle.domain.permissions import Action, can
 from sibylle.domain.pixels import decode
 from sibylle.domain.seasons import PARIS, week_start
 from sibylle.realtime import bus
-from sibylle.services import ledger, seasons
+from sibylle.services import ledger, seasons, wordle_lists
 from sibylle.services.game_schedule import games_of
 from sibylle.services.orgs import checked_drawing, public_member, unlocked_colors
 
@@ -78,12 +110,15 @@ async def _on(
 
 
 async def games(session: AsyncSession, member: Membership) -> dict[str, Any]:
-    """What a member sees of the games: those of the current week, and the state of each."""
+    """What a member sees of the games: those of the current week, and the state of each. As on
+    la une, Pixel mystère shows only what the newsroom sees so far, even to whoever found it or
+    drew it: the whole drawing and its word stay on the game's own page."""
     scheduled = await games_of(session, member.org_id, week_start(clock.now()))
     return {
         "scheduled": scheduled,
         "runner": await runner_status(session, member) if "runner" in scheduled else None,
-        "pixel": await pixel_status(session, member, on="pixel" in scheduled),
+        "pixel": await pixel_status(session, member, on="pixel" in scheduled, home=True),
+        "wordle": await wordle_status(session, member),
     }
 
 
@@ -311,27 +346,81 @@ def _total(puzzle: PixelPuzzle) -> int:
     return int(puzzle.drawing["size"]) ** 2
 
 
-async def _ends_at(session: AsyncSession, puzzle: PixelPuzzle) -> datetime:
-    """When an active drawing ends unless everyone finds it first: the morning its last pixels
-    show, or before that the Monday of a week without Pixel mystère."""
-    assert puzzle.started_at is not None
-    end = reveal_end(int(puzzle.drawing["size"]), puzzle.started_at)
-    week = week_start(clock.now())
+def _shown(puzzle: PixelPuzzle, now: datetime | None = None) -> int:
+    """The pixels showing `now`: worked out from the clock, the anchor and the end, not read
+    from the last reveal."""
+    if puzzle.state != "active":
+        return _total(puzzle) if puzzle.state == "finished" else puzzle.revealed_count
+    assert puzzle.reveal_anchor_at is not None and puzzle.ends_at is not None
+    return revealed_at(
+        _total(puzzle),
+        puzzle.reveal_anchor_at,
+        puzzle.reveal_anchor_count,
+        puzzle.ends_at,
+        now or clock.now(),
+    )
+
+
+def _gain_now(puzzle: PixelPuzzle, now: datetime | None = None) -> int:
+    """The laurels whoever finds the word now would win: they follow the pixels shown."""
+    return pixel_gain(_shown(puzzle, now), _total(puzzle))
+
+
+def _rushed(puzzle: PixelPuzzle) -> bool:
+    """Whether the rule of the half brought the end of the drawing in play forward."""
+    if puzzle.state != "active":
+        return False
+    assert puzzle.round_ends_at is not None and puzzle.ends_at is not None
+    return rushed(puzzle.round_ends_at, puzzle.rush_ends_at, puzzle.ends_at)
+
+
+async def _monday_off(
+    session: AsyncSession, org_id: uuid.UUID, now: datetime, before: datetime
+) -> datetime | None:
+    """The Monday 00:00 (Paris) of the first week to come without Pixel mystère, if it comes
+    before `before`."""
+    week = week_start(now)
     while True:
         week += timedelta(days=7)
         monday = datetime(week.year, week.month, week.day, tzinfo=PARIS)
-        if monday >= end:
-            return end
-        if not await _on(session, puzzle.org_id, "pixel", week):
+        if monday >= before:
+            return None
+        if not await _on(session, org_id, "pixel", week):
             return monday
 
 
+async def _end(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -> datetime:
+    """When the drawing's last pixels show (`drawing_end`), from the weeks planned now."""
+    assert puzzle.round_ends_at is not None
+    monday = await _monday_off(session, puzzle.org_id, now, puzzle.round_ends_at)
+    return drawing_end(puzzle.round_ends_at, puzzle.rush_ends_at, monday)
+
+
+async def _author_earned(
+    session: AsyncSession,
+    puzzle: PixelPuzzle,
+    kinds: Sequence[str] = ("pixel_author_bonus", "pixel_author_find"),
+) -> int:
+    """What a drawing has paid its author so far: the bonus and the share of the finds, or only
+    those of `kinds`."""
+    total = await session.scalar(
+        select(func.coalesce(func.sum(LedgerEntry.amount), 0)).where(
+            LedgerEntry.membership_id == puzzle.author_membership_id,
+            LedgerEntry.kind.in_(kinds),
+            LedgerEntry.reason.like(f"pixel-%:{puzzle.id}%"),
+        )
+    )
+    return int(total or 0)
+
+
 async def pixel_status(
-    session: AsyncSession, member: Membership, *, on: bool | None = None
+    session: AsyncSession, member: Membership, *, on: bool | None = None, home: bool = False
 ) -> dict[str, Any] | None:
     """What a member sees: the pixels shown so far, or the whole drawing and its word once they
     found it, drew it, or the game ended. In a week without Pixel mystère (`on` false), only the
-    last drawing once finished, so that the word of a drawing stopped by the planning is given."""
+    last drawing once finished, so that the word of a drawing stopped by the planning is given.
+    For la une (`home`), the whole drawing and the word only once the game ended: whoever found
+    or drew it sees it masked like everyone else."""
     if on is None:
         on = await _on(session, member.org_id, "pixel")
     puzzle = await _current(session, member.org_id)
@@ -340,35 +429,58 @@ async def pixel_status(
     finds = await _finds(session, puzzle)
     found = any(m.id == member.id for _, m in finds)
     mine = puzzle.author_membership_id == member.id
-    open_book = found or mine or puzzle.state == "finished"
+    open_book = puzzle.state == "finished" or (not home and (found or mine))
     pixels = decode(puzzle.drawing)
+    active = puzzle.state == "active"
+    now = clock.now()
+    shown = _shown(puzzle, now)
     left = 0
-    if puzzle.state == "active" and not found and not mine:
+    if active and not found and not mine:
         left = max(0, PIXEL_GUESSES_PER_DAY - await _guesses_today(session, puzzle, member))
     return {
         "puzzle_id": puzzle.id,
         "size": puzzle.drawing["size"],
         "revealed": base64.b64encode(
-            pixels if open_book else masked(pixels, puzzle.reveal_order, puzzle.revealed_count)
+            pixels if open_book else masked(pixels, puzzle.reveal_order, shown)
         ).decode(),
         # What the newsroom sees so far, even for whoever sees the whole drawing.
-        "revealed_count": puzzle.revealed_count,
-        "letters": letter_count(puzzle.word),
+        "revealed_count": shown,
+        "letters": letter_count(puzzle.words[0]),
         "guesses_left_today": left,
         "finds": [{"member": m, "rank": f.rank} for f, m in finds],
         "found_by_me": found,
         "mine": mine,
         "state": puzzle.state,
-        "word": puzzle.word if open_book else None,
-        "ends_at": await _ends_at(session, puzzle) if puzzle.state == "active" else None,
+        "word": puzzle.words[0] if open_book else None,
+        "words": puzzle.words if open_book else None,
+        "ends_at": puzzle.ends_at if active else None,
+        "reveal_anchor_at": puzzle.reveal_anchor_at if active else None,
+        "reveal_anchor_count": puzzle.reveal_anchor_count if active else None,
+        "rushed": _rushed(puzzle),
+        "author_earned": await _author_earned(session, puzzle) if mine else None,
+        "gain_now": _gain_now(puzzle, now) if active and not found and not mine else None,
+        # Once finished, when the next drawing may start.
+        "next_start_at": puzzle.next_start_at,
     }
 
 
 async def _activate(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -> None:
+    """Opens the drawing: no pixel yet, all of them at its end."""
+    puzzle.round_ends_at = round_end(now)
+    # Worked out while the drawing still waits: the planning's queries may flush it as it is.
+    puzzle.ends_at = await _end(session, puzzle, now)
     puzzle.state = "active"
     puzzle.started_at = now
-    puzzle.revealed_count = revealed_count(int(puzzle.drawing["size"]), now, now)
+    puzzle.reveal_anchor_at, puzzle.reveal_anchor_count = now, 0
+    puzzle.revealed_count = 0
     await session.flush()
+    # Only a queued drawing is activated, under the newsroom's lock: the bonus is paid once.
+    await ledger.append(
+        session,
+        puzzle.author_membership_id,
+        pixel_author_bonus(PIXEL_AUTHOR_BONUS),
+        reason=f"pixel-bonus:{puzzle.id}",
+    )
     await bus.publish(
         session,
         "games.pixel.revealed",
@@ -379,7 +491,9 @@ async def _activate(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -
 
 async def _activate_next(session: AsyncSession, org_id: uuid.UUID) -> bool:
     """Starts the oldest waiting drawing when Pixel mystère is among the week's games, none is
-    active and the last one ended before this morning's 08:00. Returns whether one started."""
+    active and the time to start the next one has come (the last one finished's `next_start_at`:
+    12:00 at least 4 hours after it ended, or after the end it had if everyone found it). Returns
+    whether one started."""
     # One activation at a time per newsroom: two posts at once cannot both start theirs.
     await session.execute(
         select(Organisation.id).where(Organisation.id == org_id).with_for_update(key_share=True)
@@ -389,7 +503,7 @@ async def _activate_next(session: AsyncSession, org_id: uuid.UUID) -> bool:
     states = dict(
         (
             await session.execute(
-                select(PixelPuzzle.state, func.max(PixelPuzzle.finished_at))
+                select(PixelPuzzle.state, func.max(PixelPuzzle.next_start_at))
                 .where(PixelPuzzle.org_id == org_id)
                 .group_by(PixelPuzzle.state)
             )
@@ -398,8 +512,8 @@ async def _activate_next(session: AsyncSession, org_id: uuid.UUID) -> bool:
     if "active" in states or "queued" not in states:
         return False
     now = clock.now()
-    last_finished = states.get("finished")
-    if last_finished is not None and now < next_start(last_finished):
+    starts_at = states.get("finished")
+    if starts_at is not None and now < starts_at:
         return False
     waiting = await session.scalar(
         select(PixelPuzzle)
@@ -414,38 +528,96 @@ async def _activate_next(session: AsyncSession, org_id: uuid.UUID) -> bool:
     return True
 
 
-async def _finish(session: AsyncSession, puzzle: PixelPuzzle) -> None:
+async def _finish(session: AsyncSession, puzzle: PixelPuzzle, *, found: bool = False) -> None:
+    """Ends the drawing, its word given to all, and sets when the next one may start
+    (`next_start`). A drawing that ran to its end ended there, even if the worker saw it a minute
+    later: the next one starts at 12:00 after an end at 08:00. One stopped by the planning ends
+    now, and the next one counts from now. One `found` by everyone ends now too, but the next one
+    waits as if it had not: it counts from the end the drawing had then, the rule of the half
+    applied, so that a newsroom that finds fast does not get a drawing a day."""
+    now = clock.now()
+    finished_at = min(now, puzzle.ends_at) if puzzle.ends_at is not None else now
+    ended_at = finished_at
+    if found:
+        # Worked out while the drawing is still in play: these queries may flush it as it is.
+        await _cross_half(session, puzzle, now)
+        ended_at = await _end(session, puzzle, now)
     puzzle.state = "finished"
-    puzzle.finished_at = clock.now()
+    puzzle.finished_at = finished_at
+    puzzle.next_start_at = next_start(ended_at)
     puzzle.revealed_count = _total(puzzle)
     await session.flush()
     await bus.publish(
         session,
         "games.pixel.finished",
-        {"puzzle_id": str(puzzle.id), "word": puzzle.word},
+        {"puzzle_id": str(puzzle.id), "word": puzzle.words[0]},
         topics=[f"org:{puzzle.org_id}"],
     )
 
 
+async def _players(session: AsyncSession, puzzle: PixelPuzzle) -> tuple[int, int]:
+    """The drawing's players, every active member but its author, and how many of them found
+    the word. A member who left counts in neither."""
+    found = Membership.id.in_(
+        select(PixelFind.membership_id).where(PixelFind.puzzle_id == puzzle.id)
+    )
+    players, finders = (
+        await session.execute(
+            select(func.count(), func.count().filter(found))
+            .select_from(Membership)
+            .where(
+                Membership.org_id == puzzle.org_id,
+                Membership.status == "active",
+                Membership.id != puzzle.author_membership_id,
+            )
+        )
+    ).one()
+    return int(players), int(finders)
+
+
 async def _everyone_found(session: AsyncSession, puzzle: PixelPuzzle) -> bool:
     """Every active member but the author has found the word."""
-    missing = await session.scalar(
-        select(func.count())
-        .select_from(Membership)
-        .where(
-            Membership.org_id == puzzle.org_id,
-            Membership.status == "active",
-            Membership.id != puzzle.author_membership_id,
-            Membership.id.notin_(
-                select(PixelFind.membership_id).where(PixelFind.puzzle_id == puzzle.id)
-            ),
-        )
+    players, finders = await _players(session, puzzle)
+    return finders == players
+
+
+async def _cross_half(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -> None:
+    """The rule of the half: once more than half of its players found, the drawing gets the end
+    the rule sets from now (`rush_end`), kept then, even if members come."""
+    if puzzle.rush_ends_at is None:
+        players, finders = await _players(session, puzzle)
+        if more_than_half(finders, players):
+            puzzle.rush_ends_at = rush_end(now)
+
+
+async def _follow(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -> bool:
+    """Brings the end of the drawing in play up to date: the rule of the half (`_cross_half`)
+    and the weeks planned. When the end moves, the pixels go on from those showing now, at the
+    new pace: never one fewer, never a jump; the screens are told. Returns whether it moved."""
+    await _cross_half(session, puzzle, now)
+    end = await _end(session, puzzle, now)
+    if end == puzzle.ends_at:
+        return False
+    shown = _shown(puzzle, now)
+    puzzle.reveal_anchor_at, puzzle.reveal_anchor_count = now, shown
+    puzzle.ends_at = end
+    puzzle.revealed_count = shown
+    await session.flush()
+    await bus.publish(
+        session,
+        "games.pixel.revealed",
+        {"puzzle_id": str(puzzle.id), "revealed_count": shown},
+        topics=[f"org:{puzzle.org_id}"],
     )
-    return not missing
+    return True
 
 
 async def post_puzzle(
-    session: AsyncSession, member: Membership, drawing: dict[str, Any], word: str
+    session: AsyncSession,
+    member: Membership,
+    drawing: dict[str, Any],
+    word: str,
+    other_words: Sequence[str] = (),
 ) -> PixelPuzzle:
     if not can(member.role, Action.CREATE_PUZZLE):
         raise AppError("forbidden")
@@ -453,12 +625,23 @@ async def post_puzzle(
     word = " ".join(word.split())
     if not valid_word(word):
         raise AppError("validation_error", {"word": "invalid"})
+    words = [word]
+    for other in other_words:
+        other = " ".join(other.split())
+        if not valid_word(other):
+            raise AppError("validation_error", {"other_words": "invalid"})
+        words.append(other)
+    if len(words) > WORDS_MAX:
+        raise AppError("validation_error", {"other_words": "too_many"})
+    normalized = [normalize_word(w) for w in words]
+    if len(set(normalized)) != len(normalized):
+        raise AppError("validation_error", {"other_words": "duplicate"})
     puzzle = PixelPuzzle(
         org_id=member.org_id,
         author_membership_id=member.id,
         drawing=checked,
-        word=word,
-        word_normalized=normalize_word(word),
+        words=words,
+        words_normalized=normalized,
         reveal_order=reveal_order(int(checked["size"])),
     )
     session.add(puzzle)
@@ -484,13 +667,51 @@ async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any
             "puzzle_id": puzzle.id,
             "state": puzzle.state,
             "size": puzzle.drawing["size"],
-            "letters": letter_count(puzzle.word),
+            "letters": letter_count(puzzle.words[0]),
             "mine": puzzle.author_membership_id == member.id,
-            "word": puzzle.word if puzzle.author_membership_id == member.id else None,
+            "word": puzzle.words[0] if puzzle.author_membership_id == member.id else None,
+            "words": puzzle.words if puzzle.author_membership_id == member.id else None,
             "drawing": puzzle.drawing if puzzle.author_membership_id == member.id else None,
             "created_at": puzzle.created_at,
         }
         for puzzle in puzzles
+    ]
+
+
+async def museum(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:
+    """The newsroom's drawings whose game is over, the latest first: whole, with their main word,
+    their author and how many found them. Never one waiting or in play, whose word is still to
+    find. Open to every member, whatever the week's games."""
+    found = (
+        select(func.count())
+        .select_from(PixelFind)
+        .where(PixelFind.puzzle_id == PixelPuzzle.id)
+        .scalar_subquery()
+    )
+    rows = await session.execute(
+        select(
+            PixelPuzzle.id,
+            PixelPuzzle.drawing,
+            PixelPuzzle.words,
+            PixelPuzzle.finished_at,
+            Membership,
+            found,
+        )
+        .join(Membership, Membership.id == PixelPuzzle.author_membership_id)
+        .where(PixelPuzzle.org_id == member.org_id, PixelPuzzle.state == "finished")
+        .order_by(PixelPuzzle.finished_at.desc(), PixelPuzzle.id)
+    )
+    return [
+        {
+            "puzzle_id": puzzle_id,
+            "size": drawing["size"],
+            "drawing": drawing,
+            "word": words[0],
+            "author": author,
+            "finished_at": finished_at,
+            "found_count": count,
+        }
+        for puzzle_id, drawing, words, finished_at, author, count in rows
     ]
 
 
@@ -507,7 +728,7 @@ async def guess(session: AsyncSession, member: Membership, word: str) -> dict[st
     if await _guesses_today(session, puzzle, member) >= PIXEL_GUESSES_PER_DAY:
         raise AppError("attempts_exhausted")
     normalized = normalize_word(word)
-    correct = normalized == puzzle.word_normalized
+    correct = normalized in puzzle.words_normalized
     session.add(
         PixelGuess(
             puzzle_id=puzzle.id,
@@ -524,9 +745,11 @@ async def guess(session: AsyncSession, member: Membership, word: str) -> dict[st
 
     # The puzzle is locked: ranks are handed out one at a time.
     rank = len(await _finds(session, puzzle)) + 1
-    laurels = pixel_gain(rank)
+    now = clock.now()
+    laurels = _gain_now(puzzle, now)
     session.add(PixelFind(puzzle_id=puzzle.id, membership_id=member.id, rank=rank, laurels=laurels))
-    await ledger.append(session, member.id, minigame(laurels), reason=f"pixel:{puzzle.word}")
+    await ledger.append(session, member.id, minigame(laurels), reason=f"pixel:{puzzle.words[0]}")
+    await _pay_author_share(session, puzzle, rank)
     await bus.publish(
         session,
         "games.pixel.found",
@@ -534,14 +757,35 @@ async def guess(session: AsyncSession, member: Membership, word: str) -> dict[st
         topics=[f"org:{member.org_id}"],
     )
     if await _everyone_found(session, puzzle):
-        await _finish(session, puzzle)
+        await _finish(session, puzzle, found=True)
+    else:
+        await _follow(session, puzzle, now)
     return {"correct": True, "rank": rank, "laurels": laurels, "guesses_left_today": left}
 
 
+async def _pay_author_share(session: AsyncSession, puzzle: PixelPuzzle, rank: int) -> None:
+    """Pays the drawing's author, at a find, what its share now owes beyond what the finds paid
+    so far (`pixel_author_share`, the players counted now). Never takes back: members who come
+    lower the share, and the next finds pay nothing until it is above what was paid. The puzzle
+    is locked: finds are paid one at a time."""
+    players, finders = await _players(session, puzzle)
+    owed = pixel_author_share(finders, players) - await _author_earned(
+        session, puzzle, ("pixel_author_find",)
+    )
+    if owed > 0:
+        await ledger.append(
+            session,
+            puzzle.author_membership_id,
+            pixel_author_find(owed),
+            reason=f"pixel-find:{puzzle.id}:{rank}",
+        )
+
+
 async def reveal_pixel_puzzles(session: AsyncSession, *, org_id: uuid.UUID | None = None) -> int:
-    """Shows the morning's pixels, ends the drawings fully shown or found by everyone, or whose
-    newsroom has no Pixel mystère this week, and starts the waiting ones whose morning has come.
-    Returns how many drawings changed."""
+    """Each minute: ends the drawings whose end has come, whose newsroom has no Pixel mystère this
+    week, or found by everyone (members may have left); brings the others' end up to date
+    (`_follow`: members may have left, the weeks to come changed) and records their pixels shown
+    so far; starts the waiting ones whose time has come. Returns how many drawings changed."""
     now = clock.now()
     newsroom = PixelPuzzle.org_id == org_id if org_id is not None else true()
     changed = 0
@@ -553,16 +797,15 @@ async def reveal_pixel_puzzles(session: AsyncSession, *, org_id: uuid.UUID | Non
         )
     ).all()
     for puzzle in active:
-        assert puzzle.started_at is not None
-        if not await _on(session, puzzle.org_id, "pixel"):
-            await _finish(session, puzzle)
+        assert puzzle.ends_at is not None
+        over = now >= puzzle.ends_at or not await _on(session, puzzle.org_id, "pixel")
+        if over or await _everyone_found(session, puzzle):
+            await _finish(session, puzzle, found=not over)
             changed += 1
             continue
-        target = revealed_count(int(puzzle.drawing["size"]), puzzle.started_at, now)
-        if target >= _total(puzzle) or await _everyone_found(session, puzzle):
-            await _finish(session, puzzle)
-            changed += 1
-        elif target > puzzle.revealed_count:
+        moved = await _follow(session, puzzle, now)
+        target = _shown(puzzle, now)
+        if target > puzzle.revealed_count:
             puzzle.revealed_count = target
             await bus.publish(
                 session,
@@ -570,6 +813,8 @@ async def reveal_pixel_puzzles(session: AsyncSession, *, org_id: uuid.UUID | Non
                 {"puzzle_id": str(puzzle.id), "revealed_count": target},
                 topics=[f"org:{puzzle.org_id}"],
             )
+            changed += 1
+        elif moved:
             changed += 1
     waiting = (
         await session.scalars(
@@ -594,3 +839,254 @@ async def follow_schedule(session: AsyncSession, org_id: uuid.UUID) -> None:
     )
     if playing is not None:
         await _finish(session, playing)
+
+
+# Wordle: a word a day for each newsroom, six tries for each member; always on, whatever the
+# week's games. The worker draws the word at midnight (`prepare_wordle_day`), or the first look at
+# the game does if it has not yet; then it is kept. It stays on the server until the member's
+# game is over. A word of level 4 or more gives whoever missed it six times a last chance: its
+# letters in alphabetical order, and a seventh try, a win without laurels. Each member's chain of
+# wins is counted from all their games (`wordle_streak`), and the ranking of the day from the
+# games over; neither shows a letter of anyone's tries.
+
+# The draw among the words left; the tests put a known one in its place.
+wordle_choice: Callable[[Sequence[str]], str] = secrets.choice
+
+
+async def _draw(session: AsyncSession, org_id: uuid.UUID, day: date) -> tuple[str, int | None]:
+    """A word for the newsroom's `day`, and its level. The day the draw came in, a newsroom
+    whose members had begun the game keeps the word every newsroom then shared, without a level,
+    so that the tries already made keep their colours."""
+    begun = await session.scalar(
+        select(exists().where(WordleGame.org_id == org_id, WordleGame.day == day))
+    )
+    if begun:
+        return wordle_answer(day), None
+    lists = await wordle_lists.current(session)
+    newsroom_level = await session.scalar(
+        select(Organisation.wordle_level).where(Organisation.id == org_id)
+    )
+    assert newsroom_level is not None
+    history = await session.execute(
+        select(WordleDay.day, WordleDay.word).where(WordleDay.org_id == org_id)
+    )
+    word = wordle_pick(wordle_allowed(lists, newsroom_level), history.all(), day, wordle_choice)
+    return word, wordle_level(lists, word)
+
+
+async def _word_of_day(session: AsyncSession, org_id: uuid.UUID, day: date) -> WordleDay:
+    """The newsroom's word of `day`, drawn now if it has none yet; several first looks at once
+    still make a single draw. Once kept, neither the word nor its level change."""
+    query = select(WordleDay).where(WordleDay.org_id == org_id, WordleDay.day == day)
+    kept: WordleDay | None = await session.scalar(query)
+    if kept is not None:
+        return kept
+    word, level = await _draw(session, org_id, day)
+    await session.execute(
+        insert(WordleDay)
+        .values(org_id=org_id, day=day, word=word, level=level, created_at=clock.now())
+        .on_conflict_do_nothing()
+    )
+    drawn: WordleDay | None = await session.scalar(query.execution_options(populate_existing=True))
+    assert drawn is not None
+    return drawn
+
+
+async def prepare_wordle_day(session: AsyncSession) -> int:
+    """Draws today's word (Paris) of each newsroom that has none yet; returns how many."""
+    day = _today()
+    missing = (
+        await session.scalars(
+            select(Organisation.id)
+            .where(
+                Organisation.deleted_at.is_(None),
+                ~exists().where(WordleDay.org_id == Organisation.id, WordleDay.day == day),
+            )
+            .order_by(Organisation.id)
+        )
+    ).all()
+    for org_id in missing:
+        await _word_of_day(session, org_id, day)
+    return len(missing)
+
+
+async def set_wordle_level(session: AsyncSession, org_id: uuid.UUID, level: int) -> None:
+    """Sets the newsroom's Wordle level, which counts from tomorrow's word: today's is drawn
+    first, on the level it had, if nobody has looked at the game yet today."""
+    await _word_of_day(session, org_id, _today())
+    await session.execute(
+        update(Organisation).where(Organisation.id == org_id).values(wordle_level=level)
+    )
+
+
+async def _wordle_game(
+    session: AsyncSession, member: Membership, day: date, *, lock: bool = False
+) -> WordleGame | None:
+    query = select(WordleGame).where(WordleGame.membership_id == member.id, WordleGame.day == day)
+    if lock:
+        query = query.with_for_update()
+    game: WordleGame | None = await session.scalar(query)
+    return game
+
+
+async def _wordle_streaks(
+    session: AsyncSession, member_ids: Iterable[uuid.UUID], day: date
+) -> dict[uuid.UUID, WordleStreak]:
+    """Each member's chain of wins on `day`, from all their games up to it."""
+    days: dict[uuid.UUID, dict[date, str]] = {member_id: {} for member_id in member_ids}
+    rows = await session.execute(
+        select(WordleGame.membership_id, WordleGame.day, WordleGame.state).where(
+            WordleGame.membership_id.in_(list(days)), WordleGame.day <= day
+        )
+    )
+    for member_id, played, state in rows:
+        days[member_id][played] = state
+    return {member_id: wordle_streak(played, day) for member_id, played in days.items()}
+
+
+async def wordle_unfinished(
+    session: AsyncSession, members: Sequence[Membership], day: date
+) -> list[tuple[Membership, int, WordleStreak]]:
+    """Those of `members` whose game of `day` is not over: not begun, or begun and neither won
+    nor lost. Each with the tries they made in it (0 when not begun) and their chain of wins,
+    still the one of the evening before (the 18:00 reminder, services/notifications.py)."""
+    if not members:
+        return []
+    games = {
+        game.membership_id: game
+        for game in await session.scalars(
+            select(WordleGame).where(
+                WordleGame.membership_id.in_([member.id for member in members]),
+                WordleGame.day == day,
+            )
+        )
+    }
+    left = [m for m in members if m.id not in games or games[m.id].state == "playing"]
+    if not left:
+        return []
+    streaks = await _wordle_streaks(session, [member.id for member in left], day)
+    return [
+        (member, len(games[member.id].guesses) if member.id in games else 0, streaks[member.id])
+        for member in left
+    ]
+
+
+async def _wordle_view(
+    session: AsyncSession, member: Membership, game: WordleGame | None, today: WordleDay
+) -> dict[str, Any]:
+    """The member's game of the day, their chain of wins, and the ranking of the day: the
+    newsroom's active members whose game is over, with how many tries it took them."""
+    guesses = list(game.guesses) if game else []
+    state = game.state if game else "playing"
+    # Six tries missed and the game still on: the last chance, which only a word of level 4 or
+    # more gives.
+    last_chance = state == "playing" and len(guesses) == WORDLE_TRIES
+    over = (
+        await session.execute(
+            select(WordleGame, Membership)
+            .join(Membership, Membership.id == WordleGame.membership_id)
+            .where(
+                WordleGame.org_id == member.org_id,
+                WordleGame.day == today.day,
+                WordleGame.state != "playing",
+                Membership.status == "active",
+            )
+        )
+    ).all()
+    players = {someone.id: someone for _, someone in over}
+    ranked = rank_wordle(
+        WordleResult(
+            done.membership_id,
+            done.state == "won",
+            len(done.guesses),
+            done.finished_at or done.created_at,
+        )
+        for done, _ in over
+    )
+    streaks = await _wordle_streaks(session, {member.id, *players}, today.day)
+    mine = streaks[member.id]
+    return {
+        "day": today.day,
+        "state": state,
+        "level": today.level,
+        "tries": [{"word": word, "marks": wordle_marks(word, today.word)} for word in guesses],
+        "tries_left": 1 if last_chance else max(WORDLE_TRIES - len(guesses), 0),
+        "hint": wordle_hint(today.word) if last_chance else None,
+        "laurels": game.laurels if game else None,
+        "streak_bonus": game.streak_bonus if game else None,
+        "solution": today.word if state != "playing" else None,
+        "streak": {"current": mine.current, "joker": mine.joker},
+        "ranking": [
+            {
+                "member": players[result.member_id],
+                "rank": rank,
+                "state": "won" if result.won else "lost",
+                "tries": result.tries,
+                "streak": streaks[result.member_id].current,
+                "is_me": result.member_id == member.id,
+            }
+            for rank, result in ranked
+        ],
+    }
+
+
+async def wordle_status(session: AsyncSession, member: Membership) -> dict[str, Any]:
+    day = _today()
+    today = await _word_of_day(session, member.org_id, day)
+    return await _wordle_view(session, member, await _wordle_game(session, member, day), today)
+
+
+async def _pay_wordle(session: AsyncSession, member: Membership, game: WordleGame) -> None:
+    """Pays a game just won, in two lines of the ledger: what its tries are worth, then the
+    chain's bonus, the day's win counted in the chain. Found at the last chance: a win for the
+    chain all the same, but neither a gain nor a bonus, and nothing for the ledger, which takes
+    no gain of 0."""
+    tries = len(game.guesses)
+    chain = (await _wordle_streaks(session, [member.id], game.day))[member.id]
+    game.laurels = wordle_gain(tries)
+    game.streak_bonus = chain.bonus if tries <= WORDLE_TRIES else 0
+    day = game.day.isoformat()
+    if game.laurels > 0:
+        await ledger.append(session, member.id, minigame(game.laurels), reason=f"wordle:{day}")
+    if game.streak_bonus > 0:
+        await ledger.append(
+            session, member.id, minigame(game.streak_bonus), reason=f"wordle-streak:{day}"
+        )
+
+
+async def wordle_guess(session: AsyncSession, member: Membership, text: str) -> dict[str, Any]:
+    """One try at the newsroom's word of the day: validated, marked, kept. A try is one of the
+    word file's guesses, or the word of the day itself. The game of the day is created by the
+    first try; the win is paid at once, once, as no try is taken after the game is over. The
+    sixth try missed ends it, unless the word gives a last chance (`wordle_tries`): then the
+    seventh does, and finding the word there is a win that pays nothing. The time a game ends
+    is kept for the ranking of the day."""
+    # One try at a time per member, so two taps cannot take a try too many or pay twice.
+    await session.execute(select(Membership.id).where(Membership.id == member.id).with_for_update())
+    day = _today()
+    today = await _word_of_day(session, member.org_id, day)
+    lists = await wordle_lists.current(session)
+    word = wordle_word(text, lists.guesses, today.word)
+    if word is None:
+        raise AppError("validation_error", {"word": "unknown_word"})
+    game = await _wordle_game(session, member, day, lock=True)
+    if game is None:
+        game = WordleGame(
+            org_id=member.org_id, membership_id=member.id, day=day, guesses=[], state="playing"
+        )
+        session.add(game)
+    if game.state != "playing":
+        raise AppError("wordle_over")
+    game.guesses = [*game.guesses, word]
+    if word == today.word:
+        game.state = "won"
+    elif len(game.guesses) >= wordle_tries(today.level):
+        game.state = "lost"
+    if game.state != "playing":
+        game.finished_at = clock.now()
+    # Written before the chain is counted, which takes the day's win.
+    await session.flush()
+    if game.state == "won":
+        await _pay_wordle(session, member, game)
+        await session.flush()
+    return await _wordle_view(session, member, game, today)

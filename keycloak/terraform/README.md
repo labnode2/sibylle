@@ -1,15 +1,16 @@
 # Sibylle's realm (OpenTofu)
 
-The realm `sibylle` and the app's client `sibylle`, in production's Keycloak (labnode2/docker,
-`dev-external/keycloak`). The realm's settings are those of `../dev-realm.json`, the local
-Keycloak's ("What the realm sets" in `../README.md`): change both together.
+The realm `sibylle` and the app's client `sibylle`, in production's Keycloak, which runs in the VM's
+k3s (labnode2/infra, `k3s/dev-external/apps/keycloak/`). The realm's settings are those of
+`../dev-realm.json`, the local Keycloak's ("What the realm sets" in `../README.md`): change both
+together.
 
 - `main.tf`: the realm (French, the `sibylle` theme, sign-up by e-mail, forgotten password, no
   blocking address check, `length(8)`, the brute-force lock of research.md R4, Brevo's SMTP)
   and the confidential client `sibylle` (authorization code with PKCE, back-channel logout to
-  `http://sibylle:8443` over the VM's `proxy` network), whose service account may manage the
-  realm's users and nothing else. Its default scopes include `kc-admin-api`: without it, Keycloak
-  26.8 answers 401 to the service account's admin calls (specs/002-keycloak-auth, research.md K5).
+  `http://sibylle:8443`, inside the cluster), whose service account may manage the realm's users and
+  nothing else. Its default scopes include `kc-admin-api`: without it, Keycloak 26.8 answers 401 to
+  the service account's admin calls (specs/002-keycloak-auth, research.md K5).
 - `variables.tf`: production's values by default; the SMTP login and key come from the
   environment.
 - `outputs.tf`: the issuer, the client's id and its secret, for the app's settings.
@@ -20,21 +21,32 @@ Keycloak's ("What the realm sets" in `../README.md`): change both together.
 On dev-external only, in the VM's copy of the repository (`/opt/sibylle`), as `sibylle`: the
 state and the secrets live there, whatever PC starts it. `tofu.sh` refuses to run anywhere else,
 where it would start a second state knowing nothing of the first (`TOFU_ELSEWHERE=1` lets a
-trial run against another Keycloak). On the VM, it finds:
+trial run against another Keycloak). On the VM, it reads:
 
-- Keycloak's admin port on `127.0.0.1:8180`, with no tunnel;
 - the `terraform` client's secret in `keycloak/terraform/.env` (mode 600, out of Git);
 - Brevo's SMTP login and key in the app's `deploy/.env` (`SMTP_USER`, `SMTP_PASSWORD`).
 
-The code it applies is the VM's copy, so `main` as deployed: commit and push a change, let the
-deployment move `/opt/sibylle` (the "Keycloak theme" workflow deploys every change under
-`keycloak/`), then plan and apply.
+It looks for Keycloak on the VM's `127.0.0.1:8180`, which k3s does not open. This command does, for
+as long as it runs: on the VM, in a terminal of its own, from an account whose `~/.kube/config`
+leads to the cluster.
+
+```bash
+kubectl -n keycloak port-forward deploy/keycloak 8180:8080
+```
+
+The code it applies is the VM's copy, which no deployment moves: push a change to `main`, bring
+`/opt/sibylle` there (`deploy/README.md`, "On the VM"), then plan and apply. Without that, OpenTofu
+would apply the old settings.
+
+Started on a PC, `tofu.sh` runs itself there over SSH, to `PROD_SSH` from the PC's `deploy/.env`
+(`user@address`, or an alias of `~/.ssh/config`), which `make keycloak-prod` also uses for the
+admin console's tunnel: this repository is public, and the VM's address stays out of it.
 
 ## The `terraform` client
 
-OpenTofu signs in to Keycloak as the master realm's `terraform` client. In the admin console,
-through the tunnel (`ssh -L 8180:127.0.0.1:8180 dev@192.168.71.7`, http://localhost:8180/admin/),
-realm `master`:
+OpenTofu signs in to Keycloak as the master realm's `terraform` client. In the admin console, realm
+`master` (with the `port-forward` above open on the VM, `make keycloak-prod` from a PC, then
+http://localhost:8180/admin/):
 
 1. Clients, Create client: Client ID `terraform`. Then Client authentication on, Service account
    roles on, Standard flow and Direct access grants off.
@@ -50,19 +62,20 @@ sudo -u sibylle -H bash -c 'umask 077; read -rsp "terraform client secret: " s; 
 
 ## Running it
 
-From any PC that reaches the VM over SSH:
+With the `port-forward` above open on the VM, from the repository's root on a PC with `PROD_SSH`; on
+the VM, as `sibylle`, `/opt/sibylle/keycloak/terraform/tofu.sh` does the same:
 
 ```bash
-ssh -t dev@192.168.71.7 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh init
-ssh -t dev@192.168.71.7 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh plan
-ssh -t dev@192.168.71.7 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh apply
+keycloak/terraform/tofu.sh init
+keycloak/terraform/tofu.sh plan
+keycloak/terraform/tofu.sh apply
 ```
 
 `init` is needed once, and again after a change of provider. The sign-in page is then at
 https://auth.sibylle.cc/realms/sibylle/account.
 
 A local trial applied these files to the same Keycloak (26.8.2), and a second `plan` found no
-changes. On 7 November 2026, another applied the first version, as production has it, then the
+changes. On 7 November 2026, another applied the first version, production's that day, then the
 one of `specs/002-keycloak-auth`: its plan changed only the client's back-channel address and
 its redirect addresses, and added its default scopes; the service account then reached the admin
 API, and a second `plan` found no changes.

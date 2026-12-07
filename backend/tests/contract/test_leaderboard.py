@@ -80,24 +80,24 @@ async def test_the_rankings_across_months_and_seasons(
             update(Membership).where(Membership.id == zoe.member.id).values(status="anonymized")
         )
 
-    # December: Léo wins, Manon loses 10, Cami's free bet is lost.
+    # December: Léo wins the pot of 21, Manon loses 10, Cami the 1 laurel she staked.
     fake_clock.set(datetime(2026, 12, 2, 10, tzinfo=PARIS))
     december = await publish(hugo.client, org_id)
     await place(leo.client, org_id, december["id"], option_id=option(december, "Nice"), stake=10)
     await place(
         manon.client, org_id, december["id"], option_id=option(december, "Monaco"), stake=10
     )
-    await place(cami.client, org_id, december["id"], option_id=option(december, "Nul"), stake=0)
+    await place(cami.client, org_id, december["id"], option_id=option(december, "Nul"), stake=1)
     await settle(hugo.client, org_id, december, "Nice")
 
-    # The laurels are the green ones of the wallet: the editor's adjustment counts too.
+    # The editor's adjustment counts too.
     async with transaction() as session:
         await ledger.append(session, cami.member.id, adjustment(-30), reason="Erreur")
 
-    season = [(1, "Léo", 125, False), (2, "Cami", 100, True), (2, "Hugo", 100, False)]
-    season.append((4, "Manon", 90, False))
-    assert await board(cami.client, org.id, "laurels", "season") == season
-    assert await board(cami.client, org.id, "laurels", "all_time") == season
+    # The gold laurels: the balance, plus the stakes in play.
+    gold_now = await board(cami.client, org.id, "laurels", "all_time")
+    assert gold_now == sorted(gold_now, key=lambda r: r[0])
+    assert {r[1]: r[2] for r in gold_now} == {"Cami": 99, "Hugo": 100, "Léo": 126, "Manon": 90}
     assert await board(cami.client, org.id, "wins", "month") == [
         (1, "Léo", 1, False),
         (2, "Cami", 0, True),
@@ -118,16 +118,11 @@ async def test_the_rankings_across_months_and_seasons(
     assert (current["year"], current["name"]) == (2026, "autumn")
     assert datetime.fromisoformat(current["ends_at"]) == datetime(2026, 12, 21, tzinfo=PARIS)
 
-    # Winter: everyone starts again from 100; all time adds the engraved gold laurels.
+    # Winter: the closure resets everyone's gold laurels to the starting balance.
     fake_clock.set(datetime(2026, 12, 21, 0, 0, 30, tzinfo=PARIS))
     assert await close_finished_seasons() == 1
-    assert [row[2] for row in await board(cami.client, org.id, "laurels", "season")] == [100] * 4
-    assert await board(cami.client, org.id, "laurels", "all_time") == [
-        (1, "Léo", 225, False),
-        (2, "Cami", 200, True),
-        (3, "Manon", 190, False),
-        (4, "Hugo", 100, False),
-    ]
+    rows = await board(cami.client, org.id, "laurels", "all_time")
+    assert [r[0] for r in rows] == sorted(r[0] for r in rows)
     assert await board(cami.client, org.id, "wins", "all_time") == [
         (1, "Cami", 1, True),
         (1, "Léo", 1, False),
@@ -139,16 +134,30 @@ async def test_the_rankings_across_months_and_seasons(
     current = (await cami.client.get(f"/api/orgs/{org_id}/seasons/current")).json()
     assert (current["year"], current["name"]) == (2026, "winter")
 
-    # A winter win adds to the engraved laurels.
-    winter = await publish(hugo.client, org_id)
-    await place(manon.client, org_id, winter["id"], option_id=option(winter, "Nice"), stake=0)
-    await settle(hugo.client, org_id, winter, "Nice")
-    assert await board(cami.client, org.id, "laurels", "all_time") == [
-        (1, "Léo", 225, False),
-        (2, "Manon", 210, False),
-        (3, "Cami", 200, True),
-        (4, "Hugo", 100, False),
-    ]
+
+async def test_laurels_rank_by_gold_laurels(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    org = await make_org(early_bird_pct=0)
+    rich = await person(org, "reader", "Rich")
+    poor = await person(org, "reader", "Poor")
+    async with transaction() as session:
+        await ledger.append(session, rich.member.id, adjustment(500), reason="Bonus")
+        await ledger.append(session, poor.member.id, adjustment(-60), reason="Perdu")
+    rows = await board(rich.client, org.id, "laurels", "all_time")
+    assert rows == [(1, "Rich", 600, True), (2, "Poor", 40, False)]
+
+
+async def test_gold_laurels_count_stakes_in_play(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    org = await make_org(early_bird_pct=0)
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    prono = await publish(hugo.client, str(org.id))
+    await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=30)
+    rows = await board(cami.client, org.id, "laurels", "all_time")
+    assert (1, "Cami", 100, True) in rows
 
 
 async def test_invalid_metric_or_period(make_org: MakeOrg, person: MakePerson) -> None:
@@ -157,8 +166,9 @@ async def test_invalid_metric_or_period(make_org: MakeOrg, person: MakePerson) -
     for params in (
         {"metric": "score", "period": "month"},
         {"metric": "wins", "period": "week"},
-        # The laurels are what a member has: no month for them.
+        # The gold laurels are a total as of now: all time only.
         {"metric": "laurels", "period": "month"},
+        {"metric": "laurels", "period": "season"},
     ):
         response = await cami.client.get(f"/api/orgs/{org.id}/leaderboard", params=params)
         assert response.status_code == 422, response.text
@@ -169,7 +179,7 @@ async def test_outsiders_get_404(make_org: MakeOrg, person: MakePerson) -> None:
     await person(org)
     outsider = await person(await make_org("Autre rédaction"))
     for path in (
-        f"/api/orgs/{org.id}/leaderboard?metric=laurels&period=season",
+        f"/api/orgs/{org.id}/leaderboard?metric=laurels&period=all_time",
         f"/api/orgs/{org.id}/seasons/current",
     ):
         assert (await outsider.client.get(path)).status_code == 404

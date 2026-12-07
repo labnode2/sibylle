@@ -3,7 +3,7 @@
 # is given, and Keycloak's database (the accounts) with --keycloak. For Sibylle's, the API and the
 # worker stop, everything is replaced, then they start again; for Keycloak's, Keycloak stops
 # meanwhile, then takes about a minute to start again. Also works on a fresh machine: Sibylle's
-# database starts first if needed (Keycloak's stack must be running: labnode2/docker).
+# database starts first if needed (Keycloak's stack must be running: labnode2/infra).
 #   deploy/backup/restore.sh --yes backups/sibylle-…-nightly.dump [backups/sibylle-…-nightly.uploads.tar.gz]
 #   deploy/backup/restore.sh --yes --keycloak backups/sibylle-…-nightly.keycloak.dump [<the above>]
 set -euo pipefail
@@ -43,13 +43,13 @@ main() {
   log "Restore done."
 }
 
-# restore_keycloak FILE: Keycloak's database, Keycloak stopped (labnode2/docker's containers).
+# restore_keycloak FILE: Keycloak's database, Keycloak stopped (labnode2/infra's containers).
 restore_keycloak() {
   local file=$1 keycloak keycloak_db
   keycloak=$(setting KEYCLOAK_CONTAINER keycloak)
   keycloak_db=$(setting KEYCLOAK_DB_CONTAINER keycloak-db)
   [[ $(docker container inspect --format '{{.State.Running}}' "$keycloak_db" 2>/dev/null) == true ]] ||
-    fail "$keycloak_db is not running: start Keycloak's stack first (labnode2/docker)"
+    fail "$keycloak_db is not running: start Keycloak's stack first (labnode2/infra)"
   log "Stopping Keycloak"
   docker stop "$keycloak" >/dev/null
   log "Keycloak's database <- $file"

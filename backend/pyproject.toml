@@ -2,6 +2,7 @@
 name = "sibylle"
 version = "1.0.1"
 description = "Sibylle : le serveur du jeu de pronostics des rédactions"
+license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.115",

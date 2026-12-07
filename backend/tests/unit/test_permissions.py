@@ -19,13 +19,19 @@ MATRIX: dict[Action, set[Role]] = {
     Action.EDIT_PRONO: {JOURNALIST, EDITOR},
     Action.DESIGNATE_RESULT: {JOURNALIST, EDITOR},
     Action.RELAUNCH_PRONO: {JOURNALIST, EDITOR},
+    # The same rights as relaunching: the bets stop before the planned closing.
+    Action.CLOSE_PRONO: {JOURNALIST, EDITOR},
     Action.CREATE_PUZZLE: {JOURNALIST, EDITOR},
     Action.MANAGE_MEMBERS: {EDITOR},
     Action.CUSTOMIZE_CARD: {EDITOR},
     Action.SET_LAURELS: {EDITOR},
     Action.MANAGE_SECTIONS: {EDITOR},
     Action.CORRECT_RESULT: {EDITOR},
+    # The same rights as correcting: the result is taken back, the prono waits for a new one.
+    Action.CANCEL_RESULT: {EDITOR},
     Action.CANCEL_PRONO: {EDITOR},
+    # The same rights as cancelling: only a cancelled prono is deleted.
+    Action.DELETE_PRONO: {EDITOR},
     Action.ADJUST_LAURELS: {EDITOR},
     Action.HANDLE_REPORTS: {EDITOR},
     Action.SCHEDULE_GAMES: {EDITOR},
