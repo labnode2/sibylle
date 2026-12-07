@@ -2,24 +2,67 @@
 // who found and in what order, the word at the end; and for journalists, a drawing to post with
 // the pixel editor and the drawings waiting their turn. In a week the editor left it out of
 // (US12), a word saying so, and the last drawing with its word once it ended. A drawing under
-// way counts down to its end.
+// way counts down to its end, in red with a word saying why once more than half of the newsroom
+// found and the end came forward; once ended, it says when the next one starts. Finding the word
+// plays the burst of a win. Under the intro, for everyone, the way into the museum of the
+// drawings already played (PixelMuseumPage).
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../../i18n';
+import { useCelebration } from '../../../ui/Celebration';
 import { Button, Field, Icon } from '../../../ui/components';
-import { Countdown } from '../../../ui/Countdown';
+import { Countdown, useNow } from '../../../ui/Countdown';
 import { PixelImage } from '../../../ui/PixelImage';
 import { toast } from '../../../ui/Toaster';
 import { useFormErrors } from '../../forms';
 import { useOrg } from '../../orgs/api';
 import { PixelEditor } from '../../pixel-editor/PixelEditor';
-import { useGames, useGuess, usePixelQueue, usePostPuzzle, type PixelStatus } from '../api';
+import {
+  useGames,
+  useGuess,
+  usePixel,
+  usePixelQueue,
+  usePostPuzzle,
+  type PixelStatus,
+} from '../api';
 import styles from '../games.module.css';
+import { GainNow } from './GainNow';
 import { MysteryDrawing } from './MysteryDrawing';
 
-function GuessForm({ guess, status }: { guess: ReturnType<typeof useGuess>; status: PixelStatus }) {
+// « jeudi 10 décembre à 12:00 ».
+const DAY_AND_TIME: Intl.DateTimeFormatOptions = {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
+// Once the game ended, when the next drawing starts: at 12:00 after the end, or after the end it
+// had when everyone found it (`next_start_at`); once that time is past, as soon as one is posted.
+function NextDrawing({ at }: { at: string | null }) {
+  const { t } = useTranslation('games');
+  const now = useNow(60_000);
+  return (
+    <p className={styles.text}>
+      {at && Date.parse(at) > now
+        ? t('pixel.finished', { date: formatDate(at, DAY_AND_TIME) })
+        : t('pixel.finishedNow')}
+    </p>
+  );
+}
+
+function GuessForm({
+  guess,
+  status,
+  onFound,
+}: {
+  guess: ReturnType<typeof useGuess>;
+  status: PixelStatus;
+  onFound: () => void;
+}) {
   const { t } = useTranslation('games');
   const errors = useFormErrors(guess.error);
   const [word, setWord] = useState('');
@@ -33,9 +76,10 @@ function GuessForm({ guess, status }: { guess: ReturnType<typeof useGuess>; stat
       onSuccess: (answer) => {
         setWord('');
         if (!answer.correct) toast.error(t('pixel.wrong', { word: tried }));
-        else if (answer.rank === 1)
-          toast.success(t('pixel.rightFirst', { laurels: answer.laurels }));
-        else toast.success(t('pixel.right', { rank: answer.rank, laurels: answer.laurels }));
+        else {
+          toast.success(t('pixel.right', { laurels: answer.laurels }));
+          onFound();
+        }
       },
     });
   };
@@ -67,12 +111,12 @@ function GuessForm({ guess, status }: { guess: ReturnType<typeof useGuess>; stat
 function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on: boolean }) {
   const { t } = useTranslation('games');
   const guess = useGuess(orgId);
+  // Here rather than in the form, which goes as soon as the word is found.
+  const [celebration, celebrate] = useCelebration();
   const total = status.size * status.size;
   const message =
     status.state === 'finished'
-      ? on
-        ? t('pixel.finished')
-        : null
+      ? null
       : status.mine
         ? t('pixel.mine')
         : status.found_by_me
@@ -94,26 +138,32 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             total: formatNumber(total),
           })}
         </p>
+        <GainNow status={status} />
         {status.state === 'active' && status.ends_at && (
           <>
-            <Countdown until={status.ends_at} label={t('pixel.countdown')} />
+            <Countdown until={status.ends_at} label={t('pixel.countdown')} danger={status.rushed} />
+            {status.rushed && <p className={styles.rushed}>{t('pixel.rushed')}</p>}
             <p className={styles.label}>
               {t('pixel.endsAt', {
-                date: formatDate(status.ends_at, {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }).toUpperCase(),
+                date: formatDate(status.ends_at, DAY_AND_TIME).toUpperCase(),
               })}
             </p>
           </>
         )}
-        {status.word && <p className={styles.word}>{t('pixel.word', { word: status.word })}</p>}
+        {status.words && (
+          <p className={styles.word}>
+            {t('pixel.word', { count: status.words.length, word: status.words.join(' · ') })}
+          </p>
+        )}
+        {status.author_earned != null && (
+          <p className={styles.label}>
+            {t('pixel.authorEarned', { laurels: formatNumber(status.author_earned) })}
+          </p>
+        )}
         {message && <p className={styles.text}>{message}</p>}
+        {status.state === 'finished' && on && <NextDrawing at={status.next_start_at} />}
         {status.state === 'active' && !status.mine && !status.found_by_me && (
-          <GuessForm guess={guess} status={status} />
+          <GuessForm guess={guess} status={status} onFound={celebrate} />
         )}
         <section className={styles.section} aria-labelledby="pixel-finds">
           <h2 id="pixel-finds" className={styles.sectionTitle}>
@@ -134,6 +184,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
           )}
         </section>
       </div>
+      {celebration}
     </div>
   );
 }
@@ -145,6 +196,7 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
   const errors = useFormErrors(post.error);
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
+  const [others, setOthers] = useState<string[]>([]);
 
   return (
     <section className={styles.section} aria-labelledby="pixel-post">
@@ -163,6 +215,36 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
             onChange={(event) => setWord(event.target.value)}
             error={errors.field('word') ?? undefined}
           />
+          {others.map((other, index) => (
+            <div key={index} className={styles.wordRow}>
+              <Field
+                label={t('pixel.post.otherWord', { count: index + 2 })}
+                value={other}
+                maxLength={24}
+                autoComplete="off"
+                onChange={(event) =>
+                  setOthers(others.map((w, i) => (i === index ? event.target.value : w)))
+                }
+                error={index === 0 ? (errors.field('other_words') ?? undefined) : undefined}
+              />
+              <Button
+                variant="secondary"
+                className={styles.wordRemove}
+                aria-label={t('pixel.post.removeWord', { count: index + 2 })}
+                title={t('pixel.post.removeWord', { count: index + 2 })}
+                onClick={() => setOthers(others.filter((_, i) => i !== index))}
+              >
+                <Icon name="minus" />
+              </Button>
+            </div>
+          ))}
+          {others.length < 4 && (
+            <div>
+              <Button variant="secondary" onClick={() => setOthers([...others, ''])}>
+                <Icon name="plus" /> {t('pixel.post.addWord')}
+              </Button>
+            </div>
+          )}
           <PixelEditor
             sizes={[16, 32]}
             unlocked={unlocked}
@@ -173,11 +255,12 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
             onCancel={() => setOpen(false)}
             onSave={(drawing) =>
               post.mutate(
-                { drawing, word },
+                { drawing, word, other_words: others.map((w) => w.trim()).filter(Boolean) },
                 {
                   onSuccess: (posted) => {
                     setOpen(false);
                     setWord('');
+                    setOthers([]);
                     toast.success(
                       t(
                         posted.state === 'active'
@@ -223,8 +306,8 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
                     {t('pixel.queue.item', { size: item.size, count: item.letters })}
                   </span>
                   <span className={styles.text}>
-                    {item.word
-                      ? t('pixel.queue.mine', { word: item.word })
+                    {item.words
+                      ? t('pixel.queue.mine', { word: item.words.join(' · ') })
                       : t('pixel.queue.other')}
                   </span>
                 </span>
@@ -241,10 +324,12 @@ export function PixelMysterePage() {
   const { t } = useTranslation('games');
   const { orgId = '' } = useParams();
   const games = useGames(orgId);
+  const pixel = usePixel(orgId);
   const org = useOrg(orgId);
-  if (!games.data || !org.data) return <p role="status">{t('common:shell.loading')}</p>;
+  if (!games.data || pixel.data === undefined || !org.data)
+    return <p role="status">{t('common:shell.loading')}</p>;
   const me = org.data.my_membership;
-  const status = games.data.pixel;
+  const status = pixel.data;
   const on = games.data.scheduled.includes('pixel');
 
   return (
@@ -255,6 +340,16 @@ export function PixelMysterePage() {
       </Link>
       <h1 className={styles.title}>{t('pixel.title')}</h1>
       <p className={styles.text}>{t('pixel.intro')}</p>
+      <Link to={`/o/${orgId}/jeux/pixel/musee`} className={styles.museumEntry}>
+        <span className={styles.museumEntryIcon}>
+          <Icon name="museum" size={36} />
+        </span>
+        <span className={styles.gameText}>
+          <span className={styles.museumEntryTitle}>{t('pixel.museum.title')}</span>
+          <span className={styles.gameLine}>{t('pixel.museum.line')}</span>
+        </span>
+        <Icon name="chevronRight" size={12} />
+      </Link>
       {!on && <p className={styles.note}>{t('pixel.off')}</p>}
       {status ? (
         <Puzzle orgId={orgId} status={status} on={on} />

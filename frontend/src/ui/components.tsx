@@ -139,7 +139,8 @@ export function KeyPhrase({ text }: { text: string }) {
 export type SegmentOption<T extends string> = { value: T; label: ReactNode };
 
 /** Joined choices in a 2 px frame, the chosen one in ink (canvas G-Créer « TYPE »,
- *  G-Classement « LAURIERS / PRONOS GAGNÉS »). `tabs` draws them as underlined words. */
+ *  G-Classement « LAURIERS / PRONOS GAGNÉS »). `tabs` draws them as underlined words.
+ *  `disabled` greys them all; `describedBy` says why. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -147,6 +148,8 @@ export function Segmented<T extends string>({
   onChange,
   variant = 'boxes',
   mode = 'pressed',
+  disabled = false,
+  describedBy,
 }: {
   label: string;
   options: SegmentOption<T>[];
@@ -154,12 +157,15 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   variant?: 'boxes' | 'tabs';
   mode?: 'pressed' | 'radio';
+  disabled?: boolean;
+  describedBy?: string;
 }) {
   return (
     <div
       className={variant === 'tabs' ? styles.tabs : styles.segmented}
       role={mode === 'radio' ? 'radiogroup' : 'group'}
       aria-label={label}
+      aria-describedby={describedBy}
       style={{ ['--segments' as string]: options.length }}
     >
       {options.map((option) => (
@@ -170,6 +176,7 @@ export function Segmented<T extends string>({
           aria-checked={mode === 'radio' ? value === option.value : undefined}
           aria-pressed={mode === 'pressed' ? value === option.value : undefined}
           className={variant === 'tabs' ? styles.tabsButton : styles.segment}
+          disabled={disabled}
           onClick={() => onChange(option.value)}
         >
           <span>{option.label}</span>
@@ -249,7 +256,7 @@ export function Field({
   hint,
   error,
   ...input
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode; error?: string }) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
   return (
@@ -295,13 +302,14 @@ export function Chip({
   variant = 'outline',
 }: {
   children: ReactNode;
-  variant?: 'outline' | 'ink' | 'grey' | 'stamp';
+  variant?: 'outline' | 'ink' | 'indigo' | 'grey' | 'stamp';
 }) {
   return (
     <span
       className={cx(
         styles.chip,
         variant === 'ink' && styles.chipInk,
+        variant === 'indigo' && styles.chipIndigo,
         variant === 'grey' && styles.chipGrey,
         variant === 'stamp' && styles.chipStamp,
       )}
@@ -311,6 +319,8 @@ export function Chip({
   );
 }
 
+/** A number set with « − » and « + », which move it to the step's multiple below or above (a stake
+ *  of 1 goes to 5, then 10), never past `min` and `max`. */
 export function Stepper({
   value,
   onChange,
@@ -320,6 +330,9 @@ export function Stepper({
   label,
   format = String,
   block = false,
+  disabled = false,
+  describedBy,
+  typed = false,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -330,31 +343,79 @@ export function Stepper({
   format?: (value: number) => string;
   /** Takes the whole width of its column. */
   block?: boolean;
+  /** Greys it: the value stays as it is; `describedBy` says why. */
+  disabled?: boolean;
+  describedBy?: string;
+  /** The value in the middle is a field, named by `label`, where the exact whole number is
+   *  typed (digits only): `onChange` hears each number typed, kept between `min` and `max`, and
+   *  the field shows that number once left (or on Enter). An empty field keeps the value. */
+  typed?: boolean;
 }) {
   const { t } = useTranslation();
+  // The digits being typed; null shows the value.
+  const [draft, setDraft] = useState<string | null>(null);
+  // What the buttons changed, for screen readers; what is typed is heard as it is typed.
+  const [said, setSaid] = useState('');
+  const less = Math.max(min, (Math.ceil(value / step) - 1) * step);
+  const more = Math.min(max, (Math.floor(value / step) + 1) * step);
+  const press = (next: number) => {
+    setDraft(null);
+    if (typed) setSaid(format(next));
+    onChange(next);
+  };
   return (
     <div
-      className={cx(styles.stepper, block && styles.stepperBlock)}
+      className={cx(styles.stepper, block && styles.stepperBlock, disabled && styles.stepperOff)}
       role="group"
       aria-label={label}
+      aria-describedby={describedBy}
     >
       <button
         type="button"
         className={styles.stepperButton}
-        onClick={() => onChange(Math.max(min, value - step))}
-        disabled={value <= min}
+        onClick={() => press(less)}
+        disabled={disabled || value <= min}
         aria-label={t('stepper.less')}
       >
         <Icon name="minus" size={12} />
       </button>
-      <output className={styles.stepperValue} aria-live="polite">
-        {format(value)}
-      </output>
+      {typed ? (
+        <>
+          <input
+            className={cx(styles.stepperValue, styles.stepperInput)}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            aria-label={label}
+            aria-describedby={describedBy}
+            disabled={disabled}
+            value={draft ?? String(value)}
+            onChange={(event) => {
+              const digits = event.target.value.replace(/\D/g, '');
+              setDraft(digits);
+              setSaid('');
+              if (digits) onChange(Math.min(max, Math.max(min, Number(digits))));
+            }}
+            onBlur={() => setDraft(null)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') setDraft(null);
+            }}
+          />
+          <span className="visually-hidden" aria-live="polite">
+            {said}
+          </span>
+        </>
+      ) : (
+        <output className={styles.stepperValue} aria-live="polite">
+          {format(value)}
+        </output>
+      )}
       <button
         type="button"
         className={styles.stepperButton}
-        onClick={() => onChange(Math.min(max, value + step))}
-        disabled={value >= max}
+        onClick={() => press(more)}
+        disabled={disabled || value >= max}
         aria-label={t('stepper.more')}
       >
         <Icon name="plus" size={12} />
@@ -368,12 +429,22 @@ export type Tab = {
   label: string;
   icon: IconName;
   end?: boolean;
-  /** A count beside the tab (open reports), and what it counts for screen readers. */
+  /** A count beside the tab (open reports, notifications waiting), and what it counts for
+   *  screen readers. */
   badge?: { count: number; label: string };
 };
 
-/** A small count in ink, such as the open reports beside « La rédaction »; screen readers hear
- *  `label` instead of the bare number. */
+/** A menu entry's name for screen readers while its count shows: « PRONOS, 3 notifications non
+ *  lues » (its `aria-label`, so that the count comes after the name). */
+export function countedName(
+  name: string,
+  badge: { count: number; label: string } | undefined,
+): string | undefined {
+  return badge && badge.count > 0 ? `${name}, ${badge.label}` : undefined;
+}
+
+/** A small count in ink, such as the open reports beside « La rédaction » or the notifications
+ *  waiting beside « Pronos »; screen readers hear `label` instead of the bare number. */
 export function CountBadge({
   count,
   label,
@@ -402,6 +473,7 @@ export function TabBar({ tabs, label }: { tabs: Tab[]; label: string }) {
           key={tab.to}
           to={tab.to}
           end={tab.end}
+          aria-label={countedName(tab.label, tab.badge)}
           className={({ isActive }) => cx(styles.tab, isActive && styles.tabActive)}
         >
           <span className={styles.tabIcon}>
@@ -610,24 +682,31 @@ export function Switch({
   );
 }
 
-/** A whole line that switches, its words on the left (canvas G-Créer « Relancer si… »). */
+/** A whole line that switches, its words on the left (canvas G-Créer « Relancer si… »).
+ *  `disabled` greys it; `describedBy` says why. */
 export function SwitchRow({
   checked,
   onChange,
   label,
   hint,
+  disabled = false,
+  describedBy,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
-  hint?: string;
+  hint?: ReactNode;
+  disabled?: boolean;
+  describedBy?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-describedby={describedBy}
       className={styles.switchRow}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
     >
       <span className={styles.switchRowText}>

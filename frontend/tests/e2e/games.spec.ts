@@ -1,7 +1,8 @@
 // Quickstart V9: five runs of the ball's race from la une, a sixth refused, then Monday pays the
 // week to the balance only (US9); a Pixel mystère drawn in the editor, guessed in order, and
-// ended both ways: everyone found, or every pixel shown (US10); the editor planning the games
-// week by week, members seeing and playing only those (US12).
+// ended both ways: everyone found, or every pixel shown (US10), then both in the museum; the
+// editor planning the games week by week, members seeing and playing only those (US12), and
+// choosing Wordle's level (card #89).
 import { expect, test, type Page } from '@playwright/test';
 
 import {
@@ -98,7 +99,7 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await expect(box).toContainText(/UN MOT DE 4 LETTRES · FIN DANS \d+ (J \d+ H|H \d+ MIN|MIN)/);
   await box.getByRole('link', { name: /Pixel mystère/ }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
-  await expect(camiPage.getByRole('img', { name: /37 pixels dévoilés sur 256/ })).toBeVisible();
+  await expect(camiPage.getByRole('img', { name: /\d+ pixels? dévoilés? sur 256/ })).toBeVisible();
   await expect(
     camiPage.getByRole('timer', { name: 'Temps restant avant la fin du dessin' }),
   ).toBeVisible();
@@ -110,17 +111,15 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const [balance] = await laurels(camiPage, orgId);
   await camiPage.getByLabel('TA PROPOSITION').fill('cafe');
   await camiPage.getByRole('button', { name: 'Proposer' }).click();
-  await expect(notes(camiPage)).toContainText(
-    'Bravo ! Tu trouves en premier et gagnes 10 lauriers.',
-  );
+  await expect(notes(camiPage)).toContainText('Bravo ! Tu gagnes 50 lauriers.');
   await expect(camiPage.getByText('LE MOT : Café')).toBeVisible();
-  expect((await laurels(camiPage, orgId))[0]).toBe(balance + 10);
+  expect((await laurels(camiPage, orgId))[0]).toBe(balance + 50);
 
   // Léo second; Manon spends her three guesses, the fourth waits for tomorrow.
   const second = await call(leoPage, 'POST', `/orgs/${orgId}/games/pixel/guesses`, {
     word: 'CAFÉ',
   });
-  expect(second.body).toMatchObject({ correct: true, rank: 2, laurels: 7 });
+  expect(second.body).toMatchObject({ correct: true, rank: 2, laurels: 50 });
   for (const word of ['thé', 'lait', 'sucre']) {
     await call(manonPage, 'POST', `/orgs/${orgId}/games/pixel/guesses`, { word });
   }
@@ -131,19 +130,33 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const finders = camiPage.getByRole('region', { name: 'ONT TROUVÉ' });
   await expect(finders).toContainText('Cami');
   await expect(finders).toContainText('Léo');
+  // Two of the three players found, more than half: the end comes forward, in red.
+  await camiPage.reload();
+  await expect(
+    camiPage.getByText('PLUS DE LA MOITIÉ DE LA RÉDACTION A TROUVÉ : FIN AVANCÉE'),
+  ).toBeVisible();
 
   // Tomorrow Manon finds too: everyone but Inès did, the game ends for all.
   sibylle('clock', 'advance', '1d');
   const third = await call(manonPage, 'POST', `/orgs/${orgId}/games/pixel/guesses`, {
     word: 'cafe',
   });
-  expect(third.body).toMatchObject({ correct: true, rank: 3, laurels: 5 });
+  expect(third.body).toMatchObject({ correct: true, rank: 3 });
+  // A day later, with the end brought forward, the pixels went fast: the gain fell with them,
+  // whatever the rank.
+  expect(third.body.laurels).toBeGreaterThanOrEqual(3);
+  expect(third.body.laurels).toBeLessThan(50);
+  // The page says when the next drawing starts: as if not everyone had found, at 12:00 after the
+  // end the rule of the half had set.
   await ines.reload();
-  await expect(ines.getByText(/^Partie terminée/)).toBeVisible();
+  await expect(
+    ines.getByText(/^Partie terminée : le prochain dessin démarre \S+ \d+ \S+ à 12:00\.$/),
+  ).toBeVisible();
   const finished = await call(leoPage, 'GET', `/orgs/${orgId}/games/pixel`);
   expect(finished.body).toMatchObject({ state: 'finished', word: 'Café' });
 
-  // A second drawing waits for the next morning, then ends once every pixel shows.
+  // A second drawing waits for that 12:00, then ends once every pixel shows, at 08:00 seven days
+  // after the day it started.
   const blue = Buffer.from(new Uint8Array(256).fill(4)).toString('base64');
   const posted = await call(ines, 'POST', `/orgs/${orgId}/games/pixel/puzzles`, {
     word: 'Boule',
@@ -158,10 +171,27 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
     letters: 5,
     word: null,
   });
-  sibylle('clock', 'advance', '7d');
+  sibylle('clock', 'advance', '8d');
   sibylle('games', 'reveal-pixel', '--org', orgId);
   await camiPage.goto(`/o/${orgId}`);
   await expect(box).toContainText('LE MOT ÉTAIT « Boule »');
+
+  // Both drawings hang in the museum, from the game's page, the latest first. With less motion
+  // the slideshow keeps still: the buttons go from one to the other.
+  await camiPage.emulateMedia({ reducedMotion: 'reduce' });
+  await box.getByRole('link', { name: /Pixel mystère/ }).click();
+  await camiPage.getByRole('link', { name: /^Le musée/ }).click();
+  await expect(camiPage.getByRole('heading', { name: 'Le musée' })).toBeVisible();
+  const museum = camiPage.getByRole('region', { name: 'Les dessins du musée' });
+  const boule = museum.getByRole('group', { name: '1 sur 2' });
+  await expect(boule.getByRole('img', { name: 'Le dessin « Boule », par Inès' })).toBeVisible();
+  await expect(boule).toContainText("PERSONNE NE L'A TROUVÉ");
+  await museum.getByRole('button', { name: 'Dessin suivant' }).click();
+  const cafe = museum.getByRole('group', { name: '2 sur 2' });
+  await expect(cafe.getByRole('img', { name: 'Le dessin « Café », par Inès' })).toBeVisible();
+  await expect(cafe).toContainText('TROUVÉ PAR 3 PERSONNES');
+  await camiPage.getByRole('link', { name: 'Retour au Pixel mystère' }).click();
+  await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
 });
 
 test('the editor plans the games, members see and play only those', async ({
@@ -249,6 +279,17 @@ test('the editor plans the games, members see and play only those', async ({
   await expect(
     weeks.getByRole('checkbox', { name: 'Course de la boule, cette semaine' }),
   ).not.toBeChecked();
+
+  // Wordle's level, Normal until the editor chooses, from tomorrow's word on.
+  const wordle = ines.getByRole('region', { name: 'Wordle' });
+  await expect(wordle.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await wordle.getByRole('radio', { name: 'Difficile' }).click();
+  await expect(notes(ines)).toContainText('Niveau du Wordle enregistré');
+  await expect(wordle.getByRole('radio', { name: 'Difficile' })).toBeChecked();
+  await expect(wordle.getByRole('radio', { name: 'Normal' })).not.toBeChecked();
+  expect((await call(ines, 'GET', `/orgs/${orgId}/games/schedule`)).body.wordle_level).toBe(3);
+  const level = await call(cami, 'PUT', `/orgs/${orgId}/games/wordle/level`, { level: 1 });
+  expect([level.status, level.body.error.code]).toEqual([403, 'forbidden']);
   sibylle('clock', 'advance', '7d');
   await cami.goto(`/o/${orgId}`);
   await expect(box).toContainText('PAS ENCORE DE RECORD · 5 ESSAIS SUR 5');

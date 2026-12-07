@@ -1,0 +1,65 @@
+# The worker: scheduled jobs (e-mails, notifications). It needs no port.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: registry
+      containers:
+        - name: worker
+          image: registry.labnode.ovh/sibylle/backend:main
+          args: ["worker"]
+          envFrom:
+            - secretRef:
+                name: sibylle-env        # deploy/.env
+          env:
+            # The database is the db Service's, not the one in deploy/.env (localhost in development).
+            - name: DATABASE_URL
+              value: postgresql+asyncpg://sibylle:$(POSTGRES_PASSWORD)@db:5432/sibylle
+            - name: UPLOAD_DIR
+              value: /data/uploads
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            limits:
+              memory: 512Mi
+          livenessProbe:
+            exec:
+              command: [sibylle, worker, --check]
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/uploads
+            - name: tmp                  # Python's temporary files, and the worker's heartbeat
+              mountPath: /tmp
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: uploads
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

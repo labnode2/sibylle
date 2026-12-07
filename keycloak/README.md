@@ -39,6 +39,9 @@ A new password is typed once, as in the app. Keycloak also wants it in `password
 `resources/js/sibylle.js` copies it there on submit. Without JavaScript, the page shows that
 second field.
 
+Each password has an eye on its right (`field.ftl`, `passwordToggle`) that shows what is typed
+or hides it again. `sibylle.js` shows it; without JavaScript, the field stays a plain password.
+
 These are the e-mails:
 
 - `email-verification`, the address check;
@@ -50,34 +53,24 @@ Each one has an HTML and a text version.
 
 ## Deployment
 
-There is no image to build. Production's Keycloak (`dev-external/keycloak` in labnode2/docker)
-mounts this folder from the machine's copy of the repository, read-only:
+There is no image to build: a push to `main` is the deployment. Production's Keycloak runs in the
+VM's k3s (labnode2/infra, `k3s/dev-external/apps/keycloak/app.yaml`). In its pod, git-sync keeps a
+clone of `main`, which it updates every minute, and Keycloak's `themes/sibylle` is a link to
+`keycloak/theme` in that clone.
 
-```yaml
-    volumes:
-      - type: bind
-        source: /opt/sibylle/keycloak/theme
-        target: /opt/keycloak/themes/sibylle
-        read_only: true
-        bind:
-          create_host_path: false
-```
-
-`deploy/update.sh` moves that copy to `main` at every deployment. Keycloak keeps no cache of the
-theme (`KC_SPI_THEME__CACHE_THEMES` and `KC_SPI_THEME__CACHE_TEMPLATES` are `false`), so a new
-page shows at once, without a restart. Its style sheet, fonts and scripts keep a 1-hour browser
-cache (`KC_SPI_THEME__STATIC_MAX_AGE=3600`). Their address follows Keycloak's version, not the
-theme's, so a longer cache would keep an old style sheet. At the scale of Sibylle, reading the
-templates at each page costs nothing.
+Keycloak keeps no cache of the theme (`KC_SPI_THEME__CACHE_THEMES` and
+`KC_SPI_THEME__CACHE_TEMPLATES` are `false`), so a new page shows as soon as the clone has it,
+without a restart. Its style sheet, fonts and scripts keep a 1-hour browser cache
+(`KC_SPI_THEME__STATIC_MAX_AGE=3600`). Their address follows Keycloak's version, not the theme's, so
+a longer cache would keep an old style sheet. At the scale of Sibylle, reading the templates at each
+page costs nothing.
 
 The "Keycloak theme" workflow (`.github/workflows/keycloak.yml`) starts the same Keycloak with
-the theme on every change under `keycloak/`, then runs `check-theme.py`. On `main`, once every
-page shows, it calls `deploy.yml`. A template error would otherwise break everyone's sign-in at
-the next deployment.
-
-The mount needs `/opt/sibylle/keycloak/theme` on the machine, so the theme must be deployed
-before Keycloak starts with it. `create_host_path: false` makes Compose refuse to start rather
-than create the folder as root, which would break `update.sh`'s next checkout.
+the theme on every change under `keycloak/`, then runs `check-theme.py`. On `main`, it does not
+protect production: the change is live within a minute, before the workflow ends, and a template
+error breaks everyone's sign-in until the next push. So check a change before it reaches `main`,
+with `make check-keycloak` ("Working on the theme") or in a pull request, where the workflow runs
+too.
 
 ## What the realm sets
 
@@ -157,6 +150,6 @@ make keycloak-stop
   only. Their SIL Open Font License files sit next to them.
 - **The colours.** The pages are light, the app's choice until it knows an account's. The dark
   tokens apply once something sets `data-theme` on `<html>`.
-- **Keycloak's version.** `dev.sh` and labnode2/docker's compose name the same version: bump
-  both together. A bump of `dev.sh` runs the workflow. Read the release notes for changes to the
-  base theme's templates that this theme rewrites, listed above.
+- **Keycloak's version.** `dev.sh` and labnode2/infra's `k3s/dev-external/apps/keycloak/app.yaml`
+  name the same version: bump both together. A bump of `dev.sh` runs the workflow. Read the release
+  notes for changes to the base theme's templates that this theme rewrites, listed above.

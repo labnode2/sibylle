@@ -25,6 +25,7 @@ main() {
     echo state=unknown
     return
   fi
+  # The log alone, never <id>.services.log (deploy.sh): the CI shows this to anyone.
   cat "$dir/$id.log"
 }
 

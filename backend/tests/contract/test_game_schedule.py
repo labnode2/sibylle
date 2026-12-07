@@ -119,6 +119,7 @@ async def test_only_the_editor_sees_and_plans_the_games(
             week("2026-11-16", ["runner", "pixel"]),
             week("2026-11-23", ["runner", "pixel"]),
         ],
+        "wordle_level": 2,
     }
     for someone in (hugo, cami):
         refused(await someone.client.get(url(org.id)), 403, "forbidden")
@@ -149,6 +150,7 @@ async def test_an_ordinary_week_changes_from_the_next_week_on(
             week("2026-11-16", ["pixel"]),
             week("2026-11-23", ["pixel"]),
         ],
+        "wordle_level": 2,
     }
     # This week keeps its games.
     assert (await games(cami, org.id))["scheduled"] == ["runner", "pixel"]
@@ -210,7 +212,10 @@ async def test_the_editor_plans_each_of_the_four_weeks(
 
     # A week without a game: nothing to show, nothing to play.
     assert (await plan(ines, org.id, THIS_WEEK, [])).status_code == 200
-    assert await games(cami, org.id) == {"scheduled": [], "runner": None, "pixel": None}
+    # (Wordle is always on, whatever the planning.)
+    week_games = await games(cami, org.id)
+    assert (week_games["scheduled"], week_games["runner"], week_games["pixel"]) == ([], None, None)
+    assert week_games["wordle"]["state"] == "playing"
     refused(await start(cami, org.id), 409, "game_not_scheduled")
     refused(await guess(cami, org.id, "café"), 409, "game_not_scheduled")
 
@@ -288,15 +293,15 @@ async def test_pixel_taken_out_of_the_week_gives_the_word(
     assert (now["scheduled"], now["pixel"]) == (["runner"], stopped)
     refused(await guess(leo, org.id, "café"), 409, "game_not_scheduled")
     # The laurels won stay.
-    assert await balance(cami) == 110
+    assert await balance(cami) == 150
 
     # A drawing posted meanwhile waits for Pixel mystère to come back.
     waiting = await post(hugo, org.id, "Boule")
     assert (waiting.status_code, waiting.json()["state"]) == (201, "queued")
-    fake_clock.set(datetime(2026, 11, 3, 8, 0, tzinfo=PARIS))
+    fake_clock.set(datetime(2026, 11, 3, 12, 0, tzinfo=PARIS))
     assert await reveal_pixel_puzzles(org.id) == 0
-    # Back the next day: the next drawing starts at once.
-    fake_clock.set(datetime(2026, 11, 3, 9, 0, tzinfo=PARIS))
+    # Back after the next start (12:00 the day after a stop at 10:00): it starts at once.
+    fake_clock.set(datetime(2026, 11, 3, 13, 0, tzinfo=PARIS))
     assert (await plan(ines, org.id, THIS_WEEK, ["runner", "pixel"])).status_code == 200
     following = await pixel(leo, org.id)
     assert following is not None
@@ -304,43 +309,73 @@ async def test_pixel_taken_out_of_the_week_gives_the_word(
 
 
 async def test_a_week_without_pixel_stops_the_drawing_on_monday(
-    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+    make_org: MakeOrg,
+    person: MakePerson,
+    fake_clock: clock.FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     org = await make_org()
     ines = await person(org, "editor", "Inès")
     hugo = await person(org, "journalist", "Hugo")
     cami = await person(org, "reader", "Cami")
-    assert (await plan(ines, org.id, "2026-11-09", ["runner"])).status_code == 200
-    fake_clock.set(datetime(2026, 11, 5, 10, 0, tzinfo=PARIS))
     assert (await post(hugo, org.id, "Café")).status_code == 201
     assert (await post(hugo, org.id, "Boule")).json()["state"] == "queued"
+    playing = await pixel(cami, org.id)
+    assert playing is not None
+    assert datetime.fromisoformat(playing["ends_at"]) == datetime(2026, 11, 9, 8, 0, tzinfo=PARIS)
 
+    # On Thursday the editor leaves Pixel mystère out of next week: the worker's next minute
+    # brings the end forward to that Monday 00:00, the pixels going on from those showing.
+    fake_clock.set(datetime(2026, 11, 5, 10, 0, tzinfo=PARIS))
+    thursday = await pixel(cami, org.id)
+    assert thursday is not None
+    events = record_events(monkeypatch)
+    assert (await plan(ines, org.id, "2026-11-09", ["runner"])).status_code == 200
+    assert await reveal_pixel_puzzles(org.id) == 1
+    moved = await pixel(cami, org.id)
+    assert moved is not None
+    monday = datetime(2026, 11, 9, 0, 0, tzinfo=PARIS)
+    assert (datetime.fromisoformat(moved["ends_at"]), moved["rushed"]) == (monday, False)
+    assert thursday["revealed_count"] <= moved["revealed_count"] <= thursday["revealed_count"] + 1
+    assert [name for name, _ in events] == ["games.pixel.revealed"]
+    # Put back, the end of its round comes back; taken out again, Monday again.
+    assert (await plan(ines, org.id, "2026-11-09", ["runner", "pixel"])).status_code == 200
+    assert await reveal_pixel_puzzles(org.id) == 1
+    back = await pixel(cami, org.id)
+    assert back is not None
+    assert datetime.fromisoformat(back["ends_at"]) == datetime(2026, 11, 9, 8, 0, tzinfo=PARIS)
+    assert back["revealed_count"] >= moved["revealed_count"]
+    assert (await plan(ines, org.id, "2026-11-09", ["runner"])).status_code == 200
+    await reveal_pixel_puzzles(org.id)
+
+    # Sunday 23:59: almost every pixel shows; all of them at Monday 00:00, its end.
     fake_clock.set(datetime(2026, 11, 8, 23, 59, tzinfo=PARIS))
     await reveal_pixel_puzzles(org.id)
     sunday = await pixel(cami, org.id)
     assert sunday is not None
-    assert (sunday["state"], sunday["revealed_count"]) == ("active", 148)
-    # Its countdown runs to Monday, not to its last morning.
-    monday = datetime(2026, 11, 9, 0, 0, tzinfo=PARIS)
+    assert sunday["state"] == "active"
     assert datetime.fromisoformat(sunday["ends_at"]) == monday
+    assert sunday["revealed_count"] >= 254 and sunday["gain_now"] == 3
 
-    # Monday 00:00: no more guesses, and the worker's next minute ends the drawing.
-    fake_clock.set(datetime(2026, 11, 9, 0, 0, tzinfo=PARIS))
+    # Monday 00:00: no more guesses, and the worker's next minute ends the drawing there.
+    fake_clock.set(monday)
     refused(await guess(cami, org.id, "café"), 409, "game_not_scheduled")
     assert await pixel(cami, org.id) is None
     assert await reveal_pixel_puzzles(org.id) == 1
     ended = await pixel(cami, org.id)
     assert ended is not None
     assert (ended["state"], ended["word"]) == ("finished", "Café")
+    assert base64.b64decode(ended["revealed"]) == PIXELS
 
     # The waiting drawing skips the week without Pixel mystère, then starts with the next one.
-    fake_clock.set(datetime(2026, 11, 10, 8, 0, tzinfo=PARIS))
+    fake_clock.set(datetime(2026, 11, 10, 12, 0, tzinfo=PARIS))
     assert await reveal_pixel_puzzles(org.id) == 0
     fake_clock.set(datetime(2026, 11, 16, 0, 0, tzinfo=PARIS))
     assert await reveal_pixel_puzzles(org.id) == 1
     started = await pixel(cami, org.id)
     assert started is not None
     assert (started["state"], started["letters"]) == ("active", 5)
+    assert datetime.fromisoformat(started["ends_at"]) == datetime(2026, 11, 23, 8, tzinfo=PARIS)
 
 
 def record_events(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:

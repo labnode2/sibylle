@@ -57,6 +57,7 @@ from sibylle.db.models import (
     Section,
 )
 from sibylle.db.session import dispose_engine, transaction
+from sibylle.domain.betting import MIN_STAKE
 from sibylle.domain.content import AVATAR_TEMPLATES
 from sibylle.domain.ledger import starting_balance
 from sibylle.services import ledger, orgs, pronos
@@ -350,7 +351,7 @@ async def run(
             f"{base}/pronos/{prono_id}/bets",
             json={
                 "option_id": str(shuffle.choice(newsroom.pronos[prono_id])),
-                "stake": shuffle.randint(0, 4),
+                "stake": shuffle.randint(MIN_STAKE, 4),
             },
         )
         if placed is not None:

@@ -136,6 +136,21 @@
   background: var(--ink);
   color: var(--on-ink);
 }
+/* Greyed: what can no longer change (a prono's type once someone bet). */
+.segmented:has(.segment:disabled) {
+  border-color: var(--rule);
+}
+.segment:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.segment + .segment:disabled {
+  border-left-color: var(--rule);
+}
+.segment[aria-pressed='true']:disabled {
+  background: var(--grey);
+  color: var(--ink);
+}
 
 /* The same as underlined words: periods of the ranking. */
 .tabs {
@@ -286,6 +301,12 @@
 .fieldInput[aria-invalid='true'] {
   border-width: 2px;
 }
+.fieldInput:disabled {
+  border-color: var(--rule);
+  background: var(--grey);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
 .fieldHint,
 .fieldError {
   font: 500 11px/1.4 var(--font-mono);
@@ -313,6 +334,12 @@
 .chipInk {
   background: var(--ink);
   color: var(--on-ink);
+}
+/* Paper on indigo: light on dark in the light theme, dark on light in the dark one. */
+.chipIndigo {
+  border-color: var(--indigo);
+  background: var(--indigo);
+  color: var(--paper);
 }
 .chipGrey {
   padding: 4px 6px;
@@ -356,6 +383,14 @@
   display: flex;
   width: 100%;
 }
+.stepperOff {
+  border-color: var(--rule);
+  background: var(--grey);
+  color: var(--ink-2);
+}
+.stepperOff .stepperValue {
+  border-color: var(--rule);
+}
 .stepperBlock .stepperValue {
   flex: 1;
   min-width: 0;
@@ -369,6 +404,15 @@
   border-left: 1px solid var(--ink);
   border-right: 1px solid var(--ink);
   font: 700 18px/1 var(--font-mono);
+}
+/* A value typed in (the stake): the field keeps the look of the value, between its rules. */
+.stepperInput {
+  width: 88px;
+  border-top: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
 }
 
 /* Tabs: ink underline on the active one. */
@@ -509,6 +553,13 @@
 }
 .switchRow .switch::before {
   content: none;
+}
+.switchRow:disabled {
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+.switchRow:disabled .switch {
+  opacity: 0.35;
 }
 
 /* A whole line that switches. */

@@ -69,6 +69,18 @@ async def designation_reminders() -> int:
         return await notifications.queue_designation_reminders(session)
 
 
+@job("wordle_reminders", minute="*")
+async def wordle_reminders() -> int:
+    """Queues, from 18:00 (Paris), « Wordle pas encore fait » for the members who switched it on
+    and whose game of the day is not over. Checked every minute until midnight, like the others,
+    so that a worker restarted after 18:00 still sends it, and a member who turns it on later in
+    the evening gets that day's."""
+    from sibylle.services import notifications
+
+    async with transaction() as session:
+        return await notifications.queue_wordle_reminders(session)
+
+
 @job("close_finished_seasons", minute="*")
 async def close_finished_seasons(org_id: uuid.UUID | None = None) -> int:
     """Closes each newsroom's season once it is over and its bets have their results; returns
@@ -127,15 +139,32 @@ async def pay_runner_week(org_id: uuid.UUID | None = None) -> int:
 
 @job("reveal_pixel_puzzles", minute="*")
 async def reveal_pixel_puzzles(org_id: uuid.UUID | None = None) -> int:
-    """Shows each morning's Pixel mystère pixels at 08:00 (Paris), ends the drawings fully shown,
-    and starts the next ones. A week without Pixel mystère ends the drawing in play at its first
-    minute, its word given, and starts none (research.md J7). Checked every minute, so that a
-    worker restarted later catches up. `org_id` keeps one newsroom only (`sibylle games
-    reveal-pixel --org`)."""
+    """Ends the Pixel mystère drawings whose end has come or that everyone found, brings the
+    end of the others up to date (the rule of the half, the weeks to come) and records their
+    pixels shown so far, and starts the next ones (research.md J4). A week without Pixel mystère
+    ends the drawing in play at its first minute, its word given, and starts none (J7). Checked
+    every minute, so that a worker restarted later catches up. `org_id` keeps one newsroom only
+    (`sibylle games reveal-pixel --org`)."""
     from sibylle.services import minigames
 
     async with transaction() as session:
         return await minigames.reveal_pixel_puzzles(session, org_id=org_id)
+
+
+@job("prepare_wordle_day", minute="*")
+async def prepare_wordle_day() -> int:
+    """Wordle's day, from midnight (Paris) on: first the day's sync of the word file, if it is
+    still to do, then the word of the day of each newsroom that has none yet; returns how many
+    words it drew (services/wordle_lists.py, services/minigames.py).
+
+    Checked every minute, like the others, so that a worker restarted later still does both, and
+    a sync that failed is tried again, every quarter of an hour at most, until one works.
+    """
+    from sibylle.services import minigames, wordle_lists
+
+    await wordle_lists.sync()
+    async with transaction() as session:
+        return await minigames.prepare_wordle_day(session)
 
 
 @job("purge_sign_in_attempts", hour=4, minute=10)

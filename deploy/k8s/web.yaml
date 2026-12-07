@@ -1,0 +1,97 @@
+# The entry point (deploy/nginx/): the interface, the API and its WebSocket.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sibylle
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sibylle
+  template:
+    metadata:
+      labels:
+        app: sibylle
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      imagePullSecrets:
+        - name: registry
+      # nginx resolves the deploy hooks' upstream at start (location /hooks/); it no longer exists.
+      hostAliases:
+        - ip: 127.0.0.1
+          hostnames: [host.docker.internal]
+      containers:
+        - name: sibylle
+          image: registry.labnode.ovh/sibylle/web:main
+          env:
+            - name: PUBLIC_ORIGIN
+              valueFrom:
+                secretKeyRef:
+                  name: sibylle-env
+                  key: PUBLIC_ORIGIN
+            # The cluster's DNS and the API's full name: nginx's resolver knows no search domain.
+            - name: SIBYLLE_RESOLVER
+              value: 10.43.0.10
+            - name: SIBYLLE_API_HOST
+              value: api.sibylle.svc.cluster.local
+            # The pods' network, where Traefik is: nginx takes the visitor's address from the
+            # CF-Connecting-IP that Traefik passes on, and gives it to the API.
+            - name: SIBYLLE_REAL_IP_FROM
+              value: 10.42.0.0/16
+          ports:
+            - name: http
+              containerPort: 8443
+            - name: health
+              containerPort: 8080
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            limits:
+              memory: 128Mi
+          livenessProbe:
+            exec:
+              command: [curl, --fail, --silent, --output, /dev/null, http://127.0.0.1:8080/healthz]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: conf
+              mountPath: /etc/nginx/conf.d
+            - name: cache
+              mountPath: /var/cache/nginx
+            - name: run
+              mountPath: /run
+      volumes:
+        - name: conf
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: cache
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sibylle
+spec:
+  selector:
+    app: sibylle
+  ports:
+    - name: http
+      port: 8443
+      targetPort: http

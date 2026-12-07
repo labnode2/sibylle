@@ -84,7 +84,7 @@ test('export, the last editor, then deleting an account', async ({ browser }, te
   await expect(cami.getByRole('heading', { name: 'Ton compte est supprimé' })).toBeVisible();
   await cami.goto('/connexion');
   await cami.getByLabel('E-mail').fill(email);
-  await cami.getByLabel('Mot de passe').fill(PASSWORD);
+  await cami.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await cami.getByRole('button', { name: 'Se connecter' }).click();
   await expect(cami.getByText('E-mail ou mot de passe incorrect.')).toBeVisible();
 
@@ -100,5 +100,6 @@ test('export, the last editor, then deleting an account', async ({ browser }, te
   const people = ines.getByRole('region', { name: 'Les pronostiqueurs' });
   await expect(people).toContainText('Ancien membre');
   await expect(people).not.toContainText('Cami');
-  await expect(pot(ines, 10)).toBeVisible();
+  // Her 10 laurels, plus the one Inès would stake (the pot shown counts it).
+  await expect(pot(ines, 11)).toBeVisible();
 });

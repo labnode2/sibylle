@@ -1,0 +1,19 @@
+# Sibylle in production: k3s on dev-external, deployed by Argo CD (labnode2/infra) from this
+# folder. The CI writes each new image tag below (.github/workflows/deploy.yml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sibylle
+resources:
+  - networkpolicies.yaml
+  - sealedsecret-env.yaml # deploy/.env, encrypted
+  - sealedsecret-registry.yaml # the pull account on registry.labnode.ovh, encrypted
+  - db.yaml
+  - api.yaml
+  - worker.yaml
+  - web.yaml
+  - ingress.yaml
+images:
+  - name: registry.labnode.ovh/sibylle/backend
+    newTag: sha-4412032
+  - name: registry.labnode.ovh/sibylle/web
+    newTag: sha-705aea7

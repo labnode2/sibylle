@@ -106,8 +106,29 @@
   letter-spacing: -0.01em;
 }
 
+/* The answer, and under it its share of the laurels staked and its number of players. */
+.choiceText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.choiceText > .choiceLabel {
+  flex: none;
+}
+
+.share {
+  font: 500 12px/1.3 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+}
+
 .pct {
-  font: 600 12px/1 var(--font-mono);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .gauge {
@@ -270,6 +291,78 @@
   text-decoration: line-through;
 }
 
+/* « Les modifications »: each edit, its fields as they were (struck) and as they are. */
+.history {
+  display: flex;
+  flex-direction: column;
+}
+
+.historyList {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.historyChanges {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.historyRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.historyRow dt {
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+
+.historyRow dd {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font: 400 15px/1.35 var(--font-text);
+  overflow-wrap: anywhere;
+}
+
+.historyRow del {
+  color: var(--ink-2);
+}
+
+.historyRow ins {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* « Modifier », under the question. */
+.edit {
+  align-self: flex-start;
+}
+
+/* « Supprimer le prono », once asked: what it does, then confirm or go back. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+
 .rules {
   display: flex;
   flex-direction: column;
@@ -350,8 +443,8 @@
     letter-spacing: -0.015em;
   }
 
-  .pct {
-    font-size: 14px;
+  .share {
+    font-size: 13px;
   }
 
   .stake {
@@ -390,6 +483,9 @@
 }
 
 .filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: var(--tap);
   padding: 0 12px;
   border: 1px solid var(--ink);
@@ -403,6 +499,12 @@
 .filter[aria-pressed='true'] {
   background: var(--ink);
   color: var(--on-ink);
+}
+
+/* The notifications waiting under a filter: in ink, or in paper on the chosen filter's ink. */
+.filter[aria-pressed='true'] .filterBadge {
+  background: var(--on-ink);
+  color: var(--ink);
 }
 
 .select {
@@ -430,6 +532,14 @@
   padding: 14px;
   color: var(--ink);
   text-decoration: none;
+}
+
+/* The kicker, and the notifications waiting on the prono at its right. */
+.itemHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .itemTitle {
@@ -503,11 +613,11 @@
   cursor: pointer;
 }
 
-/* The closing and the fixed gain side by side. */
+/* The closing and the fixed gain side by side; their hints, if any, under them. */
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px;
-  align-items: end;
+  align-items: start;
   gap: 12px;
 }
 
@@ -615,6 +725,34 @@
 .iconButton:disabled {
   opacity: 0.3;
   cursor: not-allowed;
+}
+
+/* What can no longer change once someone bet: greyed, with why under it. */
+.optionRow input:disabled {
+  border-color: var(--rule);
+  background: var(--grey);
+  color: var(--ink-2);
+  cursor: not-allowed;
+}
+
+.lockNote {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lockedHint {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: 500 11px/1.4 var(--font-mono);
+  color: var(--ink-2);
+}
+
+/* On the first line when the words wrap. */
+.lockedHint svg {
+  flex: none;
+  margin-top: 3px;
 }
 
 .row {
@@ -816,6 +954,43 @@
   gap: 8px;
 }
 
+.composerField {
+  position: relative;
+}
+
+.mention {
+  color: var(--indigo);
+  font-weight: 700;
+}
+
+.mentionList {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+
+.mentionOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font: 600 14px/1.2 var(--font-text);
+  cursor: pointer;
+}
+
+.mentionActive,
+.mentionOption:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
 .composerInput {
   width: 100%;
   min-height: 76px;
@@ -834,4 +1009,73 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
+}
+
+/* A line of the distribution, laid out as a choice of the ballot but not one to click: only its
+   avatars answer a click (and a phone's tap flash stays on the avatar, not the whole line). */
+.distributionLine {
+  cursor: auto;
+}
+
+/* « Qui a voté quoi »: the voters' avatars on a line of the distribution (WhoVoted.tsx). The
+   mouse over one frames it in ink, as a selection, and opens the member's press card under it, or
+   over it near the bottom of the screen; a click closes the card. */
+.voterList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.voter {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.voterAvatar {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.voterAvatar[aria-expanded='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+/* Only where a mouse hovers: a tap leaves :hover stuck on the avatar it touched. */
+@media (hover: hover) {
+  .voterAvatar:hover {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+/* The padding bridges the gap to the avatar: the pointer crosses it without closing the card. */
+.voterCard {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 16px));
+  padding-top: 8px;
+}
+
+/* Over the avatar, the card's shadow (6 px down) falls toward it: the wider gap keeps the shadow
+   clear of the avatar's ink frame, with a little more paper between them than under the card. */
+.voterCard[data-above] {
+  top: auto;
+  bottom: 100%;
+  padding: 0 0 16px;
+}
+
+.voterNote {
+  padding: 12px 14px;
+  font: 500 14px/1.4 var(--font-text);
 }

@@ -1,14 +1,19 @@
 // A prono's page (canvas B-Prono, B-Web-Prono): the question, the countdown, the ballot with who
-// played what, the stake and the reactions; beside them, the players, the rules and, under the
-// rules, the discussion. Bets and messages of the others arrive live through `prono:<id>`. Once
-// settled, the special edition (canvas G-Résultat) heads the page.
+// played what, the stake and the reactions; beside them, the players, the rules, what was edited
+// and, under them, the discussion. Bets and messages of the others arrive live through
+// `prono:<id>`. Once settled, the special edition (canvas G-Résultat) heads the page. Opening it
+// reads its notifications: its bubbles leave the menus. Its author and the editor find
+// « Modifier » under the question until its result; once it is cancelled, the editor finds
+// « Supprimer le prono » there. A deleted prono's page says it is not to be found.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 
+import { ApiError } from '../../api/client';
 import { formatDate, formatNumber, parisDay, parseDecimal } from '../../i18n';
 import {
   Button,
+  ButtonLink,
   Card,
   ExternalLink,
   Icon,
@@ -22,19 +27,27 @@ import { Countdown } from '../../ui/Countdown';
 import { AvatarStack, PixelImage } from '../../ui/PixelImage';
 import { toast } from '../../ui/Toaster';
 import { useFormErrors } from '../forms';
+import { useReadProno } from '../notifications/api';
 import { PushPrompt } from '../notifications/PushPrompt';
 import { useOrg } from '../orgs/api';
 import { DesignatePanel } from '../results/DesignatePanel';
 import { MyReports } from '../results/MyReports';
 import { ReportForm } from '../results/ReportForm';
+import { cancelledResult, ResultCancelled } from '../results/ResultCancelled';
 import { SpecialEdition, SpecialEditionHead } from '../results/SpecialEdition';
 import { usePlaceBet, useProno, type Bet, type PronoDetail } from './api';
+import { DeleteProno } from './DeleteProno';
 import { Discussion } from './Discussion';
+import { PronoHistory } from './PronoHistory';
 import { ProposalDecision } from './ProposalsPanel';
 import { ReactionBar } from './ReactionBar';
+import { Voters, votersFor } from './WhoVoted';
 import styles from './pronos.module.css';
 
-const STAKE_STEP = 10;
+// Every bet stakes at least one laurel and at most the balance (FR-041): typed to the laurel,
+// or moved by 5 with − and +.
+const MIN_STAKE = 1;
+const STAKE_STEP = 5;
 const SHOWN_AVATARS = 3;
 // « Les pronostiqueurs »: the first six, then « Et 25 autres ».
 const SHOWN_PEOPLE = 6;
@@ -48,8 +61,22 @@ const longDate = (value: string) =>
     minute: '2-digit',
   });
 
+/** The moment the newsroom closed the bets, when it did so before their planned time
+ *  (« Clore les paris maintenant »): that closing noted the one planned until then. */
+function closedEarlyAt(prono: PronoDetail): string | null {
+  const closing = prono.events.findLast((event) => event.kind === 'closed');
+  const planned = closing?.data.previous_closes_at;
+  const closesAt = prono.closes_at;
+  return typeof planned === 'string' && closesAt && Date.parse(closesAt) < Date.parse(planned)
+    ? closesAt
+    : null;
+}
+
 function StateNotice({ prono, newsroom }: { prono: PronoDetail; newsroom: boolean }) {
   const { t } = useTranslation('pronos');
+  // Its result taken back: waiting again for one, the stakes still in play.
+  const takenBack = cancelledResult(prono);
+  if (takenBack) return <ResultCancelled event={takenBack} className={styles.alert} />;
   switch (prono.state) {
     case 'proposed':
       return (
@@ -71,14 +98,26 @@ function StateNotice({ prono, newsroom }: { prono: PronoDetail; newsroom: boolea
       return (
         <p className={styles.alert}>{t('detail.opensAt', { date: longDate(prono.opens_at!) })}</p>
       );
-    case 'closed':
+    case 'closed': {
+      // Closed by hand before the countdown ran out: the members see when.
+      const early = closedEarlyAt(prono);
+      const when = prono.result_expected_at && longDate(prono.result_expected_at);
+      if (early) {
+        const date = longDate(early);
+        return (
+          <p className={styles.alert}>
+            {when
+              ? t('detail.closedEarly', { date, when })
+              : t('detail.closedEarlyNoDate', { date })}
+          </p>
+        );
+      }
       return (
         <p className={styles.alert}>
-          {prono.result_expected_at
-            ? t('detail.closed', { when: longDate(prono.result_expected_at) })
-            : t('detail.closedNoDate')}
+          {when ? t('detail.closed', { when }) : t('detail.closedNoDate')}
         </p>
       );
+    }
     case 'resolved':
       return <p className={styles.alert}>{t('detail.resolved')}</p>;
     case 'cancelled':
@@ -86,6 +125,22 @@ function StateNotice({ prono, newsroom }: { prono: PronoDetail; newsroom: boolea
     default:
       return null;
   }
+}
+
+/** An answer, and under it its share of the laurels staked on the prono and how many played it
+ *  (FR-042): « 75 % DES LAURIERS · 3 PERSONNES ». */
+function Answer({ label, pct, count }: { label: string; pct: number; count: number }) {
+  const { t } = useTranslation('pronos');
+  return (
+    <span className={styles.choiceText}>
+      <span className={styles.choiceLabel}>{label}</span>
+      <span className={styles.share}>
+        <span className={styles.pct}>{t('detail.share', { pct })}</span>
+        {' · '}
+        {t('detail.shareCount', { count })}
+      </span>
+    </span>
+  );
 }
 
 function Ballot({
@@ -99,7 +154,6 @@ function Ballot({
   onSelect: (optionId: string) => void;
   disabled: boolean;
 }) {
-  const { t } = useTranslation('pronos');
   const active = prono.bets.filter((bet) => !bet.superseded);
   return (
     <div className={styles.ballot}>
@@ -118,13 +172,12 @@ function Ballot({
               <span className={styles.box} aria-hidden="true">
                 {(selected === option.id || isMine) && <Icon name="check" size={12} />}
               </span>
-              <span className={styles.choiceLabel}>{option.label}</span>
+              <Answer label={option.label} pct={option.share_pct} count={option.count} />
               <AvatarStack
                 avatars={bettors.slice(0, SHOWN_AVATARS).map((bet) => bet.member.avatar)}
                 more={bettors.length - SHOWN_AVATARS}
                 size={20}
               />
-              <span className={styles.pct}>{t('detail.share', { pct: option.share_pct })}</span>
             </button>
           </div>
         );
@@ -133,18 +186,20 @@ function Ballot({
   );
 }
 
-function Distribution({ prono }: { prono: PronoDetail }) {
+function Distribution({ orgId, prono }: { orgId: string; prono: PronoDetail }) {
   const { t } = useTranslation('pronos');
   if (!prono.distribution.length) return null;
   return (
     <section className={styles.page} aria-label={t('detail.distribution')}>
       <span className={styles.label}>{t('detail.distribution')}</span>
       <div className={styles.ballot}>
-        {prono.distribution.map((bucket) => (
+        {prono.distribution.map((bucket, index) => (
           <div key={bucket.label}>
-            <div className={styles.choice}>
-              <span className={styles.choiceLabel}>{bucket.label}</span>
-              <span className={styles.pct}>{t('detail.share', { pct: bucket.share_pct })}</span>
+            <div className={`${styles.choice} ${styles.distributionLine}`}>
+              <Answer label={bucket.label} pct={bucket.share_pct} count={bucket.count} />
+              {prono.state !== 'proposed' && prono.state !== 'rejected' && (
+                <Voters orgId={orgId} bets={votersFor(prono, index)} />
+              )}
             </div>
             <div className={styles.gauge} aria-hidden="true">
               <span style={{ width: `${bucket.share_pct}%` }} />
@@ -232,33 +287,61 @@ function Rules({ prono }: { prono: PronoDetail }) {
   );
 }
 
+/** A prono that does not exist, or no longer: deleted, or never seen by this member (404), as a
+ *  notification's link or the history may still lead here. */
+function NotFound({ orgId }: { orgId: string }) {
+  const { t } = useTranslation('pronos');
+  return (
+    <article className={styles.page}>
+      <TopBar back={`/o/${orgId}/pronos`} backLabel={t('detail.backList')} />
+      <p role="alert" className={styles.alert}>
+        {t('detail.notFound')}
+      </p>
+      <ButtonLink variant="secondary" className={styles.edit} to={`/o/${orgId}/pronos`}>
+        {t('detail.notFoundBack')}
+      </ButtonLink>
+    </article>
+  );
+}
+
 export function PronoPage() {
   const { t } = useTranslation('pronos');
   const { orgId = '', pronoId = '' } = useParams();
   const location = useLocation();
   const org = useOrg(orgId);
   const query = useProno(orgId, pronoId);
+  useReadProno(orgId, pronoId);
   const placeBet = usePlaceBet(orgId, pronoId);
   const errors = useFormErrors(placeBet.error);
   const [optionId, setOptionId] = useState<string | null>(null);
   const [number, setNumber] = useState('');
   const [day, setDay] = useState('');
-  const [stake, setStake] = useState(0);
+  const [stake, setStake] = useState(MIN_STAKE);
   // Once a bet is in, the result is worth hearing about: the app offers push notifications.
   const [justBet, setJustBet] = useState(false);
 
+  // Deleted while on screen too: the prono's event reloads it, and the server answers 404.
+  if (query.error instanceof ApiError && query.error.status === 404) {
+    return <NotFound orgId={orgId} />;
+  }
   if (!query.data || !org.data) {
     return <p role="status">{t('common:shell.loading')}</p>;
   }
   const prono = query.data;
   const me = org.data.my_membership;
   const canBet = prono.state === 'open' && (!prono.my_bet || prono.can_rebet);
+  // Below one laurel nothing can be staked: the page says why instead of offering a dead button.
+  const broke = me.balance < MIN_STAKE;
+  // What would be staked: the stake set, within one laurel and the balance (which may have moved).
+  const staked = Math.max(MIN_STAKE, Math.min(stake, me.balance));
   const choosing = prono.kind === 'choice' || prono.kind === 'yes_no';
   // The designation panel and the special edition show the answers in their own way.
   const hideBallot =
     Boolean(prono.special_edition) ||
     (prono.state === 'closed' && me.role !== 'reader' && prono.bet_count > 0);
-  const today = parisDay(new Date());
+  const tomorrowDate = new Date();
+  tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+  const tomorrow = parisDay(tomorrowDate);
 
   const answer = choosing
     ? optionId && { option_id: optionId }
@@ -272,15 +355,11 @@ export function PronoPage() {
       return;
     }
     placeBet.mutate(
-      { ...answer, stake },
+      { ...answer, stake: staked },
       {
         onSuccess: () => {
-          toast.success(
-            stake > 0
-              ? t('toast.betStake', { count: stake, stake: formatNumber(stake) })
-              : t('toast.bet'),
-          );
-          setStake(0);
+          toast.success(t('toast.betStake', { count: staked, stake: formatNumber(staked) }));
+          setStake(MIN_STAKE);
           setDay('');
           setJustBet(true);
         },
@@ -293,16 +372,21 @@ export function PronoPage() {
     errors.field('number_value') ??
     errors.field('date_value') ??
     errors.field('stake');
-  // From la une, the way back leads there; otherwise to the list of pronos.
-  const fromUne = (location.state as { from?: string } | null)?.from === 'une';
+  // The way back leads to the page that opened the prono (la une, or a path in `state.from`,
+  // e.g. the profile's ledger); otherwise to the list of pronos.
+  const from = (location.state as { from?: unknown } | null)?.from;
+  const fromUne = from === 'une';
+  const fromPath = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//');
   const numbered = t('detail.number', { number: prono.number });
   const settled = Boolean(prono.special_edition);
 
   return (
     <article className={styles.page}>
       <TopBar
-        back={fromUne ? `/o/${orgId}` : `/o/${orgId}/pronos`}
-        backLabel={fromUne ? t('detail.back') : t('detail.backList')}
+        back={fromPath ? from : fromUne ? `/o/${orgId}` : `/o/${orgId}/pronos`}
+        backLabel={
+          fromPath ? t('detail.backPrevious') : fromUne ? t('detail.back') : t('detail.backList')
+        }
         aside={settled ? t('detail.resultNumber', { number: prono.number }) : numbered}
         asideOnPhoneOnly
       />
@@ -332,6 +416,16 @@ export function PronoPage() {
             <img src={prono.image_url} alt={t('detail.image')} className={styles.preview} />
           )}
           {prono.link_url && <ExternalLink href={prono.link_url}>{t('detail.link')}</ExternalLink>}
+          {prono.can_edit && (
+            <ButtonLink
+              variant="secondary"
+              className={styles.edit}
+              to={`/o/${orgId}/pronos/${prono.id}/modifier`}
+            >
+              {t('detail.edit')}
+            </ButtonLink>
+          )}
+          <DeleteProno orgId={orgId} prono={prono} />
 
           {prono.state === 'open' && prono.closes_at && (
             <Countdown until={prono.closes_at} label={t('detail.countdown')} large />
@@ -369,13 +463,13 @@ export function PronoPage() {
                 prono={prono}
                 selected={optionId}
                 onSelect={(id) => setOptionId(id)}
-                disabled={!canBet}
+                disabled={!canBet || broke}
               />
             </section>
           )}
-          {!choosing && <Distribution prono={prono} />}
+          {!choosing && <Distribution orgId={orgId} prono={prono} />}
 
-          {canBet && prono.kind === 'number' && (
+          {canBet && !broke && prono.kind === 'number' && (
             <label className={styles.fieldset}>
               <span className={styles.label}>
                 {t('detail.pickNumber')}
@@ -389,20 +483,25 @@ export function PronoPage() {
               />
             </label>
           )}
-          {canBet && prono.kind === 'date' && (
+          {canBet && !broke && prono.kind === 'date' && (
             <label className={styles.fieldset}>
               <span className={styles.label}>{t('detail.pickDate')}</span>
               <input
                 className={styles.answerInput}
                 type="date"
-                min={prono.open_ended ? today : undefined}
+                min={tomorrow}
                 value={day}
                 onChange={(event) => setDay(event.target.value)}
               />
             </label>
           )}
 
-          {canBet && (
+          {canBet && broke && (
+            <p className={styles.alert}>
+              {t('detail.broke', { balance: formatNumber(me.balance) })}
+            </p>
+          )}
+          {canBet && !broke && (
             <>
               <div className={styles.stake}>
                 <div className={styles.stakeText}>
@@ -422,25 +521,26 @@ export function PronoPage() {
                   </span>
                   <span className={`only-mobile ${styles.pot}`}>
                     {t('detail.pot', {
-                      count: prono.pot + stake,
-                      pot: formatNumber(prono.pot + stake),
+                      count: prono.pot + staked,
+                      pot: formatNumber(prono.pot + staked),
                     })}
                   </span>
                 </div>
                 <Stepper
                   label={t('detail.stakeLabel')}
-                  value={stake}
+                  value={staked}
                   onChange={setStake}
-                  min={0}
-                  max={Math.max(0, me.balance)}
+                  min={MIN_STAKE}
+                  max={me.balance}
                   step={STAKE_STEP}
                   format={formatNumber}
+                  typed
                 />
                 <div className={`only-desktop ${styles.potLarge}`}>
                   <span className={styles.potValue}>
                     {t('detail.potValue', {
-                      count: prono.pot + stake,
-                      pot: formatNumber(prono.pot + stake),
+                      count: prono.pot + staked,
+                      pot: formatNumber(prono.pot + staked),
                     })}
                   </span>
                   <span className={styles.label}>{t('detail.potShared')}</span>
@@ -455,9 +555,7 @@ export function PronoPage() {
                 <Button className={styles.submit} onClick={submit} disabled={placeBet.isPending}>
                   <span>{prono.my_bet ? t('detail.rebet') : t('detail.submit')}</span>
                   <span className={styles.submitTag}>
-                    {stake > 0
-                      ? t('detail.submitStake', { stake: formatNumber(stake) })
-                      : t('detail.submitFree')}
+                    {t('detail.submitStake', { stake: formatNumber(staked) })}
                   </span>
                 </Button>
                 <p className={styles.note}>
@@ -478,6 +576,7 @@ export function PronoPage() {
         <div className={styles.page}>
           <People orgId={orgId} bets={prono.bets} />
           <Rules prono={prono} />
+          <PronoHistory prono={prono} />
           {prono.state !== 'proposed' && prono.state !== 'rejected' && (
             <Discussion orgId={orgId} pronoId={prono.id} count={prono.message_count} me={me.id} />
           )}

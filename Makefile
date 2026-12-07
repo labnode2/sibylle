@@ -12,11 +12,17 @@ ORIGIN = http://$(UI_HOST):$(WEB_PORT)
 # Les tests de bout en bout ont leurs propres ports (API 8001, interface 5180) : ils ne
 # croisent jamais un `make dev` ouvert à côté.
 E2E_WEB_PORT ?= 5180
+# Le Keycloak des parcours : celui de `make keycloak`, ou un autre déjà lancé ailleurs
+# (`make e2e KEYCLOAK_URL=http://localhost:8290`).
+KEYCLOAK_URL ?= http://localhost:8280
+# Comment joindre en SSH la VM de production depuis ce PC : PROD_SSH dans deploy/.env
+# (utilisateur@adresse, ou un alias de ~/.ssh/config).
+PROD_SSH ?= $(shell sed -n 's/^PROD_SSH=//p' deploy/.env 2>/dev/null)
 
 .DEFAULT_GOAL := help
 
 .PHONY: help setup env install db stop migrate seed dev api worker web \
-	check check-backend check-frontend e2e keycloak keycloak-stop check-keycloak
+	check check-backend check-frontend e2e keycloak keycloak-stop check-keycloak keycloak-prod
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -101,9 +107,9 @@ check-frontend:
 
 # Les parcours se connectent par les pages du Keycloak local, avec son client sibylle-e2e.
 e2e: ## Parcours de bout en bout (Playwright), avec le Keycloak local (make keycloak)
-	@curl --silent --fail --output /dev/null http://localhost:8280/realms/sibylle || \
+	@curl --silent --fail --output /dev/null $(KEYCLOAK_URL)/realms/sibylle || \
 		{ echo "Le Keycloak local ne répond pas : lance d'abord make keycloak." >&2; exit 1; }
-	cd frontend && SIBYLLE_WEB_PORT=$(E2E_WEB_PORT) npm run e2e
+	cd frontend && SIBYLLE_WEB_PORT=$(E2E_WEB_PORT) KEYCLOAK_URL=$(KEYCLOAK_URL) npm run e2e
 
 # Thème Keycloak (keycloak/README.md) : le Keycloak de la production, en local, avec le thème et
 # le realm de keycloak/dev-realm.json ; ses e-mails arrivent dans Mailpit. Une retouche du thème
@@ -117,3 +123,10 @@ keycloak-stop: ## Arrête le Keycloak local
 
 check-keycloak: ## Affiche et vérifie chaque page et e-mail du thème (après make keycloak)
 	python3 -I keycloak/check-theme.py
+
+# Console d'admin du Keycloak de production : elle n'écoute que sur la VM (127.0.0.1:8180), un
+# tunnel SSH l'amène sur ce PC, au même port.
+keycloak-prod: ## Console d'admin du Keycloak de production, par un tunnel SSH (PROD_SSH)
+	@test -n "$(PROD_SSH)" || { echo "PROD_SSH manque dans deploy/.env : utilisateur@adresse de la VM, ou un alias SSH." >&2; exit 1; }
+	@echo "Console : http://localhost:8180/admin/ (Ctrl+C ferme le tunnel)"
+	ssh -N -L 8180:127.0.0.1:8180 "$(PROD_SSH)"

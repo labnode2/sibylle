@@ -78,7 +78,12 @@ test('a press card, an avatar drawn by hand and a collection', async ({ browser 
   sibylle('coins', 'grant', '--org', orgId);
   const news = cami.getByRole('dialog', { name: 'Tes lauriers en or deviennent des pièces' });
   await news.getByRole('button', { name: 'Fermer' }).click();
-  await cami.getByRole('link', { name: 'Ma collection' }).click();
+  // The line under her card (her avatar's menu on a computer and the shop of la une on a phone
+  // lead there too).
+  await cami
+    .getByRole('navigation', { name: 'Ma collection et mes réglages' })
+    .getByRole('link', { name: 'Ma collection' })
+    .click();
   // 400 coins, or less if the deal of the week fell on it.
   await cami.getByRole('button', { name: /^Acheter Couleur Rouge vif pour \d+ pièces/ }).click();
   await cami.getByRole('button', { name: 'Acheter', exact: true }).click();
@@ -163,7 +168,7 @@ test('a new password from the settings signs the other devices out', async ({
   const phone = await (await browser.newContext({ ...testInfo.project.use })).newPage();
   await phone.goto(une);
   await phone.getByLabel('E-mail').fill(emailOf(ines));
-  await phone.getByLabel('Mot de passe').fill(PASSWORD);
+  await phone.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await phone.getByRole('button', { name: 'Se connecter' }).click();
   await backOnSibylle(phone, testInfo);
   await expect(phone.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();
@@ -183,7 +188,7 @@ test('a new password from the settings signs the other devices out', async ({
   // The phone is signed out at once: Keycloak's sign-in page, where the new password works.
   await expect(phone.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   await phone.getByLabel('E-mail').fill(emailOf(ines));
-  await phone.getByLabel('Mot de passe').fill(NEW_PASSWORD);
+  await phone.getByLabel('Mot de passe', { exact: true }).fill(NEW_PASSWORD);
   await phone.getByRole('button', { name: 'Se connecter' }).click();
   await backOnSibylle(phone, testInfo);
   await expect(phone.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();

@@ -18,6 +18,22 @@
     "designation_reminder": {
       "label": "Résultats à désigner",
       "hint": "Pour les journalistes : un rappel tant qu'un résultat attend."
+    },
+    "report": {
+      "label": "Signalements",
+      "hint": "Pour la rédaction en chef : un membre signale un prono."
+    },
+    "mention": {
+      "label": "Tags",
+      "hint": "Quelqu'un te tague dans une discussion."
+    },
+    "discussion": {
+      "label": "Discussions",
+      "hint": "Un nouveau message dans une discussion où tu as écrit ou été tagué."
+    },
+    "wordle_reminder": {
+      "label": "Rappel du Wordle",
+      "hint": "À 18 h, si tu n'as pas encore fait le Wordle du jour."
     }
   },
   "channels": {

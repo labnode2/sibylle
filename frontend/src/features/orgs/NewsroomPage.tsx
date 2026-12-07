@@ -1,21 +1,21 @@
 // « La rédaction », a tab of the newsroom (FR-097): the newsroom's card with its members and
-// editors, and for the editor the invitations, the access code and the settings; then every
-// member with their role and their chain of wins, the editors first, each line opening their
-// press card. The newsroom's small card, in the navigation on a computer and on la une on a
-// phone, opens a menu where it is: the account's newsrooms, then « Rejoindre ou créer une
-// rédaction ».
+// editors, « Charte » at their right to read the newsroom's charter again, and for the editor the
+// invitations, the access code and the settings; then every member with their role and their
+// chain of wins, the editors first, each line opening their press card. The newsroom's small
+// card, in the navigation on a computer and on la une on a phone, opens a menu where it is: the
+// account's newsrooms, then « Rejoindre ou créer une rédaction ».
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import type { Org } from '../../api/types';
-import { Button, Chip, CountBadge, Icon } from '../../ui/components';
+import { Chip, CountBadge, countedName, Icon } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
 import { FramedAvatar } from '../../ui/FramedAvatar';
 import { PixelImage } from '../../ui/PixelImage';
 import { useMembers, useReports, type Role } from '../admin/api';
 import { useMe } from '../auth/api';
-import { WelcomeDialog } from '../welcome/WelcomeDialog';
+import { CharterButton } from '../welcome/ReadAgain';
 import { useOrg } from './api';
 import styles from './newsroom.module.css';
 
@@ -30,7 +30,9 @@ export function OrgLogo({ org, size }: { org: Pick<Org, 'logo'>; size: 24 | 64 }
 /** The newsroom's small card: its band and logo, its name and members. It opens a menu below
  *  it: the account's newsrooms, the current one marked, then « Rejoindre ou créer une
  *  rédaction ». Escape, a click elsewhere or a choice closes it. `align` is the side the menu
- *  keeps: the card's right edge in the navigation, its left edge on la une of a phone. */
+ *  keeps: the card's right edge in the navigation, its left edge on la une of a phone. Each
+ *  newsroom's bubble adds up the bubbles of its menus, which lead on to what clears them; the
+ *  card's own adds up the other newsrooms', the menus here already showing this one's. */
 export function NewsroomSwitcher({ org, align = 'end' }: { org: Org; align?: 'start' | 'end' }) {
   const { t } = useTranslation('orgs');
   const me = useMe();
@@ -39,10 +41,9 @@ export function NewsroomSwitcher({ org, align = 'end' }: { org: Org; align?: 'st
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const memberships = me.data?.memberships ?? [];
-  // The open pronos without my bet in my other newsrooms: la une already lists this one's.
   const elsewhere = memberships
     .filter((entry) => entry.org.id !== org.id)
-    .reduce((sum, entry) => sum + entry.unanswered, 0);
+    .reduce((sum, entry) => sum + entry.waiting, 0);
 
   useEffect(() => {
     if (!open) return;
@@ -85,7 +86,7 @@ export function NewsroomSwitcher({ org, align = 'end' }: { org: Org; align?: 'st
         <span className={styles.cardLinkMore}>
           <CountBadge
             count={elsewhere}
-            label={t('unansweredElsewhere', { count: elsewhere })}
+            label={t('waitingElsewhere', { count: elsewhere })}
             className={styles.cardLinkBadge}
           />
           <Icon name="chevronDown" />
@@ -95,26 +96,30 @@ export function NewsroomSwitcher({ org, align = 'end' }: { org: Org; align?: 'st
       {open && (
         <div id={menuId} className={`${styles.menu} ${align === 'start' ? styles.menuStart : ''}`}>
           <ul className={styles.menuList} aria-label={t('switcher.title')}>
-            {memberships.map(({ org: other, unanswered }) => (
-              <li key={other.id}>
-                <Link
-                  to={`/o/${other.id}`}
-                  className={styles.menuItem}
-                  aria-current={other.id === org.id ? 'true' : undefined}
-                  onClick={close}
-                >
-                  <span
-                    className={`${styles.menuBand} bg-${other.background_key}`}
-                    aria-hidden="true"
+            {memberships.map(({ org: other, waiting }) => {
+              const badge = { count: waiting, label: t('waiting', { count: waiting }) };
+              return (
+                <li key={other.id}>
+                  <Link
+                    to={`/o/${other.id}`}
+                    className={styles.menuItem}
+                    aria-current={other.id === org.id ? 'true' : undefined}
+                    aria-label={countedName(other.title, badge)}
+                    onClick={close}
                   >
-                    <OrgLogo org={other} size={24} />
-                  </span>
-                  <span className={styles.menuName}>{other.title}</span>
-                  <CountBadge count={unanswered} label={t('unanswered', { count: unanswered })} />
-                  {other.id === org.id && <Icon name="check" />}
-                </Link>
-              </li>
-            ))}
+                    <span
+                      className={`${styles.menuBand} bg-${other.background_key}`}
+                      aria-hidden="true"
+                    >
+                      <OrgLogo org={other} size={24} />
+                    </span>
+                    <span className={styles.menuName}>{other.title}</span>
+                    <CountBadge {...badge} />
+                    {other.id === org.id && <Icon name="check" />}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           <Link to="/bienvenue" className={styles.menuMore} onClick={close}>
             <Icon name="plus" />
@@ -126,7 +131,8 @@ export function NewsroomSwitcher({ org, align = 'end' }: { org: Org; align?: 'st
   );
 }
 
-/** The newsroom's card, then for the editor the ways in and the settings. */
+/** The newsroom's card, with « Charte » right of its name, then for the editor the ways in and
+ *  the settings. */
 function OrgCard({ org, editors }: { org: Org; editors: string[] }) {
   const { t } = useTranslation('orgs');
   const base = `/o/${org.id}`;
@@ -140,12 +146,15 @@ function OrgCard({ org, editors }: { org: Org; editors: string[] }) {
         </span>
       </div>
       <div className={styles.body}>
-        <p className={styles.name}>{org.title}</p>
-        <p className={styles.label}>
-          {t('newsroom.count', { count: org.member_count })}
-          {editors.length > 0 &&
-            ` · ${t('newsroom.editors', { names: editors.join(', ').toUpperCase() })}`}
-        </p>
+        <div className={styles.bodyText}>
+          <p className={styles.name}>{org.title}</p>
+          <p className={styles.label}>
+            {t('newsroom.count', { count: org.member_count })}
+            {editors.length > 0 &&
+              ` · ${t('newsroom.editors', { names: editors.join(', ').toUpperCase() })}`}
+          </p>
+        </div>
+        <CharterButton org={org} className={styles.charter} />
       </div>
       {editor && (
         <>
@@ -182,7 +191,6 @@ export function NewsroomPage() {
   const { orgId = '' } = useParams();
   const org = useOrg(orgId);
   const members = useMembers(orgId);
-  const [replay, setReplay] = useState(false);
   if (!org.data || !members.data) return <p role="status">{t('common:shell.loading')}</p>;
   const me = org.data.my_membership.id;
   const sorted = [...members.data].sort(
@@ -226,17 +234,6 @@ export function NewsroomPage() {
           ))}
         </ul>
       </section>
-
-      <Button variant="link" onClick={() => setReplay(true)}>
-        {t('welcome:replay')}
-      </Button>
-      {replay && (
-        <WelcomeDialog
-          org={org.data.title}
-          role={org.data.my_membership.role}
-          onClose={() => setReplay(false)}
-        />
-      )}
     </div>
   );
 }

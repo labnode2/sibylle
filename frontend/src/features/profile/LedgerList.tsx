@@ -1,6 +1,6 @@
 // The member's statement: every movement of their laurels, newest first, with its reason.
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { formatDate, formatNumber } from '../../i18n';
 import { Button } from '../../ui/components';
@@ -9,11 +9,30 @@ import styles from './profile.module.css';
 
 const signed = (value: number) => (value > 0 ? `+${formatNumber(value)}` : formatNumber(value));
 
+/** What the entry is: a reversal that took a result back says so, rather than « correction ». */
+const kindKey = (entry: LedgerEntry) =>
+  entry.kind === 'reversal' && entry.settlement_kind === 'result_cancellation'
+    ? 'ledger.resultCancelled'
+    : `ledger.kind.${entry.kind}`;
+
 function Detail({ orgId, entry }: { orgId: string; entry: LedgerEntry }) {
   const { t } = useTranslation('profile');
+  const { pathname } = useLocation();
+  // A deleted prono's refunds stay in the history, without a link: its page is gone.
+  if (entry.prono?.deleted) {
+    return (
+      <span className={styles.ledgerDetail}>
+        {t('pronos:detail.deletedRef', { question: entry.prono.question })}
+      </span>
+    );
+  }
   if (entry.prono) {
     return (
-      <Link to={`/o/${orgId}/pronos/${entry.prono.id}`} className={styles.ledgerDetail}>
+      <Link
+        to={`/o/${orgId}/pronos/${entry.prono.id}`}
+        state={{ from: pathname }}
+        className={styles.ledgerDetail}
+      >
         {entry.prono.question}
       </Link>
     );
@@ -27,10 +46,23 @@ function Detail({ orgId, entry }: { orgId: string; entry: LedgerEntry }) {
     const day = formatDate(`${week[1]}T12:00:00Z`, { day: 'numeric', month: 'long' });
     return <span className={styles.ledgerDetail}>{t('ledger.runner', { day })}</span>;
   }
+  // « wordle:2026-11-16 », « wordle-streak:2026-11-16 »: the Wordle won that day, and the bonus
+  // its chain of wins paid on top.
+  const wordle =
+    entry.kind === 'minigame' && /^wordle(-streak)?:(\d{4}-\d{2}-\d{2})$/.exec(entry.reason ?? '');
+  if (wordle) {
+    const day = formatDate(`${wordle[2]}T12:00:00Z`, { day: 'numeric', month: 'long' });
+    const key = wordle[1] ? 'ledger.wordleStreak' : 'ledger.wordle';
+    return <span className={styles.ledgerDetail}>{t(key, { day })}</span>;
+  }
   // « pixel:Café »: the word found at Pixel mystère.
   const pixel = entry.kind === 'minigame' && /^pixel:(.+)$/.exec(entry.reason ?? '');
   if (pixel)
     return <span className={styles.ledgerDetail}>{t('ledger.pixel', { word: pixel[1] })}</span>;
+  if (entry.kind === 'pixel_author_bonus')
+    return <span className={styles.ledgerDetail}>{t('ledger.pixelBonus')}</span>;
+  if (entry.kind === 'pixel_author_find')
+    return <span className={styles.ledgerDetail}>{t('ledger.pixelFind')}</span>;
   return entry.reason ? <span className={styles.ledgerDetail}>« {entry.reason} »</span> : null;
 }
 
@@ -49,7 +81,7 @@ export function LedgerList({ orgId }: { orgId: string }) {
           <li key={entry.id} className={styles.ledgerRow}>
             <div className={styles.ledgerText}>
               <span className={styles.ledgerKind}>
-                {t(`ledger.kind.${entry.kind}`)} ·{' '}
+                {t(kindKey(entry))} ·{' '}
                 {formatDate(entry.created_at, { day: 'numeric', month: 'short' }).toUpperCase()}
               </span>
               <Detail orgId={orgId} entry={entry} />

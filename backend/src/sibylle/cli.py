@@ -73,7 +73,8 @@ def _serve(args: argparse.Namespace) -> None:
     """Migrations, then one uvicorn process: the WebSocket hub lives in memory, so a single
     process serves every browser. The visitor's address comes from X-Forwarded-For, trusted
     from the addresses in FORWARDED_ALLOW_IPS (`*` in the container, which only nginx reaches).
-    No access log: no visitor address is written down."""
+    No access log: no visitor address is written down; each request leaves a line of its own
+    (api/request_log.py). `log_config=None` keeps uvicorn's other lines on the JSON handler."""
     import uvicorn
 
     _migrate(args)
@@ -84,6 +85,7 @@ def _serve(args: argparse.Namespace) -> None:
         port=args.port,
         proxy_headers=True,
         access_log=False,
+        log_config=None,
     )
 
 
@@ -305,7 +307,7 @@ def build_parser() -> argparse.ArgumentParser:
     pay_parser.add_argument("--org", type=uuid.UUID, help="identifiant d'une rédaction")
     reveal_parser = games_commands.add_parser(
         "reveal-pixel",
-        help="dévoile les pixels du matin et lance les dessins suivants (toutes, ou une rédaction)",
+        help="dévoile les pixels, termine et lance les dessins (toutes, ou une rédaction)",
     )
     reveal_parser.add_argument("--org", type=uuid.UUID, help="identifiant d'une rédaction")
 

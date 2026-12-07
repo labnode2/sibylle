@@ -28,6 +28,12 @@ export const ICONS = {
     'M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM5 3h2v5h-2zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h1v6h-1zM10 5h1v6h-1zM1 11h10v1h-10z',
   // A browser's menu: three dots, one above the other.
   menu: 'M5 1h2v2h-2zM5 5h2v2h-2zM5 9h2v2h-2z',
+  // Pixel mystère's museum: a temple front, its pediment over four columns and two steps.
+  museum:
+    'M5 0h2v1h-2zM3 1h2v1h-2zM7 1h2v1h-2zM1 2h2v1h-2zM9 2h2v1h-2zM0 3h12v1h-12zM1 4h1v6h-1zM4 4h1v6h-1zM7 4h1v6h-1zM10 4h1v6h-1zM1 10h10v1h-10zM0 11h12v1h-12z',
+  // A slideshow's play and pause.
+  play: 'M2 1h2v1h-2zM2 2h4v1h-4zM2 3h6v1h-6zM2 4h8v1h-8zM2 5h9v2h-9zM2 7h8v1h-8zM2 8h6v1h-6zM2 9h4v1h-4zM2 10h2v1h-2z',
+  pause: 'M2 1h3v10h-3zM7 1h3v10h-3z',
 } as const;
 
 export type IconName = keyof typeof ICONS;

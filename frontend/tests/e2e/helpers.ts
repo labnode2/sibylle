@@ -24,7 +24,7 @@ export function emailOf(page: Page): string {
 
 // The local Keycloak (`make keycloak`) and its admin, admin / admin (keycloak/dev.sh): what an
 // administrator does in its console.
-const KEYCLOAK = process.env.KEYCLOAK_URL ?? 'http://localhost:8280';
+export const KEYCLOAK = process.env.KEYCLOAK_URL ?? 'http://localhost:8280';
 
 /** A call to the admin API of the realm `sibylle`, as the local Keycloak's admin. */
 export async function keycloakAdmin(method: string, path: string): Promise<Response> {
@@ -78,6 +78,30 @@ export async function keycloakLinkInMail(to: string, subject: string, count = 1)
   return link;
 }
 
+/** The text of the newest e-mail sent to `to` whose subject holds `subject` (Sibylle's own
+ *  e-mails, which the worker's jobs send to Mailpit too). */
+export async function mailIn(to: string, subject: string): Promise<string> {
+  let text = '';
+  await expect
+    .poll(
+      async () => {
+        const query = new URLSearchParams({ query: `to:"${to}" subject:"${subject}"` });
+        const found = (await (await fetch(`${MAILPIT}/api/v1/search?${query}`)).json()) as {
+          messages: { ID: string }[];
+        };
+        if (found.messages.length === 0) return false;
+        const newest = (await (
+          await fetch(`${MAILPIT}/api/v1/message/${found.messages[0]!.ID}`)
+        ).json()) as { Text: string };
+        text = newest.Text;
+        return true;
+      },
+      { message: `an e-mail « ${subject} » to ${to}`, timeout: 15_000 },
+    )
+    .toBe(true);
+  return text;
+}
+
 /** Back on Sibylle from Keycloak's pages, past the server's way back (/api/auth/callback). */
 export async function backOnSibylle(page: Page, testInfo: TestInfo): Promise<void> {
   const app = new URL(testInfo.project.use.baseURL!).origin;
@@ -86,7 +110,8 @@ export async function backOnSibylle(page: Page, testInfo: TestInfo): Promise<voi
 
 /** A fresh browser context (its own cookies), signed up as a new account on the sign-up page of
  *  the local Keycloak (`make keycloak`), and back on `startAt`, signed in. A page behind a
- *  session sends the visitor to Keycloak's sign-in page, which leads to the sign-up. */
+ *  session sends the visitor to Keycloak's sign-in page, which leads to the sign-up; an
+ *  invitation link offers « Créer un compte » itself. */
 export async function newPerson(
   browser: Browser,
   testInfo: TestInfo,
@@ -120,7 +145,7 @@ export async function signUpOnKeycloak(
   await page.getByLabel('Prénom').fill(firstName);
   await page.getByLabel('Nom', { exact: true }).fill('Test');
   await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Mot de passe').fill(PASSWORD);
+  await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await backOnSibylle(page, testInfo);
   if (!welcome) {
@@ -156,7 +181,7 @@ export function notes(page: Page): Locator {
 /** The newsroom's settings: the editor reaches them from « La rédaction ». */
 export async function openSettings(page: Page): Promise<void> {
   // Their names may end with the count of open reports.
-  await page.getByRole('link', { name: /^(LA )?RÉDACTION( |$)/ }).click();
+  await page.getByRole('link', { name: /^(LA )?RÉDACTION(,|$)/ }).click();
   await page.getByRole('link', { name: /^Réglages de la rédaction( |$)/ }).click();
 }
 
@@ -181,6 +206,15 @@ export function resetClock(): void {
   sibylle('clock', 'set', new Date().toISOString().replace('Z', '+00:00'));
 }
 
+/** Sends every notification due, as the worker does each minute: in batches, until none is
+ *  left (those queued by the other tests too). */
+export function dispatchNotifications(): void {
+  for (let batch = 0; batch < 100; batch += 1) {
+    if (/: 0\s*$/.test(sibylle('jobs', 'run', 'dispatch_notifications'))) return;
+  }
+  throw new Error('dispatch_notifications still had notifications after 100 batches');
+}
+
 /** Moves the simulated clock and lets the worker open and close the pronos. */
 export function advanceClock(duration: string): void {
   sibylle('clock', 'advance', duration);
@@ -196,7 +230,7 @@ export type ApiAnswer = { status: number; body: Json };
 /** Calls the API from the page itself, with its session, the way the interface would. */
 export async function call(
   page: Page,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
   url: string,
   body?: object,
 ): Promise<ApiAnswer> {

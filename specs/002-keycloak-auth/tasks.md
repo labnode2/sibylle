@@ -11,7 +11,7 @@ description: "Liste des tâches pour passer la connexion de Sibylle à Keycloak"
 
 **Tests**: inclus. Le principe IV veut les contrats testés avant le code : dans chaque histoire, les tâches de test passent avant l'implémentation et doivent d'abord échouer. Les tests de contrat simulent Keycloak (`backend/tests/keycloak_fake.py`) ; les parcours Playwright passent par les vraies pages du thème, avec `make keycloak`.
 
-**Organisation**: par histoire de la spécification (US1 à US6), dans l'ordre des jalons du plan. Le travail se fait sur `main`, sans branche. Les tâches du dépôt voisin labnode2/docker (`/home/dev/Documents/github/docker`) y font leurs propres commits.
+**Organisation**: par histoire de la spécification (US1 à US6), dans l'ordre des jalons du plan. Le travail se fait sur `main`, sans branche. Les tâches du dépôt voisin labnode2/infra (`/home/dev/Documents/github/infra`) y font leurs propres commits.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -250,7 +250,7 @@ passage par Keycloak. Le dialogue de suppression explique `identity_unavailable`
 
 **Independent Test**: les vérifications « En production » de quickstart.md, et une restauration de `keycloak-db` sur une machine d'essai.
 
-- [X] T044 [P] [US6] Dans labnode2/docker (`/home/dev/Documents/github/docker`), mettre en place le réseau partagé `keycloak` :
+- [X] T044 [P] [US6] Dans labnode2/infra (`/home/dev/Documents/github/infra`), mettre en place le réseau partagé `keycloak` :
   - `setup.sh` le crée (`docker network create --internal keycloak`) dans l'étape « Shared networks » ;
   - `dev-external/keycloak/docker-compose.yaml` y met le service `keycloak`, en plus de `proxy` et `internal` ;
   - le tableau des réseaux de `NETWORK.md` et les notes de `CLAUDE.md` le décrivent.
@@ -265,7 +265,7 @@ passage par Keycloak. Le dialogue de suppression explique `identity_unavailable`
 - [X] T046 [US6] Dans `deploy/compose.prod.yml`, faire rejoindre à `api`, et à lui seul, le réseau externe `keycloak` (le `worker` ne parle pas à Keycloak, research.md K4), et poser `KEYCLOAK_INTERNAL_URL: http://keycloak:8080` dans `x-backend-env`. Mettre à jour le test de `backend/tests/unit/test_deploy.py`. À déployer seulement après T044 sur la VM : sans le réseau, `update.sh` échoue.
 - [X] T047 [P] [US6] Dans `deploy/backup/backup.sh` (en anglais), ajouter chaque nuit et avant chaque déploiement un `pg_dump` de `keycloak-db` (`docker exec keycloak-db pg_dump --username=keycloak --dbname=keycloak --format=custom`) vers `<base>.keycloak.dump`, chiffré par age et envoyé au VPS avec les autres fichiers. Dans `deploy/backup/restore.sh`, ajouter `--keycloak <fichier>`, qui restaure dans `keycloak-db`, Keycloak arrêté.
 - [X] T048 [US6] Dans `deploy/README.md` (en anglais), écrire « Switching sign-in to Keycloak », les étapes de research.md K13 avec leurs commandes, ainsi que la sauvegarde et la restauration de Keycloak. ⚠️ Ce fichier a des modifications non commitées de l'utilisateur : regarder d'abord `git diff deploy/README.md` et lui demander de les commiter, ou écrire par-dessus sans les écraser ; ne jamais les inclure dans un commit sans son accord.
-- [X] T049 [US6] Répéter la restauration de `keycloak-db` depuis une sauvegarde sur une machine d'essai : un Keycloak jetable avec le compose de labnode2/docker, comme les essais du 7 novembre. Vérifier qu'un compte s'y connecte, puis noter le résultat dans `deploy/README.md` (SC-007).
+- [X] T049 [US6] Répéter la restauration de `keycloak-db` depuis une sauvegarde sur une machine d'essai : un Keycloak jetable avec le compose de labnode2/infra, comme les essais du 7 novembre. Vérifier qu'un compte s'y connecte, puis noter le résultat dans `deploy/README.md` (SC-007).
 - [ ] T050 [US6] Faire la bascule avec l'utilisateur, en suivant `deploy/README.md` :
   - sauvegarde ;
   - T044 sur la VM ;
@@ -278,7 +278,7 @@ passage par Keycloak. Le dialogue de suppression explique `identity_unavailable`
 **Checkpoint**: SC-002 et SC-007 vérifiés ; les parcours de US1 à US5 marchent en production.
 
 **Fait le 7 novembre**, sauf T050, la bascule elle-même, qu'Emile fait en suivant la section 9 de
-`deploy/README.md`. T044 : les changements de labnode2/docker attendent leur commit dans ce dépôt.
+`deploy/README.md`. T044 : les changements de labnode2/infra attendent leur commit dans ce dépôt.
 T045 : essayé sur un Keycloak jetable, après la version d'avant appliquée comme en production ;
 le plan ne change que l'adresse back-channel et les adresses de retour du client, et ajoute ses
 portées ; le secret du client ne change pas, ce qui permet de l'écrire dans `.env` avant le
@@ -362,6 +362,6 @@ Le MVP reste local : la production ne bascule qu'une fois, avec tout le reste (U
 
 - [P] = autres fichiers, pas de dépendance à une tâche en cours.
 - Vérifier que les tests échouent avant d'écrire le code.
-- Les commits se font sur `main`, quand l'utilisateur le demande ; ceux de labnode2/docker dans ce dépôt.
+- Les commits se font sur `main`, quand l'utilisateur le demande ; ceux de labnode2/infra dans ce dépôt.
 - `deploy/README.md` porte des modifications non commitées de l'utilisateur (T048) : ne pas les mêler à un commit.
 - Le code et les commentaires de `deploy/` et des workflows sont en anglais ; l'interface, les spécifications et le `Makefile` en français.

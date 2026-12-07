@@ -1,13 +1,14 @@
 // The frame of a newsroom's pages (canvas pages « Mobile » and « Ordinateur »). On a phone: the
 // page itself, then four tabs at the bottom; only la une shows the newspaper's title, the other
 // pages a top line of their own. On a computer: the date bar, then the large title and the
-// navigation on la une, or the title in one line with the navigation on the other pages.
+// navigation on la une, « Tuto » at its left, or the title in one line with the navigation on the
+// other pages.
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useMatch, useMatches, useParams } from 'react-router';
 
 import { formatDate } from '../i18n';
-import { CountBadge, Logo, Masthead, Rule, TabBar, type Tab } from '../ui/components';
+import { CountBadge, countedName, Logo, Masthead, Rule, TabBar, type Tab } from '../ui/components';
 import styles from './shell.module.css';
 
 function subscribeOnline(callback: () => void) {
@@ -43,16 +44,21 @@ export type ShellSlots = {
   account?: ReactNode;
   /** Right side of the desktop navigation (the newsroom's small card, to change newsroom). */
   newsroom?: ReactNode;
+  /** Left side of la une's desktop navigation (« Tuto », to read the game's bases again). */
+  tuto?: ReactNode;
   /** « N° 305 »: the day of the newsroom's life, before the date. */
   issue?: number;
   /** For the editor, the open reports, counted beside « La rédaction ». */
   reports?: number;
+  /** The notifications still waiting in the pronos (a new prono, a result, a tag…), counted
+   *  beside « Pronos »: the list then shows on which filter and which prono they are. */
+  unread?: number;
 };
 
 /** A route's `handle`: `bare` pages (an editor, a form with its own header) have no tabs. */
 export type RouteHandle = { bare?: boolean };
 
-export function AppShell({ account, newsroom, issue, reports = 0 }: ShellSlots) {
+export function AppShell({ account, newsroom, tuto, issue, reports = 0, unread = 0 }: ShellSlots) {
   const { t } = useTranslation();
   const { orgId = '' } = useParams();
   const base = `/o/${orgId}`;
@@ -60,7 +66,13 @@ export function AppShell({ account, newsroom, issue, reports = 0 }: ShellSlots) 
   const bare = useMatches().some((match) => (match.handle as RouteHandle | undefined)?.bare);
   const tabs: (Tab & { long: string })[] = [
     { to: base, label: t('tabs.une'), long: t('tabs.une'), icon: 'home', end: true },
-    { to: `${base}/pronos`, label: t('tabs.pronos'), long: t('tabs.pronosLong'), icon: 'ball' },
+    {
+      to: `${base}/pronos`,
+      label: t('tabs.pronos'),
+      long: t('tabs.pronosLong'),
+      icon: 'ball',
+      badge: { count: unread, label: t('tabs.unread', { count: unread }) },
+    },
     {
       to: `${base}/redaction`,
       label: t('tabs.newsroom'),
@@ -83,6 +95,7 @@ export function AppShell({ account, newsroom, issue, reports = 0 }: ShellSlots) 
           key={tab.to}
           to={tab.to}
           end={tab.end}
+          aria-label={countedName(tab.long, tab.badge)}
           className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navLinkActive : ''}`}
         >
           <span>{tab.long}</span>
@@ -103,7 +116,7 @@ export function AppShell({ account, newsroom, issue, reports = 0 }: ShellSlots) 
           <>
             <Masthead size="large" />
             <div className={styles.navBar}>
-              <span />
+              <span className={`${styles.slot} ${styles.tuto}`}>{tuto}</span>
               {nav}
               <span className={styles.slot}>{newsroom}</span>
             </div>

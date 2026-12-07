@@ -1,21 +1,25 @@
-// US8: push notifications offered after a bet, then the switches of the profile. The device's
-// push side is a stand-in: Playwright's Chromium cannot subscribe to a real push service, and the
-// development server has no service worker.
+// US8: push notifications offered after a bet, then the switches of the profile; and in the app,
+// the bubbles of the menus that lead to a notification. The device's push side is a stand-in:
+// Playwright's Chromium cannot subscribe to a real push service, and the development server has
+// no service worker.
 import { expect, test, type Page } from '@playwright/test';
 
 import {
   backOnSibylle,
   call,
   createNewsroom,
+  dispatchNotifications,
   emailOf,
   invitationPath,
   joinWith,
   keycloakLinkInMail,
+  mailIn,
   newPerson,
   notes,
   orgIdOf,
   publishProno,
   resetClock,
+  sibylle,
 } from './helpers';
 
 test.beforeEach(resetClock);
@@ -145,7 +149,7 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
   await bet(cami, orgId, second.id);
   await expect(offer).toBeHidden();
 
-  // In her settings: this device, then the eight switches.
+  // In her settings: this device, then the switches, two per kind.
   await cami.goto('/compte#notifications');
   const settings = cami.getByRole('region', { name: 'NOTIFICATIONS' });
   await expect(settings).toContainText('ne sont pas activées sur cet appareil');
@@ -173,6 +177,11 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
     'aria-checked',
     'true',
   );
+  // The Wordle reminder at 18:00 waits for her to turn it on.
+  await expect(settings.getByRole('switch', { name: 'Rappel du Wordle par push' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
 
   // Off on this device: the server forgets it.
   const forgotten = cami.waitForResponse(
@@ -184,10 +193,12 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
 });
 
 // US2 of specs/002-keycloak-auth: Keycloak sends the address check at sign-up and again from the
-// settings; its link confirms the address and opens the notification e-mails.
+// settings; its link confirms the address and opens the notification e-mails. Then the first
+// one: the Wordle reminder at 18:00 (card #92), once she turns it on.
 test("the address check of Keycloak's e-mail opens the notification e-mails", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(90_000);
   const SUBJECT = 'Confirme ton adresse pour Sibylle';
   const cami = await newPerson(browser, testInfo, 'Camille');
   const email = emailOf(cami);
@@ -218,4 +229,114 @@ test("the address check of Keycloak's e-mail opens the notification e-mails", as
   // Landed here without a newsroom, the way home is still there.
   await cami.getByRole('link', { name: "Retour à l'accueil" }).click();
   await expect(cami.getByRole('heading', { name: 'Bienvenue sur Sibylle' })).toBeVisible();
+
+  // In her newsroom, the Wordle reminder by e-mail, off until she turns it on.
+  await createNewsroom(cami, 'Gazette du soir', 'Cami');
+  const orgId = orgIdOf(cami);
+  await cami.goto('/compte#notifications');
+  const wordle = settings.getByRole('switch', { name: 'Rappel du Wordle par e-mail' });
+  await expect(wordle).toHaveAttribute('aria-checked', 'false');
+  const saved = cami.waitForResponse(
+    (r) => r.url().endsWith('/api/me/notification-prefs') && r.request().method() === 'PUT',
+  );
+  await wordle.click();
+  expect((await saved).status()).toBe(200);
+  await expect(wordle).toHaveAttribute('aria-checked', 'true');
+
+  // 18:30 in Paris today (19:30 in summer), her Wordle not played: the worker sends it.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
+  sibylle('clock', 'set', `${today}T18:30:00+01:00`);
+  expect(sibylle('jobs', 'run', 'wordle_reminders')).toMatch(/^wordle_reminders: [1-9]/);
+  dispatchNotifications();
+  const mail = await mailIn(email, 'Gazette du soir · Wordle');
+  expect(mail).toContain("Tu n'as pas encore joué au Wordle du jour : le mot change à minuit.");
+  expect(mail).toContain(`/o/${orgId}/jeux/wordle`);
+});
+
+test('bubbles lead to a new prono without a reload, and go once it is opened', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const ines = await newPerson(browser, testInfo, 'Inès');
+  await createNewsroom(ines, 'Sophia Office', 'Inès');
+  const orgId = orgIdOf(ines);
+  const cami = await newPerson(browser, testInfo, 'Camille', await invitationPath(ines));
+  await joinWith(cami, 'Cami');
+  await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
+  // « Pronos », in the tab bar or in the navigation: no count yet, and no tab of their own.
+  const pronos = cami
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: /^(LES )?PRONOS(,|$)/ });
+  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+  await expect(cami.getByRole('link', { name: /notification/i })).toHaveCount(0);
+
+  // Inès publishes: Cami's « Pronos » counts it at once.
+  await publishProno(ines, orgId, { question: 'Nice ou Monaco samedi ?' });
+  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS, 1 notification non lue$/);
+
+  // The bubbles lead to the filter, then to the prono.
+  await pronos.click();
+  await expect(cami.getByRole('button', { name: 'OUVERTS, 1 notification non lue' })).toBeVisible();
+  const item = cami.getByRole('link', { name: /Nice ou Monaco samedi/ });
+  await expect(item).toHaveAccessibleName(/1 notification non lue/);
+  await item.click();
+  await expect(cami.getByRole('heading', { name: 'Nice ou Monaco samedi' })).toBeVisible();
+
+  // Opened: its bubbles go, here and back in the list.
+  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+  await cami.goBack();
+  await expect(cami.getByRole('button', { name: 'OUVERTS', exact: true })).toBeVisible();
+  await expect(item).not.toHaveAccessibleName(/non lue/);
+});
+
+test("a newsroom's bubble leads down to its prono, and goes once it is opened", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const ines = await newPerson(browser, testInfo, 'Inès');
+  await createNewsroom(ines, 'Sophia Office', 'Inès');
+  const orgId = orgIdOf(ines);
+  const cami = await newPerson(browser, testInfo, 'Camille', await invitationPath(ines));
+  await joinWith(cami, 'Cami');
+  await expect(cami.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();
+  // Then a newsroom of her own, where she is when Inès publishes.
+  await cami.goto('/bienvenue');
+  await createNewsroom(cami, 'Antibes Matin', 'Cami');
+  // The newsroom's card is in the navigation on a computer, on la une on a phone.
+  const card = (title: string) =>
+    cami.getByRole('button', { name: new RegExp(`^${title}.*Changer de rédaction$`) }).filter({
+      visible: true,
+    });
+  const menu = cami.getByRole('list', { name: 'Mes rédactions' });
+  const nav = cami.getByRole('navigation', { name: 'Navigation principale' });
+  const pronos = nav.getByRole('link', { name: /^(LES )?PRONOS(,|$)/ });
+  await expect(card('Antibes Matin')).not.toHaveAccessibleName(/notification/);
+
+  // Inès publishes: Cami's card counts it at once, and its menu says in which newsroom.
+  await publishProno(ines, orgId, { question: 'Nice ou Monaco samedi ?' });
+  await expect(card('Antibes Matin')).toHaveAccessibleName(
+    /1 notification dans tes autres rédactions/,
+  );
+  await card('Antibes Matin').click();
+  await expect(menu.getByRole('link', { name: 'Antibes Matin', exact: true })).toBeVisible();
+  await menu.getByRole('link', { name: 'Sophia Office, 1 notification', exact: true }).click();
+
+  // There, « Pronos », then its filter, then the prono.
+  await expect(cami.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();
+  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS, 1 notification non lue$/);
+  await pronos.click();
+  await cami.getByRole('button', { name: 'OUVERTS, 1 notification non lue' }).click();
+  const item = cami.getByRole('link', { name: /Nice ou Monaco samedi/ });
+  await expect(item).toHaveAccessibleName(/1 notification non lue/);
+  await item.click();
+  await expect(cami.getByRole('heading', { name: 'Nice ou Monaco samedi' })).toBeVisible();
+  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+
+  // Opened: the newsroom's bubble goes too, in its menu and seen from the other newsroom.
+  await nav.getByRole('link', { name: 'LA UNE', exact: true }).click();
+  await card('Sophia Office').click();
+  await expect(menu.getByRole('link', { name: 'Sophia Office', exact: true })).toBeVisible();
+  await menu.getByRole('link', { name: 'Antibes Matin', exact: true }).click();
+  await expect(cami.getByRole('heading', { name: 'La une de Antibes Matin' })).toBeVisible();
+  await expect(card('Antibes Matin')).not.toHaveAccessibleName(/notification/);
 });

@@ -1,4 +1,5 @@
-"""The games of the week: the ball's race (US9), Pixel mystère (US10) and their planning (US12)."""
+"""The games of the week: the ball's race (US9), Pixel mystère (US10) and their planning (US12);
+Wordle, and its level, set with the planning."""
 
 import uuid
 from datetime import date
@@ -15,12 +16,16 @@ from sibylle.api.schemas import (
     GamesIn,
     PixelGuessIn,
     PixelGuessOut,
+    PixelMuseumItem,
     PixelPuzzleIn,
     PixelQueueItem,
     PixelStatus,
     RunFinished,
     RunFinishIn,
     RunStarted,
+    WordleGuessIn,
+    WordleLevelIn,
+    WordleStatus,
 )
 from sibylle.db.models import Membership
 from sibylle.domain.permissions import Action
@@ -50,6 +55,18 @@ async def finish_run(
     return RunFinished.model_validate(result)
 
 
+@router.get("/wordle")
+async def get_wordle(org_id: uuid.UUID, member: CurrentMember, session: Db) -> WordleStatus:
+    return WordleStatus.model_validate(await minigames.wordle_status(session, member))
+
+
+@router.post("/wordle/guesses")
+async def wordle_guess(
+    org_id: uuid.UUID, body: WordleGuessIn, member: CurrentMember, session: Db
+) -> WordleStatus:
+    return WordleStatus.model_validate(await minigames.wordle_guess(session, member, body.word))
+
+
 @router.get("/pixel")
 async def get_pixel(org_id: uuid.UUID, member: CurrentMember, session: Db) -> PixelStatus | None:
     status = await minigames.pixel_status(session, member)
@@ -63,6 +80,15 @@ async def guess(
     return PixelGuessOut.model_validate(await minigames.guess(session, member, body.word))
 
 
+@router.get("/pixel/museum")
+async def get_museum(
+    org_id: uuid.UUID, member: CurrentMember, session: Db
+) -> list[PixelMuseumItem]:
+    return [
+        PixelMuseumItem.model_validate(item) for item in await minigames.museum(session, member)
+    ]
+
+
 @router.get("/pixel/puzzles")
 async def get_queue(org_id: uuid.UUID, member: CurrentMember, session: Db) -> list[PixelQueueItem]:
     return [PixelQueueItem.model_validate(item) for item in await minigames.queue(session, member)]
@@ -72,7 +98,9 @@ async def get_queue(org_id: uuid.UUID, member: CurrentMember, session: Db) -> li
 async def post_puzzle(
     org_id: uuid.UUID, body: PixelPuzzleIn, member: CurrentMember, session: Db
 ) -> PixelQueueItem:
-    puzzle = await minigames.post_puzzle(session, member, body.drawing.model_dump(), body.word)
+    puzzle = await minigames.post_puzzle(
+        session, member, body.drawing.model_dump(), body.word, body.other_words
+    )
     mine = next(
         (item for item in await minigames.queue(session, member) if item["puzzle_id"] == puzzle.id),
         None,
@@ -113,4 +141,12 @@ async def delete_week(
     org_id: uuid.UUID, week_start: date, editor: Planner, session: Db
 ) -> GameSchedule:
     await game_schedule.unplan_week(session, editor.org_id, week_start)
+    return await _schedule(session, editor)
+
+
+@router.put("/wordle/level")
+async def put_wordle_level(
+    org_id: uuid.UUID, body: WordleLevelIn, editor: Planner, session: Db
+) -> GameSchedule:
+    await minigames.set_wordle_level(session, editor.org_id, body.level)
     return await _schedule(session, editor)

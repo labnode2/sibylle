@@ -10,8 +10,10 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from sibylle import clock
@@ -20,6 +22,7 @@ from sibylle.domain.content import REACTION_KINDS
 
 KINDS = "'choice', 'yes_no', 'number', 'date'"
 STATES = "'proposed', 'rejected', 'scheduled', 'open', 'closed', 'resolved', 'cancelled'"
+SETTLEMENT_KINDS = "'resolution', 'correction', 'cancellation', 'result_cancellation'"
 
 
 class Section(Base):
@@ -85,6 +88,10 @@ class Prono(Base):
     resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memberships.id"))
     cancelled_at: Mapped[datetime | None]
     cancelled_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memberships.id"))
+    # A cancelled prono deleted from the lists: only a mark, since its ledger entries and
+    # settlements still point to it. Every read of the newsroom's pronos leaves it out.
+    deleted_at: Mapped[datetime | None]
+    deleted_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("memberships.id"))
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
     updated_at: Mapped[datetime] = mapped_column(
         default=lambda: clock.now(), onupdate=lambda: clock.now()
@@ -156,15 +163,18 @@ class Bet(Base):
 
 
 class Settlement(Base):
-    """One settlement of a prono: its resolution, a correction or its cancellation (J1).
+    """One settlement of a prono: its resolution, a correction, the cancellation of its result
+    or its own cancellation (J1).
 
     Every ledger entry it writes points to it. A correction or a cancellation reverses the
-    previous settlement's entries and marks it with `reversed_by_id`.
+    previous settlement's entries and marks it with `reversed_by_id`. A result cancellation
+    only reverses them: it pays nothing, so nothing ever reverses it, and the prono waits for a
+    new result (or its cancellation) with no settlement in force.
     """
 
     __tablename__ = "settlements"
     __table_args__ = (
-        CheckConstraint("kind IN ('resolution', 'correction', 'cancellation')", name="kind"),
+        CheckConstraint(f"kind IN ({SETTLEMENT_KINDS})", name="kind"),
         CheckConstraint("seq >= 1", name="seq"),
         UniqueConstraint("prono_id", "seq"),
     )
@@ -234,6 +244,10 @@ class Message(Base):
     prono_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pronos.id"))
     membership_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("memberships.id"), index=True)
     body: Mapped[str] = mapped_column(Text)
+    # The members tagged with « @pseudo » in the body (their memberships' ids).
+    mentions: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(Uuid), default=list, server_default=text("'{}'")
+    )
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 
 

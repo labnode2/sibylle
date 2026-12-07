@@ -36,7 +36,7 @@ PostgreSQL 18. Identifiants `uuid` (v7, triables par date) sauf mention contrair
 
 ### notification_prefs (préférences de notification)
 
-PK (`account_id`, `type`, `channel`) ; `type` ∈ `new_prono`, `closing_soon`, `result`, `designation_reminder` ; `channel` ∈ `push`, `email` ; `enabled` (vrai par défaut, ligne créée à la première modification).
+PK (`account_id`, `type`, `channel`) ; `type` ∈ `new_prono`, `closing_soon`, `result`, `designation_reminder`, `report`, `mention`, `discussion`, `wordle_reminder` ; `channel` ∈ `push`, `email` ; `enabled` (ligne créée à la première modification ; sans ligne, l'interrupteur est allumé, sauf ceux de `wordle_reminder`, coupés tant qu'on ne les allume pas).
 
 ### push_subscriptions
 
@@ -101,7 +101,7 @@ Règles : au moins un `editor` actif par organisation qui a des membres actifs ;
 | id | uuid | PK |
 | org_id, section_id | uuid | la rubrique appartient à la même organisation |
 | number | integer | numéro du prono dans sa rédaction, à partir de 1, propositions comprises ; unique (`org_id`, `number`) ; pris sous le verrou de la ligne de la rédaction |
-| kind | PronoKind | non modifiable après le premier pari |
+| kind | PronoKind | non modifiable après le premier pari (comme les choix, `open_ended`, `base_gain`, `number_unit` et `opens_at`) |
 | question | text | 5 à 200 caractères |
 | link_url | text | `https` seulement, facultatif |
 | image_id | uuid | → uploads, facultatif |
@@ -120,6 +120,7 @@ Règles : au moins un `editor` actif par organisation qui a des membres actifs ;
 | result_number | numeric(14,2) | pour `number` |
 | result_date | date | pour `date` |
 | resolved_at, resolved_by, cancelled_at, cancelled_by | | |
+| deleted_at, deleted_by | timestamptz, uuid | prono annulé supprimé par la rédaction en chef : une marque, la ligne reste (le registre et les règlements s'y réfèrent) ; toute lecture des pronos de la rédaction l'exclut |
 | created_at, updated_at | timestamptz | |
 
 Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`, `section_id`).
@@ -130,7 +131,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 
 ### prono_events (historique d'un prono)
 
-`id`, `prono_id`, `kind` (`created`, `proposed`, `validated`, `rejected`, `edited`, `opened`, `closed`, `relaunched`, `resolved`, `corrected`, `cancelled`), `actor_membership_id`, `data` (jsonb : anciennes et nouvelles dates, résultat…), `created_at`. Sert à l'édition spéciale et à l'audit.
+`id`, `prono_id`, `kind` (`created`, `proposed`, `validated`, `rejected`, `edited`, `opened`, `closed`, `relaunched`, `resolved`, `corrected`, `cancelled`, `deleted`), `actor_membership_id`, `data` (jsonb : anciennes et nouvelles dates, résultat…), `created_at`. Sert à l'édition spéciale, à l'audit et à l'historique des modifications sur la page du prono. Un `edited` garde ce qui a changé, dans l'ordre de la page : `{"changes": [{"field", "before", "after"}]}`, avec `field` ∈ `question`, `section` (par son nom), `kind`, `options` (les libellés), `number_unit`, `base_gain`, `open_ended`, `opens_at`, `closes_at`, `result_expected_at`, `link_url`, `image` (l'id de l'upload) ; les instants en ISO 8601. Une modification qui ne change rien n'en écrit pas. Un `closed` posé à la main (« Clore les paris maintenant ») garde son auteur et `{"previous_closes_at", "closes_at"}` (la clôture prévue jusque-là, puis l'heure de la clôture) ; celui du `worker` n'a ni auteur ni données.
 
 ### bets (pari)
 
@@ -141,7 +142,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 | option_id | uuid | pour `choice` et `yes_no` ; option du même prono |
 | number_value | numeric(14,2) | pour `number` |
 | date_value | date | pour `date` ; strictement après le jour du pari si `open_ended` |
-| stake | integer | 0 ≤ `stake` ≤ solde au moment du pari |
+| stake | integer | 1 ≤ `stake` ≤ solde au moment du pari (0 pour les paris « sans mise » faits avant cette règle, gardés tels quels) |
 | rank | integer | rang d'arrivée, ≥ 1, unique par prono |
 | placed_at | timestamptz | heure du serveur |
 | superseded_at, superseded_by_id | | pari remplacé (prono de date « sans fin ») |
@@ -153,7 +154,7 @@ Contraintes : un seul pari actif par membre et par prono (index unique partiel `
 
 ### settlements (règlement)
 
-`id`, `prono_id`, `seq` (1, 2, … par prono), `kind` (`resolution`, `correction`, `cancellation`), `result` (jsonb : options correctes ou valeur réelle), `created_by`, `created_at`, `reversed_by_id` (→ settlements, posé quand une correction ou une annulation l'annule). Toutes les écritures du registre d'un règlement y sont rattachées.
+`id`, `prono_id`, `seq` (1, 2, … par prono), `kind` (`resolution`, `correction`, `cancellation`, `result_cancellation`), `result` (jsonb : options correctes ou valeur réelle), `created_by`, `created_at`, `reversed_by_id` (→ settlements, posé quand une correction, une annulation du résultat ou une annulation l'annule). Toutes les écritures du registre d'un règlement y sont rattachées. Un `result_cancellation` ne fait qu'annuler les gains du règlement en vigueur : il ne verse rien, rien ne l'annule ensuite, et le prono n'a plus de règlement en vigueur jusqu'à sa prochaine désignation ou son annulation.
 
 ### Transitions d'état d'un prono
 
@@ -163,19 +164,28 @@ proposed ──validation──▶ scheduled ──opens_at──▶ open ──
     └──refus──▶ rejected                              │                  └──relance──▶ open      └──correction──▶ resolved
                                                       └──désignation (date « sans fin »)──▶ resolved
 scheduled | open | closed | resolved ──annulation (rédaction en chef)──▶ cancelled
+resolved ──annulation du résultat (rédaction en chef)──▶ closed (open pour une date « sans fin »)
+open ──clôture anticipée (journaliste, rédaction en chef)──▶ closed
 ```
 
 | Transition | Qui | Conditions |
 |---|---|---|
 | validation, refus | journaliste, rédaction en chef | état `proposed` |
 | ouverture, clôture | `worker` | heure atteinte |
-| désignation | journaliste, rédaction en chef | état `closed`, ou `open` pour une date « sans fin » ; au moins une bonne réponse |
+| clôture anticipée | journaliste, rédaction en chef | état `open`, pas une date « sans fin » |
+| désignation | journaliste, rédaction en chef | état `closed`, ou `open` pour une date « sans fin » ; au moins une bonne réponse ; à tout moment, même avant `result_expected_at` |
 | relance | journaliste, rédaction en chef | état `closed` ; nouvelle `closes_at` future |
 | correction | rédaction en chef | état `resolved` ; résultat différent |
+| annulation du résultat | rédaction en chef | état `resolved` |
 | annulation | rédaction en chef | état `scheduled`, `open`, `closed` ou `resolved` |
-| modification | créateur journaliste, rédaction en chef | `bet_count = 0` et état `proposed`, `scheduled` ou `open` |
+| suppression | rédaction en chef | état `cancelled` ; pose `deleted_at` sans changer l'état |
+| modification | créateur journaliste, rédaction en chef | tout : `bet_count = 0` et état `proposed`, `scheduled` ou `open` ; en partie (question, rubrique, lien, image, clôture repoussée, résultat attendu) : `bet_count > 0` et état `open` ou `closed` (la clôture d'un prono `closed` reste : la relance le rouvre) |
 
 Une relance remet `state = open`, change `closes_at` (et `result_expected_at`), incrémente `relaunch_count` et garde les paris et leur rang.
+
+Une clôture anticipée (« Clore les paris maintenant ») passe le prono à `closed` comme le `worker` à l'heure prévue : les paris s'arrêtent tout de suite, et ceux déjà faits restent. `closes_at` devient l'heure de la clôture (une clôture prévue déjà passée, que le `worker` n'a pas encore traitée, reste telle quelle) ; l'historique note `closed` avec l'ancienne et la nouvelle valeur. `result_expected_at` ne change pas : la validation la veut après la clôture prévue, donc après la nouvelle. Le résultat peut ensuite être désigné tout de suite ; les rappels de désignation, eux, attendent toujours `result_expected_at` (ou le lendemain de la clôture) et ne partent pas pour un prono déjà résolu.
+
+Une annulation du résultat reprend les gains du règlement en vigueur (écritures `reversal` d'un règlement `result_cancellation`), remet les paris en attente (`outcome = pending`, `payout = 0`, `settled_at` vide) en gardant leurs mises, vide le résultat, `resolved_at` et `resolved_by`, et remet `state = closed` (`open` pour une date « sans fin ») ; l'historique note `result_cancelled` avec le résultat annulé et le motif. Le prono se désigne ou s'annule ensuite comme avant sa première désignation.
 
 ## Lauriers
 
@@ -252,7 +262,7 @@ Comme le registre des lauriers : aucune mise à jour ni suppression, et `members
 
 ### weekly_deals (promotion de la semaine)
 
-PK (`org_id`, `week_start`) ; `week_start` (date du lundi, Paris), `item_id` (un objet à vendre du catalogue : couleur ou cadre), `discount_pct` (20, 30, 40 ou 50), `created_at`. Tirée au hasard à la première lecture de la collection ou au premier achat de la semaine, puis figée (research.md J10). Le prix payé, réduit, est celui de l'écriture de pièces de l'achat.
+PK (`org_id`, `week_start`) ; `week_start` (date du lundi, Paris), `item_id` (un objet à vendre du catalogue : une couleur), `discount_pct` (20, 30, 40 ou 50), `created_at`. Tirée au hasard à la première lecture de la collection ou au premier achat de la semaine, puis figée (research.md J10). Le prix payé, réduit, est celui de l'écriture de pièces de l'achat.
 
 ### secret_codes, secret_code_redemptions
 
@@ -300,11 +310,13 @@ PK (`org_id`, `game`, `period_key`) ; `paid_at`. Marqueur d'idempotence des gain
 
 ### pixel_puzzles (Pixel mystère)
 
-`id`, `org_id`, `author_membership_id`, `drawing` (PixelImage), `word`, `word_normalized`, `reveal_order` (bytea : permutation des pixels), `revealed_count`, `state` (`queued`, `active`, `finished`), `started_at`, `finished_at`, `created_at`. Au plus un `active` par organisation (index unique partiel).
+`id`, `org_id`, `author_membership_id`, `drawing` (PixelImage), `words`, `words_normalized` (jsonb : le mot principal puis les autres mots acceptés, tels qu'écrits et normalisés), `reveal_order` (bytea : permutation des pixels), `revealed_count` (pixels dévoilés à la dernière minute de la tâche), `state` (`queued`, `active`, `finished`), `started_at`, `finished_at` (la fin effective quand le dessin est allé jusqu'au bout), `next_start_at` (posé à la fin : quand le dessin suivant peut démarrer, le premier 12:00 au moins 4 h après la fin, ou après la fin qu'avait le dessin quand tout le monde a trouvé ; révision 0041, contrainte : un dessin `finished` l'a), `created_at`. Au plus un `active` par organisation (index unique partiel).
+
+Fin et rythme (research.md J4, révision 0040), posés à l'ouverture et gardés une fois terminé : `round_ends_at` (fin de manche : 08:00 à J+7), `rush_ends_at` (fin de la règle des 50 %, null tant que la moitié n'est pas dépassée, puis figée), `ends_at` (fin effective : la plus proche des deux et du lundi 00:00 d'une semaine à venir sans Pixel mystère ; tous les pixels sont dévoilés à cet instant), `reveal_anchor_at` et `reveal_anchor_count` (l'ancre : les pixels vont en ligne droite de `reveal_anchor_count` à cet instant jusqu'au total à `ends_at` ; l'ouverture et 0, puis l'instant et les pixels dévoilés chaque fois que `ends_at` change). Contrainte : un dessin `active` a `ends_at`, `round_ends_at` et `reveal_anchor_at`.
 
 ### pixel_guesses, pixel_finds
 
-`pixel_guesses` : `id`, `puzzle_id`, `membership_id`, `guess_normalized`, `correct`, `day` (date, Paris), `created_at` ; au plus 3 par (`puzzle_id`, `membership_id`, `day`). `pixel_finds` : unique (`puzzle_id`, `membership_id`), `rank`, `laurels` (10, 7, 5, puis 3), `found_at` ; le gain écrit une ligne `minigame` au registre.
+`pixel_guesses` : `id`, `puzzle_id`, `membership_id`, `guess_normalized`, `correct`, `day` (date, Paris), `created_at` ; au plus 3 par (`puzzle_id`, `membership_id`, `day`). `pixel_finds` : unique (`puzzle_id`, `membership_id`), `rank`, `laurels` (de 50 à 3 selon les pixels dévoilés au moment de trouver, quel que soit le rang), `found_at` ; le gain écrit une ligne `minigame` au registre.
 
 ### game_weeks (semaine programmée)
 
