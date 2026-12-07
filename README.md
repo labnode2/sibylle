@@ -40,9 +40,9 @@ make e2e     # parcours de bout en bout dans le navigateur (Playwright)
 
 ## Mise en production
 
-Pas encore prête : les images Docker, nginx et certbot, le tunnel frpc et les sauvegardes sont
-prévus dans `specs/001-sibylle-v1/tasks.md` (T140 à T145). `make setup` et `make dev` servent au
-développement seulement.
+https://sibylle.cc tourne dans le k3s de la VM dev-external, où Argo CD déploie `deploy/k8s/` depuis
+`main`. [`deploy/README.md`](deploy/README.md) dit comment une mise à jour arrive, comment changer un
+réglage et où sont les sauvegardes. `make setup` et `make dev` servent au développement seulement.
 
 ## Licence
 
