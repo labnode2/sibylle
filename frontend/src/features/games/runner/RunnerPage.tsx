@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router';
 import { formatDate, formatNumber } from '../../../i18n';
 import { Icon } from '../../../ui/components';
 import { PixelImage } from '../../../ui/PixelImage';
+import { useNoSnow } from '../../../ui/snow';
 import { useOrg } from '../../orgs/api';
 import { useGames } from '../api';
 import styles from '../games.module.css';
@@ -20,6 +21,7 @@ function nextMonday(weekStart: string): string {
 
 export function RunnerPage() {
   const { t } = useTranslation('games');
+  useNoSnow();
   const { orgId = '' } = useParams();
   const games = useGames(orgId);
   const org = useOrg(orgId);

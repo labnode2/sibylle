@@ -15,6 +15,7 @@ import { useCelebration } from '../../../ui/Celebration';
 import { Button, Field, Icon } from '../../../ui/components';
 import { Countdown, useNow } from '../../../ui/Countdown';
 import { PixelImage } from '../../../ui/PixelImage';
+import { useNoSnow } from '../../../ui/snow';
 import { toast } from '../../../ui/Toaster';
 import { useFormErrors } from '../../forms';
 import { useOrg } from '../../orgs/api';
@@ -322,6 +323,7 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
 
 export function PixelMysterePage() {
   const { t } = useTranslation('games');
+  useNoSnow();
   const { orgId = '' } = useParams();
   const games = useGames(orgId);
   const pixel = usePixel(orgId);

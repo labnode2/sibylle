@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { ApiError } from '../../api/client';
+import { useNoSnow } from '../../ui/snow';
 import { usePublicCard } from './api';
 import { Identity, Stats } from './PressCardPage';
 import styles from './profile.module.css';
 
 export function PublicCardPage() {
   const { t } = useTranslation('profile');
+  useNoSnow();
   const { token = '' } = useParams();
   const card = usePublicCard(token);
   const missing = card.error instanceof ApiError && card.error.status === 404;

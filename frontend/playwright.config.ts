@@ -23,6 +23,13 @@ export default defineConfig({
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
+    // The Christmas snow (card #105) falls in December and January only: every browser of the
+    // journeys starts with it turned off (« Neige de Noël »), so that they run the same all year,
+    // without the snow's work on each open page slowing them down. snow.spec turns it back on.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: web, localStorage: [{ name: 'sibylle.snow', value: 'off' }] }],
+    },
   },
   projects: [
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

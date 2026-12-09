@@ -661,11 +661,13 @@ export function Switch({
   onChange,
   label,
   disabled,
+  describedBy,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   disabled?: boolean;
+  describedBy?: string;
 }) {
   return (
     <button
@@ -673,6 +675,7 @@ export function Switch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      aria-describedby={describedBy}
       className={styles.switch}
       disabled={disabled}
       onClick={() => onChange(!checked)}

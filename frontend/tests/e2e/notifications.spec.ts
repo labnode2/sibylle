@@ -334,6 +334,9 @@ test("a newsroom's bubble leads down to its prono, and goes once it is opened", 
 
   // Opened: the newsroom's bubble goes too, in its menu and seen from the other newsroom.
   await nav.getByRole('link', { name: 'LA UNE', exact: true }).click();
+  // La une's own header, before its card opens the menu: the prono's header, going, takes an
+  // open menu with it.
+  await expect(cami.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();
   await card('Sophia Office').click();
   await expect(menu.getByRole('link', { name: 'Sophia Office', exact: true })).toBeVisible();
   await menu.getByRole('link', { name: 'Antibes Matin', exact: true }).click();

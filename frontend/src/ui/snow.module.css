@@ -1,0 +1,22 @@
+/* The Christmas snow (Snow.tsx): the whole screen, over the page and the tab bar, under the menus
+   (z-index 30), the burst of a game won and the notes; dialogs are above everything. The canvas
+   is drawn small and enlarged without smoothing, so that each of its pixels is a sharp square. */
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+@media print {
+  .snow {
+    display: none;
+  }
+}

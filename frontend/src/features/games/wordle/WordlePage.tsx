@@ -17,6 +17,7 @@ import { useCelebration } from '../../../ui/Celebration';
 import { ExternalLink, Icon } from '../../../ui/components';
 import { Flame, Streak, STREAK_SHOWN_FROM } from '../../../ui/Flame';
 import { PixelImage } from '../../../ui/PixelImage';
+import { useNoSnow } from '../../../ui/snow';
 import { useFormErrors } from '../../forms';
 import { useWordle, useWordleGuess, type WordleStatus } from '../api';
 import styles from '../games.module.css';
@@ -154,6 +155,7 @@ function Ranking({ rows }: { rows: RankingRow[] }) {
 
 export function WordlePage() {
   const { t } = useTranslation('games');
+  useNoSnow();
   const { orgId = '' } = useParams();
   const status = useWordle(orgId);
   const guess = useWordleGuess(orgId);

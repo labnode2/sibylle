@@ -25,6 +25,10 @@
   --confetti-2: #4a50d0;
   --confetti-3: #f2c230;
   --confetti-4: #8f94ff;
+  /* The Christmas snow (ui/Snow.tsx): pale blue flakes on the light paper, where white would
+     vanish; white ones on the dark paper. */
+  --snow-edge: #8fb0ff;
+  --snow-heart: #c9cbff;
 
   --font-title: 'Jacquard 12', 'Times New Roman', serif;
   --font-text:
@@ -52,6 +56,8 @@
   --danger: #ff6b57;
   --confetti-2: #9095ff;
   --confetti-4: #5b60d6;
+  --snow-edge: #d9dbff;
+  --snow-heart: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,5 +76,7 @@
     --danger: #ff6b57;
     --confetti-2: #9095ff;
     --confetti-4: #5b60d6;
+    --snow-edge: #d9dbff;
+    --snow-heart: #ffffff;
   }
 }

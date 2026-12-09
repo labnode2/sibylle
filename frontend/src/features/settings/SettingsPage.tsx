@@ -1,8 +1,9 @@
-// The account's settings (US11): display, notifications (US8), newsrooms to leave, the password
-// (on Keycloak's page), the export of one's data and the deletion of the account. Reached from the
-// gear of the pages outside a newsroom and from the press card, it leads back where one came
-// from; reached otherwise (the address check ends here, an address typed in), back home.
-// Notification e-mails link to `#notifications`.
+// The account's settings (US11): display (with, from December to January, the Christmas snow on
+// this device), notifications (US8), newsrooms to leave, the password (on Keycloak's page), the
+// export of one's data and the deletion of the account. Reached from the gear of the pages outside
+// a newsroom and from the press card, it leads back where one came from; reached otherwise (the
+// address check ends here, an address typed in), back home. Notification e-mails link to
+// `#notifications`.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -11,7 +12,9 @@ import { ApiError } from '../../api/client';
 import type { Me } from '../../api/types';
 import { usePreferences, type Theme } from '../../app/preferences';
 import { AppVersion, Button, ButtonLink, Card, Icon, Switch } from '../../ui/components';
+import { useMotionReduced } from '../../ui/motion';
 import { PixelImage } from '../../ui/PixelImage';
+import { chooseSnow, useSnowSeason, useSnowWanted } from '../../ui/snow';
 import { toast } from '../../ui/Toaster';
 import { useMe } from '../auth/api';
 import { useLogoutConfirm } from '../auth/LogoutDialog';
@@ -103,7 +106,35 @@ function Display() {
           }}
         />
       </div>
+      <SnowChoice />
     </section>
+  );
+}
+
+/** « Neige de Noël », in the snow's season only, for this device; without animations, no snow
+ *  falls and the switch says so. */
+export function SnowChoice() {
+  const { t } = useTranslation('settings');
+  const season = useSnowSeason();
+  const wanted = useSnowWanted();
+  const still = useMotionReduced();
+  if (!season) return null;
+  return (
+    <div className={styles.row}>
+      <div>
+        <span className={styles.rowLabel}>{t('display.snow')}</span>
+        <span id="settings-snow-hint" className={styles.hint}>
+          {t(still ? 'display.snowStill' : 'display.snowHint')}
+        </span>
+      </div>
+      <Switch
+        checked={wanted && !still}
+        disabled={still}
+        label={t('display.snow')}
+        describedBy="settings-snow-hint"
+        onChange={chooseSnow}
+      />
+    </div>
   );
 }
 
