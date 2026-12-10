@@ -12,7 +12,6 @@ import { formatDate } from '../../../i18n';
 import { Button, Icon } from '../../../ui/components';
 import { useMotionReduced } from '../../../ui/motion';
 import { PixelImage } from '../../../ui/PixelImage';
-import { useNoSnow } from '../../../ui/snow';
 import { usePixelMuseum, type PixelMuseumItem } from '../api';
 import styles from '../games.module.css';
 
@@ -167,7 +166,6 @@ export function MuseumSlideshow({ items }: { items: PixelMuseumItem[] }) {
 
 export function PixelMuseumPage() {
   const { t } = useTranslation('games');
-  useNoSnow();
   const { orgId = '' } = useParams();
   const museum = usePixelMuseum(orgId);
 

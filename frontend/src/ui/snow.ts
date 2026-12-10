@@ -1,6 +1,5 @@
-// When the Christmas snow falls (ui/Snow.tsx): in its season, unless this device said no in the
-// settings (« Neige de Noël »), and never on a page that keeps it away, a game or a pixel editor,
-// where a falling pixel could pass for one of the drawing's.
+// When the Christmas snow falls (ui/Snow.tsx): in its season, on every page, unless this device
+// said no in the settings (« Neige de Noël »).
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { snowSeason } from './snowfall';
@@ -49,30 +48,4 @@ export function chooseSnow(on: boolean) {
 /** Whether this device wants the snow (« Neige de Noël » in the settings). */
 export function useSnowWanted(): boolean {
   return useSyncExternalStore(subscribeChoice, () => wanted);
-}
-
-// The pages on screen that keep the snow away.
-let keptAway = 0;
-const awayListeners = new Set<() => void>();
-
-function subscribeAway(onChange: () => void) {
-  awayListeners.add(onChange);
-  return () => awayListeners.delete(onChange);
-}
-
-/** No snow while the calling component is on screen. */
-export function useNoSnow() {
-  useEffect(() => {
-    keptAway += 1;
-    awayListeners.forEach((listener) => listener());
-    return () => {
-      keptAway -= 1;
-      awayListeners.forEach((listener) => listener());
-    };
-  }, []);
-}
-
-/** Whether a page on screen keeps the snow away. */
-export function useSnowKeptAway(): boolean {
-  return useSyncExternalStore(subscribeAway, () => keptAway > 0);
 }

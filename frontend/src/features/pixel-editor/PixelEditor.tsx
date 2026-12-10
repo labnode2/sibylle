@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next';
 import { Button, Segmented } from '../../ui/components';
 import { BASE_INDICES, PALETTE } from '../../ui/palette';
 import { decodePixels, encodePixels, PixelImage, type PixelImageData } from '../../ui/PixelImage';
-import { useNoSnow } from '../../ui/snow';
 import { fill, resize, stroke, type Cell, type Size } from './grid';
 import { EDITOR_ICONS, type EditorIcon } from './icons';
 import styles from './pixel-editor.module.css';
@@ -86,7 +85,6 @@ export function PixelEditor({
   layout = 'box',
 }: PixelEditorProps) {
   const { t } = useTranslation('pixel');
-  useNoSnow();
   const [size, setSize] = useState<Size>(initial?.size ?? sizes[0]!);
   const [pixels, setPixels] = useState(() => (initial ? decodePixels(initial) : blank(size)));
   // The drawing it started from, encoded as the editor encodes, to tell whether it changed.

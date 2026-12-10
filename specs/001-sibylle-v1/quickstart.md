@@ -108,7 +108,7 @@ Sur le domaine en HTTPS, avec l'appli installée sur Android, iOS 16.4+ et un or
 3. Seule rédaction en chef d'une rédaction avec d'autres membres : la suppression est refusée (`last_editor`).
 4. Dans les outils du navigateur, onglet réseau, parcourir toute l'appli : aucune requête vers un autre domaine.
 5. `npx playwright test --grep @a11y` : aucune erreur axe-core bloquante ; le thème sombre et « couper les animations » s'appliquent partout.
-6. Du 1ᵉʳ décembre au 31 janvier (date de l'appareil) : des flocons en pixel art tombent sur la une et les autres pages, sous les menus et les notifications, et les clics passent au travers ; rien dans les jeux ni dans l'éditeur d'avatar. « Neige de Noël » dans « Mes réglages » les coupe sur cet appareil, et « Couper les animations » aussi ; en février, ni neige ni interrupteur.
+6. Du 1ᵉʳ décembre au 31 janvier (date de l'appareil) : des flocons en pixel art tombent derrière toutes les pages, jeux et musée compris : sur le papier, sous les cartes, les textes, les menus et les notifications, et les clics passent au travers. En faisant défiler une longue page, les flocons remontent avec elle, comme son fond. « Neige de Noël » dans « Mes réglages » les coupe sur cet appareil, et « Couper les animations » aussi ; en février, ni neige ni interrupteur.
 
 ## Mise en production (aperçu)
 

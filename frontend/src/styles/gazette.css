@@ -18,6 +18,13 @@ body {
   font: 400 16px/1.45 var(--font-text);
 }
 
+/* The whole page, at least as high as the screen: the Christmas snow (ui/Snow.tsx) lies on it,
+   behind everything, and goes up with it as it scrolls. */
+#root {
+  position: relative;
+  min-height: 100vh;
+}
+
 a {
   color: var(--indigo);
   text-underline-offset: 3px;

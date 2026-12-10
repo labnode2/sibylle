@@ -1,9 +1,11 @@
-// The Christmas snow (card #105): pixel flakes that fall over the pages from 1 December to
+// The Christmas snow (card #105): pixel flakes that fall behind the pages from 1 December to
 // 31 January. Each flake is a little drawing, one letter per pixel like the flame and the
 // reactions ('.' nothing, 'e' its edge, 'h' its heart). They are drawn on a canvas three times
 // smaller than the screen, which the browser enlarges without smoothing: every pixel of a flake
 // is a square of 3 × 3 px, and a flake moves one such square at a time, like in an old game.
 // The far flakes are single specks that drift down slowly; the near ones are larger and faster.
+// The flakes are on the page's paper, from its top to its bottom: they go up with it as it
+// scrolls. The canvas only holds the rows around the screen (`band`).
 
 /** The snow's months, December and January, by the device's own calendar. */
 export function snowSeason(date: Date): boolean {
@@ -65,7 +67,8 @@ const DEPTHS: { kind: Kind; share: number; speed: [number, number]; sway: number
 
 export type Flake = {
   kind: Kind;
-  /** Where its middle is, in pixels of the canvas; it sways around `x`. */
+  /** Where its middle is on the page, in pixels of the canvas (3 px of the screen); it sways
+   *  around `x`. */
   x: number;
   y: number;
   speed: number;
@@ -77,16 +80,22 @@ export type Flake = {
 
 type Random = () => number;
 
-/** Pixels of the canvas per flake: about 20 flakes on a phone, 70 on a computer's screen. */
+/** Pixels of the canvas per flake: about 20 flakes on a phone's screen, 70 on a computer's, never
+ *  more than 150 on a screen however large, nor more than 1 500 on a page however long. */
 const AREA = 2000;
 const MOST = 150;
+const MOST_ON_PAGE = 1500;
 
-export function flakeCount(width: number, height: number): number {
-  return Math.min(MOST, Math.round((width * height) / AREA));
+/** How many flakes on a page of `width` × `height` pixels of the canvas, seen through a screen
+ *  `screen` pixels high. */
+export function flakeCount(width: number, height: number, screen: number): number {
+  const seen = Math.max(1, screen);
+  const perScreen = Math.min(MOST, (width * seen) / AREA);
+  return Math.min(MOST_ON_PAGE, Math.round((perScreen * height) / seen));
 }
 
-/** A new flake, anywhere on the canvas (when the snow starts) or just above it. */
-export function newFlake(width: number, height: number, random: Random, anywhere: boolean): Flake {
+/** A new flake, its middle `y` pixels down the page (above its top when negative). */
+export function newFlake(width: number, y: number, random: Random): Flake {
   const pick = random();
   let depth = DEPTHS[DEPTHS.length - 1]!;
   let sum = 0;
@@ -101,7 +110,7 @@ export function newFlake(width: number, height: number, random: Random, anywhere
   return {
     kind: depth.kind,
     x: random() * width,
-    y: anywhere ? random() * height : -3,
+    y,
     speed: slow + random() * (fast - slow),
     sway: depth.sway * (0.5 + random() / 2),
     phase: random() * 2 * Math.PI,
@@ -109,28 +118,60 @@ export function newFlake(width: number, height: number, random: Random, anywhere
   };
 }
 
-/** Where a flake's middle is drawn, on the canvas's pixels. */
+/** Where a flake's middle is drawn, on the page's pixels. */
 export function spot(flake: Flake): [number, number] {
   return [Math.round(flake.x + Math.sin(flake.phase) * flake.sway), Math.floor(flake.y)];
 }
 
-/** One step down; a flake gone past the bottom comes back above the top, somewhere else. */
+/** One step down; a flake gone past the page's bottom comes back above its top, somewhere else. */
 export function fall(flakes: Flake[], width: number, height: number, random: Random): void {
   flakes.forEach((flake, n) => {
     flake.y += flake.speed;
     flake.phase += flake.pace;
-    if (flake.y > height + 3) flakes[n] = newFlake(width, height, random, false);
+    if (flake.y > height + 3) flakes[n] = newFlake(width, -3, random);
   });
 }
 
-/** As many flakes as the canvas wants once it changes size: the extra ones go, new ones come
- *  anywhere, and those now past the right side come back inside it. */
-export function fit(flakes: Flake[], width: number, height: number, random: Random): Flake[] {
-  const count = flakeCount(width, height);
-  const kept = flakes.slice(0, count);
+/** As many flakes as the page wants once it changes size (`from`: its height before). Those now
+ *  past its bottom go, and the extra ones; the missing ones come in the part of the page that
+ *  grew, where the screen did not see the snow yet (anywhere at first, or when only its width
+ *  changed); those now past its right side come back inside it. */
+export function fit(
+  flakes: Flake[],
+  width: number,
+  height: number,
+  screen: number,
+  random: Random,
+  from = 0,
+): Flake[] {
+  const count = flakeCount(width, height, screen);
+  const kept = flakes.filter((flake) => flake.y <= height + 3).slice(0, count);
   for (const flake of kept) {
     if (flake.x >= width) flake.x = random() * width;
   }
-  while (kept.length < count) kept.push(newFlake(width, height, random, true));
+  const top = from < height ? from : 0;
+  while (kept.length < count) kept.push(newFlake(width, top + random() * (height - top), random));
   return kept;
+}
+
+/** The rows of the page the canvas holds, in its pixels. */
+export type Band = { top: number; height: number };
+
+/** The rows around the screen (`view`: the page's row at the screen's top): the screen's, and
+ *  half a screen above and below them, so that the page scrolls on a while before the canvas
+ *  has to follow. The band `held` is kept while the screen stays a quarter of a screen inside
+ *  it. */
+export function band(view: number, screen: number, held?: Band): Band {
+  const pad = Math.ceil(screen / 2);
+  const height = screen + 2 * pad;
+  const margin = pad / 2;
+  if (
+    held &&
+    held.height === height &&
+    view - held.top >= margin &&
+    held.top + height - (view + screen) >= margin
+  ) {
+    return held;
+  }
+  return { top: view - pad, height };
 }

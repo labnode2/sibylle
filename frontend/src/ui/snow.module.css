@@ -1,18 +1,25 @@
-/* The Christmas snow (Snow.tsx): the whole screen, over the page and the tab bar, under the menus
-   (z-index 30), the burst of a game won and the notes; dialogs are above everything. The canvas
-   is drawn small and enlarged without smoothing, so that each of its pixels is a sharp square. */
+/* The Christmas snow (Snow.tsx): on the page's paper, from its top to its bottom (#root, in
+   styles/gazette.css), behind everything else on it, so it goes up with the page as it scrolls.
+   The canvas holds the rows around the screen (snowfall.ts, `band`). It is drawn small and
+   enlarged without smoothing, so that each of its pixels is a sharp square. */
 .snow {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
   contain: strict;
 }
 
+/* Its own layer for the browser: drawn again 15 times a second, it leaves the page over it as
+   it is. */
 .canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
   image-rendering: pixelated;
+  will-change: transform;
 }
 
 @media print {

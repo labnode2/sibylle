@@ -1,22 +1,33 @@
-// The Christmas snow (card #105): from 1 December to 31 January, pixel flakes fall over the
-// pages (ui/snowfall.ts), under the menus, the dialogs and the notes. It says nothing to screen
-// readers and lets every click through. It stops without animations (« couper les animations »,
-// prefers-reduced-motion), on this device's « Neige de Noël » turned off, and on the pages that
-// keep it away (ui/snow.ts). The canvas only moves while the page is seen: the browser holds
-// requestAnimationFrame back in a hidden tab.
+// The Christmas snow (card #105): from 1 December to 31 January, pixel flakes fall behind every
+// page (ui/snowfall.ts), games and editors included. They lie on the page's paper: the cards, the
+// text, the bars, the menus and the dialogs are all drawn over them, and they go up with the page
+// as it scrolls. The snow says nothing to screen readers and lets every click through. It stops
+// without animations (« couper les animations », prefers-reduced-motion) and on this device's
+// « Neige de Noël » turned off (ui/snow.ts). The canvas only moves while the page is seen: the
+// browser holds requestAnimationFrame back in a hidden tab.
 import { useEffect, useRef } from 'react';
 
 import { useMotionReduced } from './motion';
-import { useSnowKeptAway, useSnowSeason, useSnowWanted } from './snow';
-import { fall, fit, PIXELS, SCALE, spot, STEP_MS, type Flake, type Ink } from './snowfall';
+import { useSnowSeason, useSnowWanted } from './snow';
+import {
+  band,
+  fall,
+  fit,
+  PIXELS,
+  SCALE,
+  spot,
+  STEP_MS,
+  type Band,
+  type Flake,
+  type Ink,
+} from './snowfall';
 import styles from './snow.module.css';
 
 export function Snow() {
   const season = useSnowSeason();
   const wanted = useSnowWanted();
   const still = useMotionReduced();
-  const away = useSnowKeptAway();
-  if (!season || !wanted || still || away) return null;
+  if (!season || !wanted || still) return null;
   return <Snowfall />;
 }
 
@@ -35,36 +46,80 @@ function Snowfall() {
     const context = surface?.getContext('2d');
     if (!layer || !surface || !context) return;
     let flakes: Flake[] = [];
+    // The page and the screen's height, in pixels of the canvas (3 × 3 px of the screen), and
+    // the page's rows the canvas holds.
     let width = 0;
     let height = 0;
+    let screen = 0;
+    let held: Band | undefined;
 
     const draw = () => {
-      context.clearRect(0, 0, width, height);
+      if (!held) return;
+      const { top, height: rows } = held;
+      context.clearRect(0, 0, width, rows);
       // The theme's inks, read again each time: the theme may change while it snows.
       const style = getComputedStyle(layer);
       for (const [ink, color] of INKS) {
         context.fillStyle = style.getPropertyValue(color);
         for (const flake of flakes) {
           const [x, y] = spot(flake);
-          for (const [dx, dy] of PIXELS[flake.kind][ink]) context.fillRect(x + dx, y + dy, 1, 1);
+          if (y < top - 3 || y > top + rows + 3) continue;
+          for (const [dx, dy] of PIXELS[flake.kind][ink]) {
+            context.fillRect(x + dx, y - top + dy, 1, 1);
+          }
         }
       }
     };
 
-    // One canvas pixel for 3 × 3 px of the screen, the canvas a little wider than the screen
-    // rather than narrower; its box cuts what goes past.
+    // The canvas over the rows around the screen, once the screen nears its edge; whether it
+    // moved. The layer lies on the whole page: how far its top is above the screen's says which
+    // of the page's rows the screen shows.
+    const follow = () => {
+      const view = Math.floor(-layer.getBoundingClientRect().top / SCALE);
+      const next = band(view, screen, held);
+      if (next === held) return false;
+      if (surface.height !== next.height) {
+        surface.height = next.height;
+        surface.style.height = `${next.height * SCALE}px`;
+      }
+      surface.style.top = `${next.top * SCALE}px`;
+      held = next;
+      return true;
+    };
+
+    // The page grows with what it shows, and changes with the screen: as many flakes as it
+    // wants, the new ones where it grew. The canvas is a little wider than the page rather than
+    // narrower; the layer cuts what goes past.
     const size = () => {
+      const was = height;
       width = Math.ceil(layer.clientWidth / SCALE);
       height = Math.ceil(layer.clientHeight / SCALE);
-      surface.width = width;
-      surface.height = height;
-      surface.style.width = `${width * SCALE}px`;
-      surface.style.height = `${height * SCALE}px`;
-      flakes = fit(flakes, width, height, Math.random);
+      screen = Math.ceil(window.innerHeight / SCALE);
+      flakes = fit(flakes, width, height, screen, Math.random, was);
+      if (surface.width !== width) {
+        surface.width = width;
+        surface.style.width = `${width * SCALE}px`;
+      }
+      held = undefined;
+      follow();
       draw();
     };
     size();
     window.addEventListener('resize', size);
+    const page = new ResizeObserver(() => size());
+    page.observe(layer);
+
+    // The canvas goes up with the page by itself; past half a screen, it is moved and drawn
+    // again around the screen, once per frame at most.
+    let scrolled = 0;
+    const scroll = () => {
+      if (scrolled) return;
+      scrolled = requestAnimationFrame(() => {
+        scrolled = 0;
+        if (follow()) draw();
+      });
+    };
+    window.addEventListener('scroll', scroll, { passive: true });
 
     // A frame is asked for only when a step is due, half a frame early on average, rather than
     // 60 or 120 times a second for a step on every fourth or eighth.
@@ -77,6 +132,7 @@ function Snowfall() {
     };
     const step = () => {
       fall(flakes, width, height, Math.random);
+      follow();
       draw();
       next();
     };
@@ -84,7 +140,10 @@ function Snowfall() {
     return () => {
       window.clearTimeout(timer);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrolled);
+      page.disconnect();
       window.removeEventListener('resize', size);
+      window.removeEventListener('scroll', scroll);
     };
   }, []);
 
