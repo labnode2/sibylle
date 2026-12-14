@@ -1,7 +1,8 @@
 // « Les jeux de la semaine » on la une (canvas B-Accueil, B-Web-Accueil): each game of the week
 // is a line to tap, its picture on the left (the season's ball for the race, the drawing as far
-// as it shows for Pixel mystère), my record and attempts left, or the word's length. Only the
-// games the editor kept for the week show (US12); Wordle, one word a day, is always there and
+// as it shows for Pixel mystère), my record and attempts left, or the word's letters and the
+// spaces, hyphens and apostrophes it has (« UN MOT DE 9 LETTRES ET 1 ESPACE »). Only the games
+// the editor kept for the week show (US12); Wordle, one word a day, is always there and
 // says whether the member played today. The drawing under way says how long it has left and, to
 // whoever can still find it, what finding it now would pay, right after (« FIN DANS 6 J 23 H ·
 // +50 » and a gold laurel), that time in red once more than half of the newsroom found and the end
@@ -20,11 +21,12 @@ import { useGames, type Games } from './api';
 import styles from './games.module.css';
 import { gainAt } from './pixel-mystere/gain';
 import { MysteryDrawing } from './pixel-mystere/MysteryDrawing';
+import { wordShape } from './pixel-mystere/wordShape';
 
 function pixelLine(t: TFunction<'games'>, pixel: Games['pixel'], now: number): ReactNode {
   if (!pixel) return t('box.pixelNone');
   if (pixel.state === 'finished') return t('box.pixelFinished', { word: pixel.word });
-  const letters = t('box.pixelLine', { count: pixel.letters });
+  const letters = t('box.pixelLine', { shape: wordShape(t, pixel) });
   if (!pixel.ends_at) return letters;
   return (
     <>

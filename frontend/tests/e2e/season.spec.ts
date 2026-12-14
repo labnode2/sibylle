@@ -1,6 +1,7 @@
 // Quickstart V5: the rankings (gold laurels all time, pronos won over the month, the season or all
 // time), a live refresh after a result, and the end of the autumn season (simulated clock on
-// 21 December 2026 at 00:00:30, Paris time).
+// 21 December 2026 at 00:00:30, Paris time). The simulated clock starts on a fixed day of that
+// autumn, whatever the real date: run from 14 December on, its jumps left the autumn too early.
 import { expect, test, type Page } from '@playwright/test';
 
 import {
@@ -19,6 +20,15 @@ import {
 
 test.beforeEach(resetClock);
 test.afterEach(resetClock);
+
+// Monday 16 November 2026 at 12:00, Paris time: the newsroom opens in the autumn, a month before
+// its end, the two pronos are played in November.
+const START = '2026-11-16T12:00:00+01:00';
+
+/** `days` days after START, for the pronos' closing times. */
+function startPlus(days: number): string {
+  return new Date(Date.parse(START) + days * 86_400_000).toISOString();
+}
 
 function option(prono: { options: { id: string; label: string }[] }, label: string): string {
   return prono.options.find((o) => o.label === label)!.id;
@@ -53,6 +63,7 @@ async function resolve(page: Page, orgId: string, prono: { id: string }, answer:
 
 test('rankings, a live refresh and the end of the season', async ({ browser }, testInfo) => {
   test.setTimeout(120_000);
+  sibylle('clock', 'set', START);
   const ines = await newPerson(browser, testInfo, 'Inès');
   await createNewsroom(ines, 'Sophia Office', 'Inès');
   const orgId = orgIdOf(ines);
@@ -72,7 +83,10 @@ test('rankings, a live refresh and the end of the season', async ({ browser }, t
 
   // Cami bets first and wins: 20 base + 4 early bird + the pot of 20, minus her stake. The
   // ranking shows the green laurels, the starting balance included.
-  const first = await publishProno(ines, orgId, { question: 'Nice ou Monaco samedi ?' });
+  const first = await publishProno(ines, orgId, {
+    question: 'Nice ou Monaco samedi ?',
+    closes_at: startPlus(3),
+  });
   await bet(cami, orgId, first.id, { option_id: option(first, 'Nice'), stake: 10 });
   await bet(leo, orgId, first.id, { option_id: option(first, 'Monaco'), stake: 10 });
   advanceClock('4d');
@@ -109,10 +123,10 @@ test('rankings, a live refresh and the end of the season', async ({ browser }, t
   // Léo watches the ranking while his win is published: it moves without reloading.
   await leo.goto(`/o/${orgId}/classement`);
   await expect.poll(() => board(leo)).toEqual(['1 Cami 134', '2 Inès 100', '3 Léo (toi) 90']);
-  // The simulated clock is already 4 days ahead: close a week from now.
+  // The simulated clock is already 4 days ahead: close 3 days from then.
   const second = await publishProno(ines, orgId, {
     question: 'Le pot aura-t-il lieu ?',
-    closes_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    closes_at: startPlus(7),
   });
   // Léo's laurel comes back with the pot: 90 − 1 + 20 base + 4 early bird + 1.
   await bet(leo, orgId, second.id, { option_id: option(second, 'Nice'), stake: 1 });

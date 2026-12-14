@@ -125,6 +125,17 @@ def letter_count(word: str) -> int:
     return sum(1 for c in word if c.isalpha())
 
 
+def word_shape(word: str) -> dict[str, int]:
+    """What the players are told of the word to find: its letters, and the spaces, hyphens and
+    apostrophes (straight or curly) that join its words, « la réunion » 9 letters and 1 space."""
+    return {
+        "letters": letter_count(word),
+        "spaces": word.count(" "),
+        "hyphens": word.count("-"),
+        "apostrophes": word.count("'") + word.count("’"),
+    }
+
+
 def reveal_order(size: int, rng: random.Random | None = None) -> bytes:
     """Every pixel of the drawing in a random order, two bytes each."""
     order = list(range(size * size))

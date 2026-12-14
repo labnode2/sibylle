@@ -27,6 +27,7 @@ from sibylle.domain.minigames import (
     round_end,
     rush_end,
     rushed,
+    word_shape,
 )
 from sibylle.domain.seasons import PARIS
 
@@ -76,6 +77,24 @@ def test_letters_are_counted_without_spaces_or_signs() -> None:
     assert letter_count("Tour Eiffel") == 10
     assert letter_count("aujourd'hui") == 10
     assert letter_count("porte-monnaie") == 12
+
+
+def test_the_shape_counts_the_spaces_hyphens_and_apostrophes() -> None:
+    assert word_shape("Café") == {"letters": 4, "spaces": 0, "hyphens": 0, "apostrophes": 0}
+    assert word_shape("la réunion") == {"letters": 9, "spaces": 1, "hyphens": 0, "apostrophes": 0}
+    assert word_shape("c'est-à-dire") == {
+        "letters": 9,
+        "spaces": 0,
+        "hyphens": 2,
+        "apostrophes": 1,
+    }
+    # A curly apostrophe, as phones type it, is an apostrophe too.
+    assert word_shape("l’arc-en-ciel d'Iris") == {
+        "letters": 15,
+        "spaces": 1,
+        "hyphens": 2,
+        "apostrophes": 2,
+    }
 
 
 def test_a_round_ends_at_8_on_the_seventh_day() -> None:

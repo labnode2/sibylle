@@ -52,9 +52,11 @@ test('five runs a week, the best one counts, Monday pays', async ({ browser }, t
   const week = ines.getByRole('region', { name: 'CLASSEMENT DE LA SEMAINE' });
   await expect(week).toContainText('Inès');
 
-  // The next week: the race pays its first, to the balance only.
-  const [balance, score] = await laurels(ines, orgId);
+  // The next week: the race pays its first, to the balance only. A season that ended meanwhile
+  // (the run played in the week before 21 December, say) closes first: the pay waits for it.
   sibylle('clock', 'advance', '7d');
+  sibylle('seasons', 'close', '--org', orgId);
+  const [balance, score] = await laurels(ines, orgId);
   expect(sibylle('games', 'pay-runner', '--org', orgId)).toContain('pay_runner_week: 1');
   expect(await laurels(ines, orgId)).toEqual([balance + 10, score]);
   await ines.goto(`/o/${orgId}`);
@@ -95,8 +97,9 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   // Cami, from la une: a wrong guess, then the word without its accent.
   const box = camiPage.getByRole('region', { name: 'Jeux de la semaine' });
   await camiPage.reload();
-  // The line counts down to the end of the drawing.
-  await expect(box).toContainText(/UN MOT DE 4 LETTRES · FIN DANS \d+ (J \d+ H|H \d+ MIN|MIN)/);
+  // The line counts down to the end of the drawing. A no-break space holds each number to its
+  // noun, which a regular expression sees as it is.
+  await expect(box).toContainText(/UN MOT DE 4\sLETTRES · FIN DANS \d+ (J \d+ H|H \d+ MIN|MIN)/);
   await box.getByRole('link', { name: /Pixel mystère/ }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
   await expect(camiPage.getByRole('img', { name: /\d+ pixels? dévoilés? sur 256/ })).toBeVisible();
@@ -156,10 +159,10 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   expect(finished.body).toMatchObject({ state: 'finished', word: 'Café' });
 
   // A second drawing waits for that 12:00, then ends once every pixel shows, at 08:00 seven days
-  // after the day it started.
+  // after the day it started. Its word has two spaces, which la une counts with its letters.
   const blue = Buffer.from(new Uint8Array(256).fill(4)).toString('base64');
   const posted = await call(ines, 'POST', `/orgs/${orgId}/games/pixel/puzzles`, {
-    word: 'Boule',
+    word: 'Boule de neige',
     drawing: { size: 16, palette: 'base-v1', pixels: blue },
   });
   expect(posted.status).toBe(201);
@@ -168,13 +171,18 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   expect(sibylle('games', 'reveal-pixel', '--org', orgId)).toContain('reveal_pixel_puzzles: 1');
   expect((await call(camiPage, 'GET', `/orgs/${orgId}/games/pixel`)).body).toMatchObject({
     state: 'active',
-    letters: 5,
+    letters: 12,
+    spaces: 2,
+    hyphens: 0,
+    apostrophes: 0,
     word: null,
   });
+  await camiPage.goto(`/o/${orgId}`);
+  await expect(box).toContainText(/UN MOT DE 12\sLETTRES ET 2\sESPACES · FIN DANS \d+ J \d+ H/);
   sibylle('clock', 'advance', '8d');
   sibylle('games', 'reveal-pixel', '--org', orgId);
-  await camiPage.goto(`/o/${orgId}`);
-  await expect(box).toContainText('LE MOT ÉTAIT « Boule »');
+  await camiPage.reload();
+  await expect(box).toContainText('LE MOT ÉTAIT « Boule de neige »');
 
   // Both drawings hang in the museum, from the game's page, the latest first. With less motion
   // the slideshow keeps still: the buttons go from one to the other.
@@ -184,7 +192,9 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await expect(camiPage.getByRole('heading', { name: 'Le musée' })).toBeVisible();
   const museum = camiPage.getByRole('region', { name: 'Les dessins du musée' });
   const boule = museum.getByRole('group', { name: '1 sur 2' });
-  await expect(boule.getByRole('img', { name: 'Le dessin « Boule », par Inès' })).toBeVisible();
+  await expect(
+    boule.getByRole('img', { name: 'Le dessin « Boule de neige », par Inès' }),
+  ).toBeVisible();
   await expect(boule).toContainText("PERSONNE NE L'A TROUVÉ");
   await museum.getByRole('button', { name: 'Dessin suivant' }).click();
   const cafe = museum.getByRole('group', { name: '2 sur 2' });

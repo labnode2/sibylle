@@ -2343,6 +2343,12 @@ export interface components {
             size: 16 | 32;
             /** Letters */
             letters: number;
+            /** Spaces */
+            spaces: number;
+            /** Hyphens */
+            hyphens: number;
+            /** Apostrophes */
+            apostrophes: number;
             /** Mine */
             mine: boolean;
             /** Word */
@@ -2378,6 +2384,12 @@ export interface components {
             revealed_count: number;
             /** Letters */
             letters: number;
+            /** Spaces */
+            spaces: number;
+            /** Hyphens */
+            hyphens: number;
+            /** Apostrophes */
+            apostrophes: number;
             /** Guesses Left Today */
             guesses_left_today: number;
             /** Finds */

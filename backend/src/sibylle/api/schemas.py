@@ -1023,7 +1023,11 @@ class PixelStatus(BaseModel):
     size: Literal[16, 32]
     revealed: str
     revealed_count: int
+    # The main word's letters, and the spaces, hyphens and apostrophes between its words.
     letters: int
+    spaces: int
+    hyphens: int
+    apostrophes: int
     guesses_left_today: int
     finds: list[PixelFindOut]
     found_by_me: bool
@@ -1176,7 +1180,11 @@ class PixelQueueItem(BaseModel):
     puzzle_id: uuid.UUID
     state: Literal["active", "queued"]
     size: Literal[16, 32]
+    # As in `PixelStatus`: the main word's letters, spaces, hyphens and apostrophes.
     letters: int
+    spaces: int
+    hyphens: int
+    apostrophes: int
     mine: bool
     word: str | None
     words: list[str] | None

@@ -90,6 +90,7 @@ async def test_a_journalist_posts_a_drawing_and_it_starts(
     assert (await post(hugo, org.id)).status_code == 201
     state = await status(cami, org.id)
     assert (state["state"], state["size"], state["letters"]) == ("active", 16, 4)
+    assert (state["spaces"], state["hyphens"], state["apostrophes"]) == (0, 0, 0)
     assert (state["guesses_left_today"], state["found_by_me"], state["mine"]) == (3, False, False)
     assert state["word"] is None and state["finds"] == []
     assert shown(state) == state["revealed_count"] <= 1
@@ -384,6 +385,26 @@ async def test_the_queue_is_for_journalists(make_org: MakeOrg, person: MakePerso
     ]
     assert queue[2]["drawing"] is None and queue[1]["drawing"] == DRAWING
     assert all("author" not in p for p in queue)
+
+
+async def test_players_are_told_the_spaces_hyphens_and_apostrophes(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    ines = await person(org, "editor", "Inès")
+    # The spaces typed twice count once, and only the main word counts, not the others accepted.
+    assert (await post(hugo, org.id, "  la   Réunion ", ["Réunion"])).status_code == 201
+    assert (await post(hugo, org.id, "c’est-à-dire")).status_code == 201
+
+    def shape(item: dict[str, Any]) -> tuple[int, int, int, int]:
+        return (item["letters"], item["spaces"], item["hyphens"], item["apostrophes"])
+
+    assert shape(await status(ines, org.id)) == (9, 1, 0, 0)
+    games = (await ines.client.get(f"/api/orgs/{org.id}/games")).json()
+    assert shape(games["pixel"]) == (9, 1, 0, 0)
+    queue = (await ines.client.get(pixel(org.id, "/puzzles"))).json()
+    assert [shape(item) for item in queue] == [(9, 1, 0, 0), (9, 0, 2, 1)]
 
 
 async def test_a_newsroom_sees_only_its_own_game(make_org: MakeOrg, person: MakePerson) -> None:

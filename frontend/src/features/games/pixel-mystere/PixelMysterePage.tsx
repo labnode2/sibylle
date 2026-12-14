@@ -1,11 +1,12 @@
-// Pixel mystère: the drawing as far as it shows, its number of letters, my guesses left today,
-// who found and in what order, the word at the end; and for journalists, a drawing to post with
-// the pixel editor and the drawings waiting their turn. In a week the editor left it out of
-// (US12), a word saying so, and the last drawing with its word once it ended. A drawing under
-// way counts down to its end, in red with a word saying why once more than half of the newsroom
-// found and the end came forward; once ended, it says when the next one starts. Finding the word
-// plays the burst of a win. Under the intro, for everyone, the way into the museum of the
-// drawings already played (PixelMuseumPage).
+// Pixel mystère: the drawing as far as it shows, its number of letters, spaces, hyphens and
+// apostrophes, my guesses left today, who found and in what order, the word at the end; and for
+// journalists, a drawing to post with the pixel editor and the drawings waiting their turn, each
+// with the same counts. In a week the editor left it out of (US12), a word saying so, and the
+// last drawing with its word once it ended. A drawing under way counts down to its end, in red
+// with a word saying why once more than half of the newsroom found and the end came forward;
+// once ended, it says when the next one starts. Finding the word plays the burst of a win. Under
+// the intro, for everyone, the way into the museum of the drawings already played
+// (PixelMuseumPage).
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -30,6 +31,7 @@ import {
 import styles from '../games.module.css';
 import { GainNow } from './GainNow';
 import { MysteryDrawing } from './MysteryDrawing';
+import { wordShape } from './wordShape';
 
 // « jeudi 10 décembre à 12:00 ».
 const DAY_AND_TIME: Intl.DateTimeFormatOptions = {
@@ -131,7 +133,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
       />
       <div className={styles.pixelSide}>
         <p className={styles.label}>
-          {t('pixel.letters', { count: status.letters })}
+          {t('pixel.letters', { shape: wordShape(t, status) })}
           <br />
           {t('pixel.shown', {
             shown: formatNumber(status.revealed_count),
@@ -303,7 +305,7 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
                 <span>
                   <span className={styles.label}>
                     {t(`pixel.queue.${item.state}`)} ·{' '}
-                    {t('pixel.queue.item', { size: item.size, count: item.letters })}
+                    {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
                   </span>
                   <span className={styles.text}>
                     {item.words

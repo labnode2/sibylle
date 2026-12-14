@@ -1,7 +1,8 @@
 // « Les jeux de la semaine » on la une: a Pixel mystère found shows as the newsroom sees it,
 // masked and without its word, with a blue « RÉSOLU » tag; its author sees it masked too. Whoever
 // can still find it reads what finding it now would pay right after its time left, with a gold
-// laurel; that time is red once the end came forward.
+// laurel; that time is red once the end came forward. The word's line counts its spaces, hyphens
+// and apostrophes besides its letters.
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +49,9 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
       revealed: MASKED,
       revealed_count: 2,
       letters: 4,
+      spaces: 0,
+      hyphens: 0,
+      apostrophes: 0,
       guesses_left_today: 0,
       finds: [],
       found_by_me: false,
@@ -140,6 +144,19 @@ describe('WeeklyGames', () => {
     expect(left.className).toMatch(/gameRushed/);
     expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
       /^Pixel mystèreUN MOT DE 4 LETTRES · FIN DANS 1 J 1[67] H$/,
+    );
+  });
+
+  it('says how many spaces, hyphens and apostrophes the word has, before its time left', () => {
+    show(
+      pixel({
+        letters: 9,
+        spaces: 1,
+        ends_at: new Date(Date.now() + 41 * 3_600_000).toISOString(),
+      }),
+    );
+    expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
+      /^Pixel mystèreUN MOT DE 9 LETTRES ET 1 ESPACE · FIN DANS 1 J 1[67] H$/,
     );
   });
 

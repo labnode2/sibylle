@@ -6,7 +6,7 @@
     "play": "Jouer",
     "leader": "En tête : {{pseudo}} ({{score}})",
     "pixel": "Pixel mystère",
-    "pixelLine": "UN MOT DE {{count}} LETTRES",
+    "pixelLine": "UN MOT DE {{shape}}",
     "pixelEnds": "FIN DANS {{left}}",
     "pixelGain": "lauriers si tu trouves maintenant",
     "pixelSolved": "RÉSOLU",
@@ -48,7 +48,18 @@
     "none": "Pas de Pixel mystère en cours.",
     "off": "Pixel mystère n'est pas au programme cette semaine.",
     "drawing": "Le dessin du Pixel mystère, {{shown}} pixels dévoilés sur {{total}}",
-    "letters": "UN MOT DE {{count}} LETTRES",
+    "letters": "UN MOT DE {{shape}}",
+    "shape": {
+      "letters_one": "{{count}} LETTRE",
+      "letters_other": "{{count}} LETTRES",
+      "spaces_one": "{{count}} ESPACE",
+      "spaces_other": "{{count}} ESPACES",
+      "hyphens_one": "{{count}} TIRET",
+      "hyphens_other": "{{count}} TIRETS",
+      "apostrophes_one": "{{count}} APOSTROPHE",
+      "apostrophes_other": "{{count}} APOSTROPHES",
+      "and": "{{list}} ET {{last}}"
+    },
     "countdown": "Temps restant avant la fin du dessin",
     "endsAt": "FIN LE {{date}}, SAUF SI TOUT LE MONDE TROUVE AVANT",
     "rushed": "PLUS DE LA MOITIÉ DE LA RÉDACTION A TROUVÉ : FIN AVANCÉE",
@@ -94,7 +105,7 @@
       "title": "DESSINS DÉPOSÉS",
       "active": "EN COURS",
       "queued": "EN ATTENTE",
-      "item": "{{size}} × {{size}} · {{count}} LETTRES",
+      "item": "{{size}} × {{size}} · {{shape}}",
       "mine": "« {{word}} », par toi",
       "other": "Par un·e autre journaliste"
     }
