@@ -2534,6 +2534,8 @@ export interface components {
             my_bet: components["schemas"]["BetOut"] | null;
             /** Can Rebet */
             can_rebet: boolean;
+            /** Rebet From */
+            rebet_from?: string | null;
             /** Can Edit */
             can_edit: boolean;
             /** Can Delete */

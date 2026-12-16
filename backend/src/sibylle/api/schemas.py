@@ -452,6 +452,9 @@ class PronoDetail(PronoSummary):
     bets: list[BetOut]
     my_bet: BetOut | None
     can_rebet: bool
+    # Open-ended date prono: the first day (Paris) the member may bet a new date, once theirs has
+    # passed and at most once a calendar month; null without an active bet or once settled.
+    rebet_from: date | None = None
     can_edit: bool
     # « Supprimer », for the editor on a cancelled prono (lifecycle.can_delete).
     can_delete: bool

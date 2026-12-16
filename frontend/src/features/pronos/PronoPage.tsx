@@ -260,6 +260,7 @@ function People({ orgId, bets }: { orgId: string; bets: Bet[] }) {
 function Rules({ prono }: { prono: PronoDetail }) {
   const { t } = useTranslation('pronos');
   const creator = prono.created_by.pseudo;
+  const closest = prono.kind === 'number' || prono.kind === 'date';
   return (
     <Card as="aside" className={styles.rules} aria-labelledby="prono-rules">
       <h2 id="prono-rules" className={styles.rulesTitle}>
@@ -272,16 +273,19 @@ function Rules({ prono }: { prono: PronoDetail }) {
             ? t('detail.rulesCloseValue', { date: longDate(prono.closes_at) })
             : t('detail.rulesCloseOpenEnded')}
         </dd>
-        <dt>{t('detail.rulesResult')}</dt>
-        <dd>{t('detail.rulesResultValue')}</dd>
-        <dt>{t('detail.rulesReport')}</dt>
-        <dd>{t('detail.rulesReportValue')}</dd>
         <dt>{t('detail.rulesStake')}</dt>
         <dd>{t('detail.rulesStakeValue')}</dd>
+        {prono.open_ended && (
+          <>
+            <dt>{t('detail.rulesRebet')}</dt>
+            <dd>{t('detail.rulesRebetValue')}</dd>
+          </>
+        )}
         <dt>{t('detail.rulesGain')}</dt>
         <dd>{t('detail.rulesGainValue', { gain: prono.base_gain, creator })}</dd>
         <dt>{t('detail.rulesPot')}</dt>
-        <dd>{t('detail.rulesPotValue')}</dd>
+        {/* A number or a date always has closest answers: the pot is lost only on a choice. */}
+        <dd>{t(closest ? 'detail.rulesPotClosest' : 'detail.rulesPotValue')}</dd>
       </dl>
     </Card>
   );
@@ -452,6 +456,17 @@ export function PronoPage() {
                   ? t('detail.mineStake', { stake: prono.my_bet.stake })
                   : t('detail.mineFree')}
               </span>
+            </p>
+          )}
+          {prono.my_bet && prono.rebet_from && !prono.can_rebet && (
+            <p className={styles.meta}>
+              {t('detail.rebetFrom', {
+                date: formatDate(prono.rebet_from, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long',
+                }),
+              })}
             </p>
           )}
           {justBet && <PushPrompt />}

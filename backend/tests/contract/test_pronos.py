@@ -219,8 +219,19 @@ async def test_an_open_ended_date_can_be_bet_again(
     early = await place(cami.client, str(org.id), prono["id"], date_value=tomorrow, stake=1)
     assert early.json()["error"]["code"] == "already_bet"
 
-    fake_clock.advance(timedelta(days=2))
     url = f"/api/orgs/{org.id}/pronos/{prono['id']}"
+    waiting = (await cami.client.get(url)).json()
+    # Bet on 2 November: a new date waits for the old one to pass, and for December.
+    assert (waiting["can_rebet"], waiting["rebet_from"]) == (False, "2026-12-01")
+
+    fake_clock.advance(timedelta(days=2))  # the date has passed, the month has not
+    passed = (await cami.client.get(url)).json()
+    assert (passed["can_rebet"], passed["rebet_from"]) == (False, "2026-12-01")
+    soon = (clock.now() + timedelta(days=3)).date().isoformat()
+    same_month = await place(cami.client, str(org.id), prono["id"], date_value=soon, stake=1)
+    assert same_month.json()["error"]["code"] == "already_bet"
+
+    fake_clock.advance(timedelta(days=27))  # 1 December
     assert (await cami.client.get(url)).json()["can_rebet"] is True
     later = (clock.now() + timedelta(days=3)).date().isoformat()
     again = await place(cami.client, str(org.id), prono["id"], date_value=later, stake=15)

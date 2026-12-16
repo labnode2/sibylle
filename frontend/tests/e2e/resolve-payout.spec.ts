@@ -141,9 +141,11 @@ test('relaunch a prono nobody bet on, and bet again on an open-ended date', asyn
   const relaunched = await call(ines, 'GET', `/orgs/${orgId}/pronos/${empty.id}`);
   expect([relaunched.body.state, relaunched.body.relaunch_count]).toEqual(['open', 1]);
 
-  // Cami's date has passed: she bets a new one; the first stake stays in the pot.
+  // A month later Cami's date has passed in another calendar month: she bets a new one; the
+  // first stake stays in the pot. (The season scores only reset when the season is closed.)
+  advanceClock('31d');
   await cami.goto(`/o/${orgId}/pronos/${someday.id}`);
-  await cami.getByLabel('TA DATE').fill(dayFromNow(7));
+  await cami.getByLabel('TA DATE').fill(dayFromNow(42));
   await cami.getByRole('textbox', { name: 'Ta mise' }).fill('10');
   const rebetButton = cami.getByRole('button', { name: /Rejouer une date/ });
   await rebetButton.click();
@@ -155,7 +157,7 @@ test('relaunch a prono nobody bet on, and bet again on an open-ended date', asyn
 
   // The real date is designated: Cami's active bet wins, her first stake counts as lost.
   await ines.goto(`/o/${orgId}/pronos/${someday.id}`);
-  await ines.getByLabel('LA DATE RÉELLE').fill(dayFromNow(7));
+  await ines.getByLabel('LA DATE RÉELLE').fill(dayFromNow(42));
   await ines.getByRole('button', { name: 'Publier le résultat' }).click();
   await expect(ines.getByText('Édition spéciale')).toBeVisible();
   // 100 − 10 − 10, then 20 base + 4 early bird + the pot of 20; score 24 + (20 − 10) − 10.

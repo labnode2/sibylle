@@ -128,15 +128,15 @@ async def test_only_the_bet_in_force_counts(
     cami = await person(org, "reader", "Cami")
     await play(hugo.client, org_id, [(cami, "Nice")], "Nice")
 
-    # An open-ended date: her first date passed, she bets again and the new date is right. The
-    # replaced bet loses, but it is not hers to count any more.
+    # An open-ended date: her first date passed, she bets again the next month and the new date
+    # is right. The replaced bet loses, but it is not hers to count any more.
     prono = await publish(
         hugo.client, org_id, kind="date", options=[], open_ended=True, closes_at=None
     )
     tomorrow = (clock.now() + timedelta(days=1)).date().isoformat()
     first = await place(cami.client, org_id, prono["id"], date_value=tomorrow, stake=1)
     assert first.status_code == 201, first.text
-    fake_clock.advance(timedelta(days=2))
+    fake_clock.advance(timedelta(days=29))
     later = (clock.now() + timedelta(days=3)).date().isoformat()
     again = await place(cami.client, org_id, prono["id"], date_value=later, stake=1)
     assert again.status_code == 201, again.text

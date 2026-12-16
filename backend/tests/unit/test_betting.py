@@ -16,6 +16,7 @@ from sibylle.domain.betting import (
     check_bet,
     distribution,
     locked_fields,
+    rebet_from,
     validate_prono,
 )
 from sibylle.domain.lifecycle import State
@@ -210,6 +211,7 @@ def bet(**changes: object) -> None:
         "stake": 20,
         "answer": Answer(option_id="opt"),
         "active_bet_date": None,
+        "active_bet_placed_on": None,
         "has_active_bet": False,
     }
     values.update(changes)
@@ -250,6 +252,7 @@ def test_an_open_ended_date_bet_again_stakes_at_least_one_laurel() -> None:
         "answer": Answer(date_value=TODAY + timedelta(days=5)),
         "has_active_bet": True,
         "active_bet_date": TODAY - timedelta(days=1),
+        "active_bet_placed_on": date(2026, 11, 20),
     }
     assert refused_with(**again, stake=0).fields == {"stake": "too_low"}
     bet(**again, stake=1)
@@ -284,10 +287,60 @@ def test_an_open_ended_date_can_be_bet_again_once_its_day_has_passed() -> None:
         "closes_at": None,
         "answer": Answer(date_value=TODAY + timedelta(days=5)),
     }
+    last_month = {"has_active_bet": True, "active_bet_placed_on": date(2026, 11, 20)}
     bet(**open_ended)
-    assert refusal(**open_ended, has_active_bet=True, active_bet_date=TODAY) == "already_bet"
-    bet(**open_ended, has_active_bet=True, active_bet_date=TODAY - timedelta(days=1))
+    assert refusal(**open_ended, **last_month, active_bet_date=TODAY) == "already_bet"
+    bet(**open_ended, **last_month, active_bet_date=TODAY - timedelta(days=1))
     assert refusal(**{**open_ended, "answer": Answer(date_value=TODAY)}) == "validation_error"
+
+
+def test_an_open_ended_date_is_bet_at_most_once_a_calendar_month() -> None:
+    open_ended = {
+        "kind": Kind.DATE,
+        "open_ended": True,
+        "closes_at": None,
+        "answer": Answer(date_value=TODAY + timedelta(days=5)),
+        "has_active_bet": True,
+        "active_bet_date": date(2026, 12, 2),
+    }
+    # Bet on the 1st of this month: its date has passed, the next bet waits for January.
+    assert refusal(**open_ended, active_bet_placed_on=date(2026, 12, 1)) == "already_bet"
+    # Bet on the last day of last month: a new date is open as soon as the old one has passed.
+    bet(**open_ended, active_bet_placed_on=date(2026, 11, 30))
+    # A closed prono's bets never come back.
+    assert (
+        refusal(
+            **{**open_ended, "open_ended": False, "closes_at": NOW + timedelta(hours=1)},
+            active_bet_placed_on=date(2026, 11, 30),
+        )
+        == "already_bet"
+    )
+
+
+@pytest.mark.parametrize(
+    ("placed_on", "bet_on", "first_day"),
+    [
+        # The date passes after the month turns: the day after it.
+        (date(2026, 12, 3), date(2027, 3, 10), date(2027, 3, 11)),
+        # The date passes within the month: the first of the next one.
+        (date(2026, 12, 3), date(2026, 12, 5), date(2027, 1, 1)),
+        # December rolls over to January of the next year.
+        (date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)),
+        (date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 2)),
+    ],
+)
+def test_the_first_day_of_a_new_open_ended_bet(
+    placed_on: date, bet_on: date, first_day: date
+) -> None:
+    assert (
+        rebet_from(open_ended=True, active_bet_date=bet_on, active_bet_placed_on=placed_on)
+        == first_day
+    )
+
+
+def test_no_new_bet_outside_an_open_ended_date() -> None:
+    assert rebet_from(open_ended=False, active_bet_date=TODAY, active_bet_placed_on=TODAY) is None
+    assert rebet_from(open_ended=True, active_bet_date=None, active_bet_placed_on=TODAY) is None
 
 
 @pytest.mark.parametrize("open_ended", [True, False])

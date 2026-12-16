@@ -357,6 +357,46 @@ describe('betting on a prono', () => {
     await user.click(screen.getByRole('button', { name: /Rejouer une date/ }));
     expect(server.bet.mock.calls[0]![0]).toEqual({ date_value: '2026-12-24', stake: 1 });
   });
+
+  it('says from which day a new date of an open-ended prono can be bet', () => {
+    server.prono = prono({
+      kind: 'date',
+      options: [],
+      open_ended: true,
+      closes_at: null,
+      my_bet: { answer: '2026-12-02', stake: 5, option_id: null, date_value: '2026-12-02' },
+      can_rebet: false,
+      rebet_from: '2027-01-01',
+    });
+    openPage();
+    expect(
+      screen.getByText(
+        "Si ça n'est pas arrivé d'ici là, tu pourras rejouer une date à partir du vendredi 1 janvier.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('TA DATE')).not.toBeInTheDocument();
+  });
+});
+
+describe('the rules of a prono', () => {
+  const rules = () => screen.getByRole('complementary', { name: 'LE RÈGLEMENT' });
+
+  it('lose the pot of a choice nobody got right', () => {
+    openPage();
+    expect(rules()).toHaveTextContent("CAGNOTTEperdue si personne n'a vu juste");
+    expect(rules()).not.toHaveTextContent(/RÉSULTAT|REPORT|REJOUER/);
+  });
+
+  it('share the pot of a date between the closest, and let an open-ended one be bet again', () => {
+    server.prono = prono({ kind: 'date', options: [], open_ended: true, closes_at: null });
+    openPage();
+    expect(rules()).toHaveTextContent(
+      'CAGNOTTEpartagée entre les pronos les plus proches, selon leur mise',
+    );
+    expect(rules()).toHaveTextContent(
+      'REJOUERune nouvelle date une fois par mois, dès que la tienne est passée',
+    );
+  });
 });
 
 describe('the shares of a prono', () => {

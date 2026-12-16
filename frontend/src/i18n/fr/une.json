@@ -14,7 +14,7 @@
   "pollNote": "EN % DES LAURIERS MISÉS",
   "favourite": "{{answer}} {{pct}} % DES LAURIERS",
   "deckClose": "Clôture {{date}}.",
-  "deckOpenEnded": "Sans date de clôture : on joue une date, et on peut rejouer si elle passe.",
+  "deckOpenEnded": "Sans date de clôture : on joue une date, et on peut en rejouer une par mois si elle passe.",
   "deckNobody": "Personne ne s'est encore prononcé : à toi d'ouvrir le bal.",
   "deckCount_one": "{{count}} pronostiqueur s'est déjà prononcé.",
   "deckCount_other": "{{count}} pronostiqueurs se sont déjà prononcés.",

@@ -241,8 +241,9 @@ async def test_an_open_ended_date_bet_again_stakes_at_least_one_laurel(
     tomorrow = (clock.now() + timedelta(days=1)).date()
     old = await old_bet_without_stake(prono["id"], cami.member, date_value=tomorrow)
 
-    # Cami's old date has passed: a new one stakes at least one laurel too.
-    fake_clock.advance(timedelta(days=2))
+    # Cami's old date has passed, and a new month has begun: a new one stakes at least one
+    # laurel too.
+    fake_clock.advance(timedelta(days=29))
     assert (await cami.client.get(url(org.id, prono["id"]))).json()["can_rebet"] is True
     later = (clock.now() + timedelta(days=3)).date().isoformat()
     free = await place(cami.client, org_id, prono["id"], date_value=later, stake=0)

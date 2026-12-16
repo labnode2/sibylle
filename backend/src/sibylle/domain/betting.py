@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
@@ -170,6 +170,19 @@ def _check_answer(kind: Kind, answer: Answer, *, open_ended: bool, today: date) 
         raise BetRefused("validation_error", {"date_value": "not_future"})
 
 
+def rebet_from(
+    *, open_ended: bool, active_bet_date: date | None, active_bet_placed_on: date | None
+) -> date | None:
+    """Open-ended date prono (FR-043): the first day a member may bet a new date. Their date has
+    to be past, and they bet at most once a calendar month (Paris), so not before the first of
+    the month after their last bet. None when no new bet will ever be allowed."""
+    if not open_ended or active_bet_date is None or active_bet_placed_on is None:
+        return None
+    month = active_bet_placed_on.month
+    next_month = date(active_bet_placed_on.year + month // 12, month % 12 + 1, 1)
+    return max(active_bet_date + timedelta(days=1), next_month)
+
+
 def check_bet(
     *,
     state: State,
@@ -183,6 +196,7 @@ def check_bet(
     answer: Answer,
     has_active_bet: bool,
     active_bet_date: date | None,
+    active_bet_placed_on: date | None,
 ) -> None:
     """Raises BetRefused unless the bet can be placed. `today` is the day in Paris."""
     if State(state) is not State.OPEN or (closes_at is not None and now >= closes_at):
@@ -195,8 +209,12 @@ def check_bet(
         # Below one laurel (nothing left, or negative after a correction), no bet is possible.
         raise BetRefused("insufficient_balance")
     if has_active_bet:
-        passed = open_ended and active_bet_date is not None and active_bet_date < today
-        if not passed:
+        first_day = rebet_from(
+            open_ended=open_ended,
+            active_bet_date=active_bet_date,
+            active_bet_placed_on=active_bet_placed_on,
+        )
+        if first_day is None or today < first_day:
             raise BetRefused("already_bet")
     _check_answer(Kind(kind), answer, open_ended=open_ended, today=today)
 

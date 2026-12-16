@@ -150,7 +150,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 | payout | integer | total versé au règlement (gain de base + lève-tôt + part de cagnotte) |
 | settled_at | timestamptz | |
 
-Contraintes : un seul pari actif par membre et par prono (index unique partiel `WHERE superseded_at IS NULL`) ; un pari ne se modifie jamais (seuls `superseded_*`, `outcome`, `payout`, `settled_at` évoluent) ; un nouveau pari d'un prono `open_ended` n'est permis que si la `date_value` du pari actif est passée.
+Contraintes : un seul pari actif par membre et par prono (index unique partiel `WHERE superseded_at IS NULL`) ; un pari ne se modifie jamais (seuls `superseded_*`, `outcome`, `payout`, `settled_at` évoluent) ; un nouveau pari d'un prono `open_ended` n'est permis que si la `date_value` du pari actif est passée et que ce pari n'a pas été placé dans le mois civil en cours (Paris) : au plus un pari par mois et par prono.
 
 ### settlements (règlement)
 

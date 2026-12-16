@@ -63,6 +63,7 @@ async def place_bet(
             answer=Answer(option_id=option_id, number_value=number_value, date_value=date_value),
             has_active_bet=active is not None,
             active_bet_date=active.date_value if active else None,
+            active_bet_placed_on=active.placed_at.astimezone(PARIS).date() if active else None,
         )
     except BetRefused as refused:
         raise AppError(refused.code, refused.fields) from refused

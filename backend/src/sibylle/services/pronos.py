@@ -36,6 +36,7 @@ from sibylle.domain.betting import (
     ValidationFailed,
     distribution,
     locked_fields,
+    rebet_from,
     validate_prono,
 )
 from sibylle.domain.content import REACTION_KINDS
@@ -800,6 +801,15 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
     mine = next((bet for bet, m in rows if m.id == member.id and bet.superseded_at is None), None)
     members = {m.id: public_member(m) for _, m in rows}
     today = clock.now().astimezone(PARIS).date()
+    rebet_day = (
+        rebet_from(
+            open_ended=prono.open_ended,
+            active_bet_date=mine.date_value,
+            active_bet_placed_on=mine.placed_at.astimezone(PARIS).date(),
+        )
+        if mine is not None and prono.state == State.OPEN
+        else None
+    )
     mine_reacted = set(
         (
             await session.scalars(
@@ -836,13 +846,8 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
         "distribution": buckets,
         "bets": [bet_view(bet, prono, m, labels) for bet, m in rows],
         "my_bet": bet_view(mine, prono, member, labels) if mine else None,
-        "can_rebet": bool(
-            prono.open_ended
-            and prono.state == State.OPEN
-            and mine is not None
-            and mine.date_value is not None
-            and mine.date_value < today
-        ),
+        "can_rebet": rebet_day is not None and rebet_day <= today,
+        "rebet_from": rebet_day,
         "can_edit": editable,
         "can_delete": may_delete(member, prono),
         "locked_fields": list(locked_fields(prono.state, prono.bet_count)) if editable else [],
