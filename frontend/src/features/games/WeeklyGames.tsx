@@ -7,7 +7,8 @@
 // whoever can still find it, what finding it now would pay, right after (« FIN DANS 6 J 23 H ·
 // +50 » and a gold laurel), that time in red once more than half of the newsroom found and the end
 // came forward. Whoever found it or drew it sees it here as the newsroom does, masked and without
-// its word (the server sends no more); a finder gets a blue « RÉSOLU » tag.
+// its word (the server sends no more); a finder gets a blue « RÉSOLU » tag, and so does whoever
+// found today's Wordle.
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +87,7 @@ export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 4
                 {t('box.pixel')}
                 {pixel?.found_by_me && (
                   <span className={styles.gameTag}>
-                    <Chip variant="indigo">{t('box.pixelSolved')}</Chip>
+                    <Chip variant="indigo">{t('box.solved')}</Chip>
                   </span>
                 )}
               </span>
@@ -111,7 +112,14 @@ export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 4
             W
           </span>
           <span className={styles.gameText}>
-            <span className={styles.gameTitle}>{t('box.wordle')}</span>
+            <span className={styles.gameTitle}>
+              {t('box.wordle')}
+              {wordle.state === 'won' && (
+                <span className={styles.gameTag}>
+                  <Chip variant="indigo">{t('box.solved')}</Chip>
+                </span>
+              )}
+            </span>
             <span className={styles.gameLine}>{t(`box.wordleLine_${wordle.state}`)}</span>
           </span>
         </Link>

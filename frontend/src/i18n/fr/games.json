@@ -8,7 +8,7 @@
     "pixel": "Pixel mystère",
     "pixelEnds": "FIN DANS {{left}}",
     "pixelGain": "lauriers si tu trouves maintenant",
-    "pixelSolved": "RÉSOLU",
+    "solved": "RÉSOLU",
     "pixelFinished": "LE MOT ÉTAIT « {{word}} »",
     "pixelNone": "PAS DE DESSIN EN COURS",
     "see": "Voir",

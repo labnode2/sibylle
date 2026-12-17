@@ -2,8 +2,8 @@
 // masked and without its word, with a blue « RÉSOLU » tag; its author sees it masked too. Whoever
 // can still find it reads what finding it now would pay right after its time left, with a gold
 // laurel; that time is red once the end came forward. The word's line counts its spaces, hyphens
-// and apostrophes besides its letters.
-import { act, cleanup, render, screen } from '@testing-library/react';
+// and apostrophes besides its letters. Today's Wordle, once found, has the same blue tag.
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -173,5 +173,39 @@ describe('WeeklyGames', () => {
     cleanup();
     show({ ...base, wordle: { ...base.wordle, state: 'won', laurels: 4 } });
     expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent('TROUVÉ AUJOURD');
+  });
+
+  it('tags the Wordle found today « RÉSOLU » like Pixel mystère, not one under way or lost', () => {
+    const base = pixel({});
+    show({ ...base, wordle: { ...base.wordle, state: 'won', laurels: 4 } });
+    const wordle = screen.getByRole('link', { name: /Wordle/ });
+    const tag = within(wordle).getByText('RÉSOLU');
+    expect(tag).toBeVisible();
+    expect(tag.className).toMatch(/chipIndigo/);
+    expect(tag.parentElement?.className).toMatch(/gameTag/);
+    // Next to the title, as on Pixel mystère; the line under it does not change.
+    expect(tag.closest('[class*="gameTitle"]')).toHaveTextContent(/^WordleRÉSOLU$/);
+    expect(wordle).toHaveTextContent(/RÉSOLUTROUVÉ AUJOURD'HUI · REVIENS DEMAIN$/);
+    expect(
+      within(screen.getByRole('link', { name: /Pixel mystère/ })).queryByText('RÉSOLU'),
+    ).toBeNull();
+    for (const state of ['playing', 'lost'] as const) {
+      cleanup();
+      show({ ...base, wordle: { ...base.wordle, state } });
+      expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent(
+        state === 'lost' ? 'PERDU AUJOURD' : 'UN MOT PAR JOUR',
+      );
+      expect(screen.queryByText('RÉSOLU')).toBeNull();
+    }
+  });
+
+  it('tags both games when both are found', () => {
+    const base = pixel({ found_by_me: true });
+    show({ ...base, wordle: { ...base.wordle, state: 'won', laurels: 4 } });
+    expect(screen.getAllByText('RÉSOLU')).toHaveLength(2);
+    expect(
+      within(screen.getByRole('link', { name: /Pixel mystère/ })).getByText('RÉSOLU'),
+    ).toBeVisible();
+    expect(within(screen.getByRole('link', { name: /Wordle/ })).getByText('RÉSOLU')).toBeVisible();
   });
 });
