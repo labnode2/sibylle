@@ -423,8 +423,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   background: var(--wall);
 }
 

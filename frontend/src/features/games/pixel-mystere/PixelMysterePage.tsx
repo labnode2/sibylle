@@ -30,6 +30,7 @@ import {
 } from '../api';
 import styles from '../games.module.css';
 import { GainNow } from './GainNow';
+import { MuseumBuilding } from './MuseumBuilding';
 import { MysteryDrawing } from './MysteryDrawing';
 import { wordShape } from './wordShape';
 
@@ -344,7 +345,7 @@ export function PixelMysterePage() {
       <p className={styles.text}>{t('pixel.intro')}</p>
       <Link to={`/o/${orgId}/jeux/pixel/musee`} className={styles.museumEntry}>
         <span className={styles.museumEntryIcon}>
-          <Icon name="museum" size={36} />
+          <MuseumBuilding />
         </span>
         <span className={styles.gameText}>
           <span className={styles.museumEntryTitle}>{t('pixel.museum.title')}</span>
