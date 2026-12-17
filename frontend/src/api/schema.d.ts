@@ -2523,6 +2523,8 @@ export interface components {
             /** Message Count */
             message_count: number;
             created_by: components["schemas"]["MemberPublic"];
+            /** Description */
+            description: string | null;
             /** Image Id */
             image_id: string | null;
             /** Options */
@@ -2587,6 +2589,8 @@ export interface components {
             kind: "choice" | "yes_no" | "number" | "date";
             /** Question */
             question: string;
+            /** Description */
+            description?: string | null;
             /**
              * Section Id
              * Format: uuid
@@ -2627,6 +2631,8 @@ export interface components {
             kind?: ("choice" | "yes_no" | "number" | "date") | null;
             /** Question */
             question?: string | null;
+            /** Description */
+            description?: string | null;
             /** Section Id */
             section_id?: string | null;
             /** Options */

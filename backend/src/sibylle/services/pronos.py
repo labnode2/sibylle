@@ -60,6 +60,7 @@ PAYOUT_KINDS = (LedgerKind.BASE_GAIN, LedgerKind.EARLY_BIRD, LedgerKind.POT_SHAR
 EDITABLE_FIELDS = (
     "kind",
     "question",
+    "description",
     "section_id",
     "base_gain",
     "link_url",
@@ -75,6 +76,7 @@ REQUIRED_FIELDS = ("kind", "question", "section_id", "base_gain", "open_ended")
 # What an edit's history tells, in this order.
 HISTORY_FIELDS = (
     "question",
+    "description",
     "section_id",
     "kind",
     "options",
@@ -192,6 +194,11 @@ async def _check_links(
             raise AppError("validation_error", {"image_id": "unknown"})
 
 
+def _description(text: str | None) -> str | None:
+    """The description as kept: without the spaces around it, and none rather than empty."""
+    return (text or "").strip() or None
+
+
 def _draft(fields: dict[str, Any], options: list[str]) -> PronoDraft:
     return PronoDraft(
         kind=Kind(fields["kind"]),
@@ -269,6 +276,7 @@ async def create_prono(session: AsyncSession, member: Membership, fields: dict[s
         created_by=member.id,
     )
     prono.question = prono.question.strip()
+    prono.description = _description(prono.description)
     prono.open_ended = bool(prono.open_ended)
     session.add(prono)
     await session.flush()
@@ -467,6 +475,7 @@ async def edit_prono(
     before = {name: getattr(prono, name) for name in EDITABLE_FIELDS}
     fields = before | {k: v for k, v in changes.items() if k in EDITABLE_FIELDS}
     fields["question"] = fields["question"].strip()
+    fields["description"] = _description(fields["description"])
     if fields["open_ended"]:
         fields["closes_at"] = None
     current = await _option_labels(session, prono)
@@ -841,6 +850,7 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
     editable = may_edit(member, prono)
     return {
         **summary,
+        "description": prono.description,
         "image_id": prono.image_id,
         "options": option_rows,
         "distribution": buckets,

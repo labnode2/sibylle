@@ -1,10 +1,10 @@
-// A prono's page (canvas B-Prono, B-Web-Prono): the question, the countdown, the ballot with who
-// played what, the stake and the reactions; beside them, the players, the rules, what was edited
-// and, under them, the discussion. Bets and messages of the others arrive live through
-// `prono:<id>`. Once settled, the special edition (canvas G-Résultat) heads the page. Opening it
-// reads its notifications: its bubbles leave the menus. Its author and the editor find
-// « Modifier » under the question until its result; once it is cancelled, the editor finds
-// « Supprimer le prono » there. A deleted prono's page says it is not to be found.
+// A prono's page (canvas B-Prono, B-Web-Prono): the question and its description, the countdown,
+// the ballot with who played what, the stake and the reactions; beside them, the players, the
+// rules, what was edited and, under them, the discussion. Bets and messages of the others arrive
+// live through `prono:<id>`. Once settled, the special edition (canvas G-Résultat) heads the
+// page. Opening it reads its notifications: its bubbles leave the menus. Its author and the
+// editor find « Modifier » under the question until its result; once it is cancelled, the editor
+// finds « Supprimer le prono » there. A deleted prono's page says it is not to be found.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
@@ -416,6 +416,8 @@ export function PronoPage() {
                 : t('detail.deckOpenEnded')}
             </p>
           )}
+          {/* As typed: plain text, its line breaks kept. */}
+          {prono.description && <p className={styles.description}>{prono.description}</p>}
           {prono.image_url && (
             <img src={prono.image_url} alt={t('detail.image')} className={styles.preview} />
           )}

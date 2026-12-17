@@ -50,6 +50,7 @@ class Prono(Base):
         CheckConstraint(f"kind IN ({KINDS})", name="kind"),
         CheckConstraint(f"state IN ({STATES})", name="state"),
         CheckConstraint("char_length(question) BETWEEN 5 AND 200", name="question_length"),
+        CheckConstraint("char_length(description) <= 1000", name="description_length"),
         CheckConstraint("base_gain >= 0", name="base_gain"),
         CheckConstraint("NOT open_ended OR kind = 'date'", name="open_ended_date"),
         CheckConstraint("open_ended = (closes_at IS NULL)", name="closing"),
@@ -66,6 +67,8 @@ class Prono(Base):
     section_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sections.id"))
     kind: Mapped[str] = mapped_column(Text)
     question: Mapped[str] = mapped_column(Text)
+    # Under the question, as typed (line breaks kept): context, precise rules, a source.
+    description: Mapped[str | None] = mapped_column(Text)
     link_url: Mapped[str | None] = mapped_column(Text)
     image_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("uploads.id"))
     base_gain: Mapped[int]

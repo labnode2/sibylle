@@ -1,15 +1,16 @@
 // Publishing a prono (canvas G-Créer): its own header (close, title, role), type, section,
-// question, choices, closing and fixed gain side by side, the switches, and the button kept at
-// the bottom of the screen. Journalists and the editor publish directly; a reader proposes, and
-// a journalist publishes.
+// question and its optional description, choices, closing and fixed gain side by side, the
+// switches, and the button kept at the bottom of the screen. Journalists and the editor publish
+// directly; a reader proposes, and a journalist publishes.
 // The same form edits a prono (« Modifier » on its page): all of it until the first bet. After
-// that, what the bets were placed on is greyed, each with why, and the closing only moves later;
-// only what changed is sent, and the prono's history keeps it.
+// that, what the bets were placed on is greyed, each with why, and the closing only moves later
+// (the wording and the description still change); only what changed is sent, and the prono's
+// history keeps it.
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
-import { fromParisInput, parisDayAt, toParisInput } from '../../i18n';
+import { formatNumber, fromParisInput, parisDayAt, toParisInput } from '../../i18n';
 import { Button, Chip, Field, Icon, Segmented, Stepper, SwitchRow } from '../../ui/components';
 import { toast } from '../../ui/Toaster';
 import { useFormErrors } from '../forms';
@@ -33,6 +34,7 @@ type Role = 'reader' | 'journalist' | 'editor';
 
 const KINDS: Kind[] = ['choice', 'yes_no', 'number', 'date'];
 const QUESTION_MAX = 200;
+const DESCRIPTION_MAX = 1000;
 const GAIN_STEP = 5;
 
 const toIso = (value: string) => (value ? fromParisInput(value).toISOString() : null);
@@ -46,6 +48,7 @@ type Values = {
   kind: Kind;
   sectionId: string;
   question: string;
+  description: string;
   options: string[];
   unit: string;
   openEnded: boolean;
@@ -63,6 +66,7 @@ function blank(sections: Section[], maxGain: number): Values {
     kind: 'choice',
     sectionId: sections[0]?.id ?? '',
     question: '',
+    description: '',
     options: ['', ''],
     unit: '',
     openEnded: false,
@@ -81,6 +85,7 @@ function valuesOf(prono: PronoDetail): Values {
     kind: prono.kind,
     sectionId: prono.section.id,
     question: prono.question,
+    description: prono.description ?? '',
     options: prono.kind === 'choice' ? prono.options.map((o) => o.label) : ['', ''],
     unit: prono.number_unit ?? '',
     openEnded: prono.open_ended,
@@ -117,6 +122,7 @@ function bodyOf(values: Values): PronoIn {
   return {
     kind: values.kind,
     question: values.question.trim(),
+    description: values.description.trim() || null,
     section_id: values.sectionId,
     options: values.kind === 'choice' ? values.options.map((o) => o.trim()).filter(Boolean) : [],
     base_gain: values.gain,
@@ -176,6 +182,7 @@ function PronoForm({
   const errors = useFormErrors(save.error);
   const uploadErrors = useFormErrors(upload.error);
   const questionId = useId();
+  const descriptionId = useId();
   const lockId = useId();
 
   const [initial] = useState(() => (prono ? valuesOf(prono) : blank(sections, maxGain)));
@@ -305,6 +312,35 @@ function PronoForm({
         {errors.field('question') && (
           <span role="alert" className={styles.alert}>
             {errors.field('question')}
+          </span>
+        )}
+      </div>
+
+      {/* Context, precise rules, a source: it changes at any time, even after the bets. */}
+      <div className={styles.fieldset}>
+        <label htmlFor={descriptionId} className={styles.label}>
+          {t('create.description')}
+        </label>
+        <textarea
+          id={descriptionId}
+          className={`${styles.textarea} ${styles.descriptionInput}`}
+          rows={3}
+          value={shown.description}
+          maxLength={DESCRIPTION_MAX}
+          placeholder={t('create.descriptionPlaceholder')}
+          onChange={(event) => set('description', event.target.value)}
+          aria-invalid={errors.field('description') ? true : undefined}
+          aria-describedby={`${descriptionId}-count`}
+        />
+        <span id={`${descriptionId}-count`} className={styles.counter}>
+          {t('create.descriptionCounter', {
+            length: formatNumber(shown.description.length),
+            max: formatNumber(DESCRIPTION_MAX),
+          })}
+        </span>
+        {errors.field('description') && (
+          <span role="alert" className={styles.alert}>
+            {errors.field('description')}
           </span>
         )}
       </div>

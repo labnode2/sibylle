@@ -12,8 +12,8 @@ import styles from './pronos.module.css';
 type Change = { field: string; before: unknown; after: unknown };
 
 const DATES = new Set(['opens_at', 'closes_at', 'result_expected_at']);
-// « aucune » clôture, ouverture, unité ; « aucun » lien, choix.
-const FEMININE = new Set([...DATES, 'number_unit']);
+// « aucune » clôture, ouverture, unité, description ; « aucun » lien, choix.
+const FEMININE = new Set([...DATES, 'number_unit', 'description']);
 
 /** The changes an edit noted, or none. */
 export function changesOf(event: PronoEvent): Change[] {

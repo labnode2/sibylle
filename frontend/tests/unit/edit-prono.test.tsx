@@ -1,6 +1,7 @@
 // Editing a prono (« Modifier » on its page, FR-035): before the first bet every field changes;
 // after it, what the bets were placed on is greyed with why (the type, the choices, the unit, the
-// gain, the open-ended date), the closing only moves later, and only what changed is sent. A
+// gain, the open-ended date), the closing only moves later, the description changes at any time
+// (card #108), and only what changed is sent. A
 // closed prono keeps its closing: a relaunch reopens it. The prono's page lists the edits, each
 // field as it was and as it is, the latest first.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -71,6 +72,7 @@ function prono(over: Record<string, unknown> = {}): PronoDetail {
     id: 'p1',
     kind: 'choice',
     question: 'Nice ou Monaco samedi ?',
+    description: null,
     section: { id: 'general', name: 'Général', position: 0 },
     options: [option('Nice'), option('Nul'), option('Monaco')],
     number_unit: null,
@@ -109,6 +111,7 @@ function open(data: PronoDetail) {
 
 const save = () => screen.getByRole('button', { name: 'Enregistrer les modifications' });
 const question = () => screen.getByRole('textbox', { name: 'LA QUESTION' });
+const description = () => screen.getByRole('textbox', { name: 'DESCRIPTION (FACULTATIF)' });
 const closing = () => screen.getByLabelText('CLÔTURE DES PRONOS');
 const kinds = () =>
   ['CHOIX', 'OUI/NON', 'NOMBRE', 'DATE'].map((name) => screen.getByRole('button', { name }));
@@ -175,8 +178,11 @@ describe('editing a prono after the first bet', () => {
     // The prono is open: nothing to say about its opening any more.
     expect(screen.queryByRole('switch', { name: /Ouvrir les pronos plus tard/ })).toBeNull();
 
-    // The wording, the section, the link and the dates still change; the closing only later.
+    // The wording, the description, the section, the link and the dates still change; the
+    // closing only later.
     expect(question()).toBeEnabled();
+    expect(description()).toBeEnabled();
+    expect(description()).toHaveValue('');
     expect(screen.getByRole('textbox', { name: "LIEN VERS L'ARTICLE (FACULTATIF)" })).toBeEnabled();
     expect(closing()).toBeEnabled();
     expect(closing()).toHaveAttribute('min', '2026-11-21T18:00');
@@ -186,14 +192,36 @@ describe('editing a prono after the first bet', () => {
 
     await user.clear(question());
     await user.type(question(), 'Nice ou Monaco dimanche ?');
+    await user.type(description(), '  Score à la fin du temps réglementaire. ');
     await user.click(screen.getByRole('button', { name: 'FOOT' }));
     fireEvent.change(closing(), { target: { value: '2026-11-22T18:00' } });
     await user.click(save());
     expect(sent()).toEqual({
       question: 'Nice ou Monaco dimanche ?',
+      description: 'Score à la fin du temps réglementaire.',
       section_id: 'foot',
       closes_at: '2026-11-22T17:00:00.000Z',
     });
+  });
+
+  it('rewords the description, or takes it away, and sends only that', async () => {
+    const user = userEvent.setup();
+    const rules = 'Score à la fin du temps réglementaire.\nSource : le site de la Ligue.';
+    open(prono({ description: rules, bet_count: 2, locked_fields: AFTER_BETS }));
+    expect(description()).toHaveValue(rules);
+    expect(description()).toHaveAccessibleDescription('68/1\u202f000');
+    expect(save()).toBeDisabled();
+
+    await user.type(description(), '{Enter}Prolongations exclues.');
+    expect(description()).toHaveAccessibleDescription('91/1\u202f000');
+    await user.click(save());
+    expect(sent()).toEqual({ description: `${rules}\nProlongations exclues.` });
+    server.edit.mockReset();
+
+    // Emptied, or only spaces left: no description any more.
+    fireEvent.change(description(), { target: { value: ' \n ' } });
+    await user.click(save());
+    expect(sent()).toEqual({ description: null });
   });
 
   it('greys the unit of a number and the open end of a date', () => {
@@ -264,6 +292,19 @@ describe('editing a prono after the first bet', () => {
     expect(sent()).toEqual({ question: 'Nice gagne samedi ?' });
   });
 
+  it('says why the server refused the description', () => {
+    server.error = new ApiError(422, {
+      error: {
+        code: 'validation_error',
+        message: 'Certains champs sont invalides.',
+        fields: { description: 'string_too_long' },
+      },
+    });
+    open(prono());
+    expect(screen.getByRole('alert')).toHaveTextContent('Trop long.');
+    expect(description()).toBeInvalid();
+  });
+
   it('says why the server refused a field', () => {
     server.error = new ApiError(422, {
       error: {
@@ -299,6 +340,7 @@ describe("a prono's edits", () => {
                     before: 'Nice ou Monaco samedi ?',
                     after: 'Nice ou Monaco dimanche ?',
                   },
+                  { field: 'description', before: null, after: 'Score final.\nSource : la Ligue.' },
                   { field: 'section', before: 'Général', after: 'Foot' },
                   {
                     field: 'closes_at',
@@ -335,11 +377,14 @@ describe("a prono's edits", () => {
     const terms = within(first!)
       .getAllByRole('term')
       .map((term) => term.textContent);
-    expect(terms).toEqual(['QUESTION', 'RUBRIQUE', 'CLÔTURE', 'IMAGE']);
-    const [wasAsked, wasFiled, wasClosing] = within(first!).getAllByRole('deletion');
-    const [asked, filed, closingNow] = within(first!).getAllByRole('insertion');
+    expect(terms).toEqual(['QUESTION', 'DESCRIPTION', 'RUBRIQUE', 'CLÔTURE', 'IMAGE']);
+    const [wasAsked, wasDescribed, wasFiled, wasClosing] = within(first!).getAllByRole('deletion');
+    const [asked, described, filed, closingNow] = within(first!).getAllByRole('insertion');
     expect(wasAsked).toHaveTextContent('Nice ou Monaco samedi ?');
     expect(asked).toHaveTextContent('Nice ou Monaco dimanche ?');
+    expect(wasDescribed).toHaveTextContent('Avant : aucune');
+    // Its line breaks kept.
+    expect(described?.textContent).toBe('Après : Score final.\nSource : la Ligue.');
     expect([wasFiled?.textContent, filed?.textContent]).toEqual([
       'Avant : Général',
       'Après : Foot',

@@ -103,6 +103,7 @@ Règles : au moins un `editor` actif par organisation qui a des membres actifs ;
 | number | integer | numéro du prono dans sa rédaction, à partir de 1, propositions comprises ; unique (`org_id`, `number`) ; pris sous le verrou de la ligne de la rédaction |
 | kind | PronoKind | non modifiable après le premier pari (comme les choix, `open_ended`, `base_gain`, `number_unit` et `opens_at`) |
 | question | text | 5 à 200 caractères |
+| description | text | facultatif, 1 000 caractères au plus (`ck_pronos_description_length`) ; espaces autour retirés, vide = `null` ; modifiable même après le premier pari ; sur la page du prono seulement, en texte brut |
 | link_url | text | `https` seulement, facultatif |
 | image_id | uuid | → uploads, facultatif |
 | base_gain | integer | 0 ≤ `base_gain` ≤ `organisations.max_base_gain` au moment de la création |
@@ -131,7 +132,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 
 ### prono_events (historique d'un prono)
 
-`id`, `prono_id`, `kind` (`created`, `proposed`, `validated`, `rejected`, `edited`, `opened`, `closed`, `relaunched`, `resolved`, `corrected`, `cancelled`, `deleted`), `actor_membership_id`, `data` (jsonb : anciennes et nouvelles dates, résultat…), `created_at`. Sert à l'édition spéciale, à l'audit et à l'historique des modifications sur la page du prono. Un `edited` garde ce qui a changé, dans l'ordre de la page : `{"changes": [{"field", "before", "after"}]}`, avec `field` ∈ `question`, `section` (par son nom), `kind`, `options` (les libellés), `number_unit`, `base_gain`, `open_ended`, `opens_at`, `closes_at`, `result_expected_at`, `link_url`, `image` (l'id de l'upload) ; les instants en ISO 8601. Une modification qui ne change rien n'en écrit pas. Un `closed` posé à la main (« Clore les paris maintenant ») garde son auteur et `{"previous_closes_at", "closes_at"}` (la clôture prévue jusque-là, puis l'heure de la clôture) ; celui du `worker` n'a ni auteur ni données.
+`id`, `prono_id`, `kind` (`created`, `proposed`, `validated`, `rejected`, `edited`, `opened`, `closed`, `relaunched`, `resolved`, `corrected`, `cancelled`, `deleted`), `actor_membership_id`, `data` (jsonb : anciennes et nouvelles dates, résultat…), `created_at`. Sert à l'édition spéciale, à l'audit et à l'historique des modifications sur la page du prono. Un `edited` garde ce qui a changé, dans l'ordre de la page : `{"changes": [{"field", "before", "after"}]}`, avec `field` ∈ `question`, `description`, `section` (par son nom), `kind`, `options` (les libellés), `number_unit`, `base_gain`, `open_ended`, `opens_at`, `closes_at`, `result_expected_at`, `link_url`, `image` (l'id de l'upload) ; les instants en ISO 8601. Une modification qui ne change rien n'en écrit pas. Un `closed` posé à la main (« Clore les paris maintenant ») garde son auteur et `{"previous_closes_at", "closes_at"}` (la clôture prévue jusque-là, puis l'heure de la clôture) ; celui du `worker` n'a ni auteur ni données.
 
 ### bets (pari)
 

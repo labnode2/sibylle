@@ -127,6 +127,9 @@
     "question": "LA QUESTION",
     "questionPlaceholder": "Le Conseil d'État validera-t-il la réforme avant l'été ?",
     "counter": "{{count}}/200",
+    "description": "DESCRIPTION (FACULTATIF)",
+    "descriptionPlaceholder": "Du contexte, les règles précises, une source…",
+    "descriptionCounter": "{{length}}/{{max}}",
     "option": "Choix {{n}}",
     "addOption": "Ajouter un choix",
     "removeOption": "Retirer le choix {{n}}",
@@ -190,6 +193,7 @@
     "gain": "+{{gain}}",
     "field": {
       "question": "QUESTION",
+      "description": "DESCRIPTION",
       "section": "RUBRIQUE",
       "kind": "TYPE",
       "options": "CHOIX",

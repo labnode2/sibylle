@@ -23,8 +23,8 @@ MAX_NUMBER = Decimal("1e12")
 MIN_STAKE = 1
 # What the bets were placed on (FR-035): once someone bet, the kind, the answers, the closing
 # rule, the fixed gain, the unit and the opening stay as they are. The question can still be
-# reworded, the section, the link and the image changed, the closing postponed and the result
-# expected at another time.
+# reworded, the description, the section, the link and the image changed, the closing postponed
+# and the result expected at another time.
 LOCKED_AFTER_BETS = ("kind", "options", "open_ended", "base_gain", "number_unit", "opens_at")
 
 

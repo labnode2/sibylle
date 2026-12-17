@@ -445,6 +445,8 @@ LockedField = Literal[
 
 
 class PronoDetail(PronoSummary):
+    # Under the question on its page only (not in the lists), as typed: line breaks kept.
+    description: str | None
     # The upload behind `image_url`, for the edit form.
     image_id: uuid.UUID | None
     options: list[OptionOut]
@@ -509,9 +511,15 @@ class MessagePage(BaseModel):
     has_more: bool
 
 
+# Context, precise rules, a source: 1 000 characters at most once the spaces around are gone;
+# empty, none (`create_prono`, `edit_prono`).
+Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
+
+
 class PronoIn(BaseModel):
     kind: Kind
     question: Annotated[str, StringConstraints(max_length=500)]
+    description: Description | None = None
     section_id: uuid.UUID
     options: list[Annotated[str, StringConstraints(max_length=200)]] = Field(
         default_factory=list, max_length=100
@@ -531,6 +539,7 @@ class PronoIn(BaseModel):
 class PronoPatch(BaseModel):
     kind: Kind | None = None
     question: Annotated[str, StringConstraints(max_length=500)] | None = None
+    description: Description | None = None
     section_id: uuid.UUID | None = None
     options: list[Annotated[str, StringConstraints(max_length=200)]] | None = Field(
         default=None, max_length=100
