@@ -59,6 +59,7 @@ function drawing(
     size: 16,
     drawing: IMAGE,
     word,
+    description: null,
     author: {
       id: `00000000-0000-0000-0000-0000000000a${n}`,
       pseudo,

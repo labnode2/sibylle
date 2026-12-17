@@ -62,6 +62,7 @@ const ACTIVE: PixelStatus = {
   puzzle_id: '00000000-0000-0000-0000-000000000001',
   size: 16,
   author: INES,
+  description: null,
   revealed: '',
   revealed_count: 43,
   masked: null,

@@ -82,11 +82,12 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   }
   const [camiPage, leoPage, manonPage] = people as [Page, Page, Page];
 
-  // Inès draws in the editor and chooses the word.
+  // Inès draws in the editor, chooses the word and describes it (card #113).
   await ines.goto(`/o/${orgId}/jeux/pixel`);
   await expect(ines.getByText('Pas de Pixel mystère en cours.')).toBeVisible();
   await ines.getByRole('button', { name: 'Dessiner un Pixel mystère' }).click();
   await ines.getByLabel('LE MOT À DEVINER').fill('Café');
+  await ines.getByLabel('DESCRIPTION (FACULTATIF)').fill('Au comptoir,\navant le bouclage.');
   const editor = ines.getByRole('region', { name: 'Ton dessin' });
   await editor.getByRole('radio', { name: 'Rouge', exact: true }).click();
   await editor.getByRole('application').click({ position: { x: 40, y: 40 } });
@@ -103,8 +104,10 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await box.getByRole('link', { name: /Pixel mystère/ }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
   await expect(camiPage.getByRole('img', { name: /\d+ pixels? dévoilés? sur 256/ })).toBeVisible();
-  // Who drew it is no secret, even in play (card #111).
-  await expect(camiPage.getByRole('region', { name: 'AUTEUR' })).toContainText('Inès');
+  // Who drew it is no secret, even in play (card #111), nor what they said of it (card #113).
+  const author = camiPage.getByRole('region', { name: 'AUTEUR' });
+  await expect(author).toContainText('Inès');
+  await expect(author.getByText(/^Au comptoir,\s+avant le bouclage\.$/)).toBeVisible();
   await expect(
     camiPage.getByRole('timer', { name: 'Temps restant avant la fin du dessin' }),
   ).toBeVisible();
@@ -204,6 +207,7 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const cafe = museum.getByRole('group', { name: '2 sur 2' });
   await expect(cafe.getByRole('img', { name: 'Le dessin « Café », par Inès' })).toBeVisible();
   await expect(cafe).toContainText('TROUVÉ PAR 3 PERSONNES');
+  await expect(cafe.getByText(/^Au comptoir,\s+avant le bouclage\.$/)).toBeVisible();
   await camiPage.getByRole('link', { name: 'Retour au Pixel mystère' }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
 });

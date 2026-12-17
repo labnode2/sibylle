@@ -421,8 +421,8 @@ async def pixel_status(
     last drawing once finished, so that the word of a drawing stopped by the planning is given.
     For la une (`home`), the whole drawing and the word only once the game ended: whoever found
     or drew it sees it masked like everyone else. On the game's page, whoever sees the whole
-    drawing in play gets it masked as well (`masked`), to see where the others are. Who drew it is
-    no secret, even in play."""
+    drawing in play gets it masked as well (`masked`), to see where the others are. Who drew it,
+    and the description they gave it, are no secret, even in play."""
     if on is None:
         on = await _on(session, member.org_id, "pixel")
     puzzle = await _current(session, member.org_id)
@@ -446,6 +446,8 @@ async def pixel_status(
         "puzzle_id": puzzle.id,
         "size": puzzle.drawing["size"],
         "author": public_member(author),
+        # Like the author, the description is no secret: everyone reads it from the start.
+        "description": puzzle.description,
         "revealed": base64.b64encode(pixels if open_book else newsroom).decode(),
         # What the newsroom sees so far, even for whoever sees the whole drawing.
         "revealed_count": shown,
@@ -624,7 +626,10 @@ async def post_puzzle(
     drawing: dict[str, Any],
     word: str,
     other_words: Sequence[str] = (),
+    description: str | None = None,
 ) -> PixelPuzzle:
+    """A journalist's drawing, its words and, if they want, a short description: the spaces around
+    it go, and an empty one is none."""
     if not can(member.role, Action.CREATE_PUZZLE):
         raise AppError("forbidden")
     checked = checked_drawing("drawing", drawing, await unlocked_colors(session, member))
@@ -648,6 +653,7 @@ async def post_puzzle(
         drawing=checked,
         words=words,
         words_normalized=normalized,
+        description=(description or "").strip() or None,
         reveal_order=reveal_order(int(checked["size"])),
     )
     session.add(puzzle)
@@ -658,7 +664,8 @@ async def post_puzzle(
 
 async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:
     """The drawings to come, and the one in play, each with who drew it: each journalist sees the
-    word and drawing of their own only, so that they can still play the others'."""
+    word, drawing and description of their own only, so that they can still play the others' and
+    the drawings to come stay a surprise."""
     if not can(member.role, Action.CREATE_PUZZLE):
         raise AppError("forbidden")
     rows = (
@@ -669,27 +676,31 @@ async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any
             .order_by((PixelPuzzle.state == "active").desc(), PixelPuzzle.created_at)
         )
     ).all()
-    return [
-        {
-            "puzzle_id": puzzle.id,
-            "state": puzzle.state,
-            "size": puzzle.drawing["size"],
-            "author": public_member(author),
-            **word_shape(puzzle.words[0]),
-            "mine": puzzle.author_membership_id == member.id,
-            "word": puzzle.words[0] if puzzle.author_membership_id == member.id else None,
-            "words": puzzle.words if puzzle.author_membership_id == member.id else None,
-            "drawing": puzzle.drawing if puzzle.author_membership_id == member.id else None,
-            "created_at": puzzle.created_at,
-        }
-        for puzzle, author in rows
-    ]
+    items = []
+    for puzzle, author in rows:
+        mine = puzzle.author_membership_id == member.id
+        items.append(
+            {
+                "puzzle_id": puzzle.id,
+                "state": puzzle.state,
+                "size": puzzle.drawing["size"],
+                "author": public_member(author),
+                **word_shape(puzzle.words[0]),
+                "mine": mine,
+                "word": puzzle.words[0] if mine else None,
+                "words": puzzle.words if mine else None,
+                "drawing": puzzle.drawing if mine else None,
+                "description": puzzle.description if mine else None,
+                "created_at": puzzle.created_at,
+            }
+        )
+    return items
 
 
 async def museum(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:
     """The newsroom's drawings whose game is over, the latest first: whole, with their main word,
-    their author and how many found them. Never one waiting or in play, whose word is still to
-    find. Open to every member, whatever the week's games."""
+    their description, their author and how many found them. Never one waiting or in play, whose
+    word is still to find. Open to every member, whatever the week's games."""
     found = (
         select(func.count())
         .select_from(PixelFind)
@@ -701,6 +712,7 @@ async def museum(session: AsyncSession, member: Membership) -> list[dict[str, An
             PixelPuzzle.id,
             PixelPuzzle.drawing,
             PixelPuzzle.words,
+            PixelPuzzle.description,
             PixelPuzzle.finished_at,
             Membership,
             found,
@@ -715,11 +727,12 @@ async def museum(session: AsyncSession, member: Membership) -> list[dict[str, An
             "size": drawing["size"],
             "drawing": drawing,
             "word": words[0],
+            "description": description,
             "author": author,
             "finished_at": finished_at,
             "found_count": count,
         }
-        for puzzle_id, drawing, words, finished_at, author, count in rows
+        for puzzle_id, drawing, words, description, finished_at, author, count in rows
     ]
 
 

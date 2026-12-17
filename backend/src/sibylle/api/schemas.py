@@ -1029,12 +1029,14 @@ class PixelFindOut(BaseModel):
 
 class PixelStatus(BaseModel):
     """`revealed`: the drawing in base64, one byte per pixel, 255 for a pixel not shown yet; the
-    whole drawing and `word` once the member found it, drew it, or the game ended. Its author is
-    no secret, even in play."""
+    whole drawing and `word` once the member found it, drew it, or the game ended. Its author and
+    their description are no secret, even in play."""
 
     puzzle_id: uuid.UUID
     size: Literal[16, 32]
     author: MemberPublic
+    # The author's caption, for everyone from the start, as typed (line breaks kept); or none.
+    description: str | None
     revealed: str
     revealed_count: int
     # The drawing as the newsroom sees it now, encoded as `revealed` (its first `revealed_count`
@@ -1184,6 +1186,11 @@ class WordleLevelIn(BaseModel):
     level: WordleLevel
 
 
+# A drawing's caption, plain text: 280 characters at most once the spaces around are gone; empty,
+# none (`post_puzzle`).
+PixelDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=280)]
+
+
 class PixelPuzzleIn(BaseModel):
     drawing: PixelImage
     word: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
@@ -1191,10 +1198,12 @@ class PixelPuzzleIn(BaseModel):
     other_words: list[
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
     ] = Field(default_factory=list, max_length=4)
+    description: PixelDescription | None = None
 
 
 class PixelQueueItem(BaseModel):
-    """A drawing to come or in play, with its author; its word and drawing only for them."""
+    """A drawing to come or in play, with its author; its word, drawing and description only for
+    them, so that the drawings to come stay a surprise."""
 
     puzzle_id: uuid.UUID
     state: Literal["active", "queued"]
@@ -1209,17 +1218,19 @@ class PixelQueueItem(BaseModel):
     word: str | None
     words: list[str] | None
     drawing: PixelImage | None
+    description: str | None
     created_at: datetime
 
 
 class PixelMuseumItem(BaseModel):
-    """A drawing of the museum: a game over, whole, with its main word, its author and how many
-    found it."""
+    """A drawing of the museum: a game over, whole, with its main word, its author's description,
+    its author and how many found it."""
 
     puzzle_id: uuid.UUID
     size: Literal[16, 32]
     drawing: PixelImage
     word: str
+    description: str | None
     author: MemberPublic
     finished_at: datetime
     found_count: int

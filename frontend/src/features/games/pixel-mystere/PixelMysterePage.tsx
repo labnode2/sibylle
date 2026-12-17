@@ -1,23 +1,24 @@
 // Pixel mystère, from top to bottom. Under the intro, a word saying so in a week the editor left
 // it out of (US12), when only the last drawing shows, with its word, once it ended. Then the
-// drawing as far as it shows, who drew it right under it (no secret, even in play), and beside it
-// its number of letters, spaces, hyphens and apostrophes, my guesses left today, who found and in
-// what order, the word at the end. A drawing under way counts down to its end, in red with a word
+// drawing as far as it shows, who drew it right under it and the description they gave it, if
+// any (no secret, even in play: plain text, its line breaks kept), and beside it its number of
+// letters, spaces, hyphens and apostrophes, my guesses left today, who found and in what order,
+// the word at the end. A drawing under way counts down to its end, in red with a word
 // saying why once more than half of the newsroom found and the end came forward; once ended, it
 // says when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
 // drawing in play, having found or drawn it, switches above it between « Actuel », the drawing as
 // the others see it, the first, and « Révélé ». Under the drawing and who found it, for everyone,
 // the way into the museum of the drawings already played (PixelMuseumPage). Then, for journalists
 // only, the drawings waiting their turn (the one in play shows above), each with the same counts
-// and who drew it, the word and the drawing of one's own only; and at the bottom, a drawing to
-// post with the pixel editor.
-import { useState, type FormEvent } from 'react';
+// and who drew it, the word, the drawing and the description of one's own only; and at the
+// bottom, a drawing to post with the pixel editor, its words and, if one wants, a description.
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../../i18n';
 import { useCelebration } from '../../../ui/Celebration';
-import { Button, Field, Icon, Segmented } from '../../../ui/components';
+import { Button, Field, Icon, Segmented, uiStyles } from '../../../ui/components';
 import { Countdown, useNow } from '../../../ui/Countdown';
 import { PixelImage } from '../../../ui/PixelImage';
 import { toast } from '../../../ui/Toaster';
@@ -46,6 +47,9 @@ const DAY_AND_TIME: Intl.DateTimeFormatOptions = {
   hour: '2-digit',
   minute: '2-digit',
 };
+
+// A drawing's description, at most (the server's `PixelDescription`).
+const DESCRIPTION_MAX = 280;
 
 // Once the game ended, when the next drawing starts: at 12:00 after the end, or after the end it
 // had when everyone found it (`next_start_at`); once that time is past, as soon as one is posted.
@@ -165,6 +169,8 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             <PixelImage image={status.author.avatar} size={24} />
             <span className={styles.name}>{status.author.pseudo}</span>
           </p>
+          {/* As typed: plain text, its line breaks kept. */}
+          {status.description && <p className={styles.pixelDescription}>{status.description}</p>}
         </section>
       </div>
       <div className={styles.pixelSide}>
@@ -257,9 +263,14 @@ function PixelQueue({ orgId }: { orgId: string }) {
                 {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
               </span>
               {item.words ? (
-                <span className={styles.text}>
-                  {t('pixel.queue.mine', { word: item.words.join(' · ') })}
-                </span>
+                <>
+                  <span className={styles.text}>
+                    {t('pixel.queue.mine', { word: item.words.join(' · ') })}
+                  </span>
+                  {item.description && (
+                    <span className={styles.queueDescription}>{item.description}</span>
+                  )}
+                </>
               ) : (
                 <span className={`${styles.text} ${styles.queueAuthor}`}>
                   <PixelImage image={item.author.avatar} size={24} />
@@ -281,6 +292,9 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
   const [others, setOthers] = useState<string[]>([]);
+  const [description, setDescription] = useState('');
+  const descriptionId = useId();
+  const descriptionError = errors.field('description');
 
   return (
     <section className={styles.section} aria-labelledby="pixel-post">
@@ -329,6 +343,39 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
               </Button>
             </div>
           )}
+          {/* A caption everyone reads from the start, under the drawing and in the museum. */}
+          <div className={uiStyles.field}>
+            <label htmlFor={descriptionId} className={uiStyles.fieldLabel}>
+              {t('pixel.post.description')}
+            </label>
+            <textarea
+              id={descriptionId}
+              className={styles.descriptionInput}
+              rows={3}
+              value={description}
+              maxLength={DESCRIPTION_MAX}
+              onChange={(event) => setDescription(event.target.value)}
+              aria-invalid={descriptionError ? true : undefined}
+              aria-describedby={[
+                `${descriptionId}-hint`,
+                `${descriptionId}-left`,
+                descriptionError && `${descriptionId}-error`,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            />
+            <span id={`${descriptionId}-hint`} className={uiStyles.fieldHint}>
+              {t('pixel.post.descriptionHint')}
+            </span>
+            <span id={`${descriptionId}-left`} className={uiStyles.fieldHint}>
+              {t('pixel.post.descriptionLeft', { count: DESCRIPTION_MAX - description.length })}
+            </span>
+            {descriptionError && (
+              <span id={`${descriptionId}-error`} role="alert" className={uiStyles.fieldError}>
+                {descriptionError}
+              </span>
+            )}
+          </div>
           <PixelEditor
             sizes={[16, 32]}
             unlocked={unlocked}
@@ -339,12 +386,18 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
             onCancel={() => setOpen(false)}
             onSave={(drawing) =>
               post.mutate(
-                { drawing, word, other_words: others.map((w) => w.trim()).filter(Boolean) },
+                {
+                  drawing,
+                  word,
+                  other_words: others.map((w) => w.trim()).filter(Boolean),
+                  description: description.trim() || null,
+                },
                 {
                   onSuccess: (posted) => {
                     setOpen(false);
                     setWord('');
                     setOthers([]);
+                    setDescription('');
                     toast.success(
                       t(
                         posted.state === 'active'

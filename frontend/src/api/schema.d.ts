@@ -2287,8 +2287,8 @@ export interface components {
         };
         /**
          * PixelMuseumItem
-         * @description A drawing of the museum: a game over, whole, with its main word, its author and how many
-         *     found it.
+         * @description A drawing of the museum: a game over, whole, with its main word, its author's description,
+         *     its author and how many found it.
          */
         PixelMuseumItem: {
             /**
@@ -2304,6 +2304,8 @@ export interface components {
             drawing: components["schemas"]["PixelImage"];
             /** Word */
             word: string;
+            /** Description */
+            description: string | null;
             author: components["schemas"]["MemberPublic"];
             /**
              * Finished At
@@ -2320,10 +2322,13 @@ export interface components {
             word: string;
             /** Other Words */
             other_words?: string[];
+            /** Description */
+            description?: string | null;
         };
         /**
          * PixelQueueItem
-         * @description A drawing to come or in play, with its author; its word and drawing only for them.
+         * @description A drawing to come or in play, with its author; its word, drawing and description only for
+         *     them, so that the drawings to come stay a surprise.
          */
         PixelQueueItem: {
             /**
@@ -2357,6 +2362,8 @@ export interface components {
             /** Words */
             words: string[] | null;
             drawing: components["schemas"]["PixelImage"] | null;
+            /** Description */
+            description: string | null;
             /**
              * Created At
              * Format: date-time
@@ -2366,8 +2373,8 @@ export interface components {
         /**
          * PixelStatus
          * @description `revealed`: the drawing in base64, one byte per pixel, 255 for a pixel not shown yet; the
-         *     whole drawing and `word` once the member found it, drew it, or the game ended. Its author is
-         *     no secret, even in play.
+         *     whole drawing and `word` once the member found it, drew it, or the game ended. Its author and
+         *     their description are no secret, even in play.
          */
         PixelStatus: {
             /**
@@ -2381,6 +2388,8 @@ export interface components {
              */
             size: 16 | 32;
             author: components["schemas"]["MemberPublic"];
+            /** Description */
+            description: string | null;
             /** Revealed */
             revealed: string;
             /** Revealed Count */

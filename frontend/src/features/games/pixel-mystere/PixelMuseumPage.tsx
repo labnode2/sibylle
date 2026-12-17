@@ -1,7 +1,8 @@
 // Pixel mystère's museum: the newsroom's drawings whose game is over, the latest first, hung one
-// at a time on a gallery wall in a gold frame drawn in pixels, with their label: the word, « par »
-// their author, the day the game ended and how many found it. The slideshow moves on by itself
-// every 4 s and starts again after the last, with buttons to go back, forward, pause and play.
+// at a time on a gallery wall in a gold frame drawn in pixels, with their label: the word, the
+// description its author gave it (plain text, its line breaks kept), « par » their author, the
+// day the game ended and how many found it. The slideshow moves on by itself every 4 s and starts
+// again after the last, with buttons to go back, forward, pause and play.
 // Without animations (« couper les animations », prefers-reduced-motion) it keeps still: only the
 // buttons move it, and the drawings change without a transition.
 import { useEffect, useState } from 'react';
@@ -55,6 +56,7 @@ function Exhibit({ item }: { item: PixelMuseumItem }) {
       </div>
       <figcaption className={styles.cartel}>
         <span className={styles.cartelWord}>{item.word}</span>
+        {item.description && <p className={styles.cartelDescription}>{item.description}</p>}
         <span className={styles.cartelAuthor}>
           <PixelImage image={item.author.avatar} size={32} />
           {t('museum.by', { pseudo: item.author.pseudo })}

@@ -54,6 +54,7 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
         role: 'journalist',
         joined_at: '2026-10-01T08:00:00Z',
       },
+      description: null,
       revealed: MASKED,
       revealed_count: 2,
       masked: null,

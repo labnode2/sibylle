@@ -99,7 +99,7 @@ async def post_puzzle(
     org_id: uuid.UUID, body: PixelPuzzleIn, member: CurrentMember, session: Db
 ) -> PixelQueueItem:
     puzzle = await minigames.post_puzzle(
-        session, member, body.drawing.model_dump(), body.word, body.other_words
+        session, member, body.drawing.model_dump(), body.word, body.other_words, body.description
     )
     mine = next(
         (item for item in await minigames.queue(session, member) if item["puzzle_id"] == puzzle.id),

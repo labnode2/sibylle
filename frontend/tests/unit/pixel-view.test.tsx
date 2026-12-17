@@ -51,6 +51,7 @@ const MINE: PixelStatus = {
   puzzle_id: '00000000-0000-0000-0000-000000000001',
   size: 16,
   author: member(1, 'Inès'),
+  description: null,
   revealed: WHOLE,
   revealed_count: 43,
   masked: AS_SEEN,

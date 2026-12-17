@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from tests.conftest import MakeOrg, MakePerson, Person
 
 from sibylle import clock
@@ -31,11 +32,15 @@ def pixel(org_id: object, path: str = "") -> str:
 
 
 async def post(
-    person: Person, org_id: object, word: str = "Café", others: list[str] | None = None
+    person: Person,
+    org_id: object,
+    word: str = "Café",
+    others: list[str] | None = None,
+    **fields: Any,
 ) -> httpx.Response:
     return await person.client.post(
         pixel(org_id, "/puzzles"),
-        json={"drawing": DRAWING, "word": word, "other_words": others or []},
+        json={"drawing": DRAWING, "word": word, "other_words": others or [], **fields},
     )
 
 
@@ -687,7 +692,7 @@ async def test_the_museum_shows_the_finished_drawings_latest_first(
     assert (boule["word"], boule["author"]["pseudo"], boule["found_count"]) == ("Boule", "Inès", 3)
     assert (cafe["word"], cafe["author"]["pseudo"], cafe["found_count"]) == ("Café", "Hugo", 2)
     for item in (boule, cafe):
-        assert (item["size"], item["drawing"]) == (16, DRAWING)
+        assert (item["size"], item["drawing"], item["description"]) == (16, DRAWING, None)
         assert set(item["author"]) >= {"id", "pseudo", "avatar", "role"}
         assert not {"first_name", "last_name", "email"} & set(item["author"])
     assert near(boule["finished_at"], boule_end) and near(cafe["finished_at"], cafe_end)
@@ -725,3 +730,110 @@ async def test_the_museum_is_its_newsroom_s_own_and_open_to_all_its_members(
     assert planned.status_code == 200, planned.text
     assert (await ines.client.get(f"/api/orgs/{org.id}/games")).json()["scheduled"] == ["runner"]
     assert [item["word"] for item in await museum(cami, org.id)] == ["Café"]
+
+
+# The author's description (card #113): a short caption, optional, plain text.
+CAPTION = "Un petit noir au comptoir,\nle matin avant le bouclage."
+
+
+async def test_a_drawing_is_posted_with_or_without_a_description(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+
+    # The spaces around go, the line breaks stay.
+    posted = await post(hugo, org.id, "Café", description=f"  {CAPTION}\n\n ")
+    assert posted.status_code == 201, posted.text
+    assert posted.json()["description"] == CAPTION
+    assert (await status(hugo, org.id))["description"] == CAPTION
+
+    # Without one, empty, with only spaces or null: none.
+    for word, fields in (
+        ("Boule", {}),
+        ("Laurier", {"description": ""}),
+        ("Sapin", {"description": " \n "}),
+        ("Neige", {"description": None}),
+    ):
+        posted = await post(hugo, org.id, word, **fields)
+        assert posted.status_code == 201, posted.text
+        assert (posted.json()["state"], posted.json()["description"]) == ("queued", None)
+    queue = (await hugo.client.get(pixel(org.id, "/puzzles"))).json()
+    assert [(p["word"], p["description"]) for p in queue] == [
+        ("Café", CAPTION),
+        ("Boule", None),
+        ("Laurier", None),
+        ("Sapin", None),
+        ("Neige", None),
+    ]
+
+
+@pytest.mark.parametrize("text", ["x" * 281, " " + "é" * 281 + " "])
+async def test_a_description_is_280_characters_at_most(
+    make_org: MakeOrg, person: MakePerson, text: str
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    refused = await post(hugo, org.id, description=text)
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "validation_error"
+    assert refused.json()["error"]["fields"] == {"description": "string_too_long"}
+    assert (await hugo.client.get(pixel(org.id))).json() is None
+
+    # 280 characters pass, the spaces around not counted.
+    posted = await post(hugo, org.id, description=f"  {'é' * 280}\n")
+    assert posted.status_code == 201, posted.text
+    assert posted.json()["description"] == "é" * 280
+
+
+async def test_the_database_keeps_the_description_s_limit(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    assert (await post(hugo, org.id)).status_code == 201
+    with pytest.raises(IntegrityError, match="ck_pixel_puzzles_description_length"):
+        async with transaction() as session:
+            await session.execute(
+                update(PixelPuzzle)
+                .where(PixelPuzzle.org_id == org.id)
+                .values(description="x" * 281)
+            )
+
+
+async def test_everyone_reads_the_description_from_the_start(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    ines = await person(org, "editor", "Inès")
+    cami = await person(org, "reader", "Cami")
+    await post(hugo, org.id, "Café", description=CAPTION)
+
+    # A player still looking reads it with the drawing, on the game's page as on la une, while
+    # the word stays to find.
+    state = await status(cami, org.id)
+    assert (state["state"], state["found_by_me"], state["word"]) == ("active", False, None)
+    assert state["description"] == CAPTION
+    assert (await cami.client.get(f"/api/orgs/{org.id}/games")).json()["pixel"] == state
+
+    # In the queue, only its author reads it, as the word: the drawings to come stay a surprise.
+    await post(ines, org.id, "Boule", description="Ronde comme le monde.")
+    response = await hugo.client.get(pixel(org.id, "/puzzles"))
+    assert [(p["author"]["pseudo"], p["description"]) for p in response.json()] == [
+        ("Hugo", CAPTION),
+        ("Inès", None),
+    ]
+    assert "Ronde" not in response.text
+    queue = (await ines.client.get(pixel(org.id, "/puzzles"))).json()
+    assert [(p["author"]["pseudo"], p["description"]) for p in queue] == [
+        ("Hugo", None),
+        ("Inès", "Ronde comme le monde."),
+    ]
+
+    # Once everyone found, the museum shows it with the word.
+    for who in (ines, cami):
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+    [cafe] = await museum(cami, org.id)
+    assert (cafe["word"], cafe["description"]) == ("Café", CAPTION)
+    assert (await status(cami, org.id))["description"] == CAPTION

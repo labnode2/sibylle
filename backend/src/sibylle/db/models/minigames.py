@@ -111,6 +111,7 @@ class PixelPuzzle(Base):
             name="active_end",
         ),
         CheckConstraint("state <> 'finished' OR next_start_at IS NOT NULL", name="finished_next"),
+        CheckConstraint("char_length(description) <= 280", name="description_length"),
         Index(
             "uq_pixel_puzzles_org_id_active",
             "org_id",
@@ -128,6 +129,8 @@ class PixelPuzzle(Base):
     # the same normalized (see `normalize_word`): any of them is a right answer.
     words: Mapped[list[str]] = mapped_column(JSONB)
     words_normalized: Mapped[list[str]] = mapped_column(JSONB)
+    # The author's caption, as typed (line breaks kept), shown to everyone from the start.
+    description: Mapped[str | None] = mapped_column(Text)
     # The pixels in the order they show, two bytes each, drawn once at creation.
     reveal_order: Mapped[bytes] = mapped_column(LargeBinary)
     # The pixels shown at the worker's last minute, or the anchor's when the end moved.

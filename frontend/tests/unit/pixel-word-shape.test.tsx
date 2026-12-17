@@ -77,6 +77,7 @@ describe('PixelMysterePage', () => {
         role: 'journalist',
         joined_at: '2026-10-01T08:00:00Z',
       },
+      description: null,
       revealed: '',
       revealed_count: 43,
       masked: null,
