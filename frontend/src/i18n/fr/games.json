@@ -6,7 +6,6 @@
     "play": "Jouer",
     "leader": "En tête : {{pseudo}} ({{score}})",
     "pixel": "Pixel mystère",
-    "pixelLine": "UN MOT DE {{shape}}",
     "pixelEnds": "FIN DANS {{left}}",
     "pixelGain": "lauriers si tu trouves maintenant",
     "pixelSolved": "RÉSOLU",
@@ -48,7 +47,6 @@
     "none": "Pas de Pixel mystère en cours.",
     "off": "Pixel mystère n'est pas au programme cette semaine.",
     "drawing": "Le dessin du Pixel mystère, {{shown}} pixels dévoilés sur {{total}}",
-    "letters": "UN MOT DE {{shape}}",
     "shape": {
       "letters_one": "{{count}} LETTRE",
       "letters_other": "{{count}} LETTRES",

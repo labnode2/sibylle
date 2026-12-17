@@ -2,6 +2,7 @@
 // backend/src/sibylle/domain/minigames.py): its letters, then how many spaces, hyphens and
 // apostrophes join its words, those it has only. « 9 LETTRES ET 1 ESPACE » for « la réunion »,
 // « 9 LETTRES, 2 TIRETS ET 1 APOSTROPHE » for « c'est-à-dire », « 4 LETTRES » for « café ».
+// Never « UN MOT DE … »: the answer may be several words (the admin, card #106).
 import type { TFunction } from 'i18next';
 
 export interface WordShape {

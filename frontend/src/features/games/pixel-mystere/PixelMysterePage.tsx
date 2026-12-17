@@ -133,7 +133,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
       />
       <div className={styles.pixelSide}>
         <p className={styles.label}>
-          {t('pixel.letters', { shape: wordShape(t, status) })}
+          {wordShape(t, status)}
           <br />
           {t('pixel.shown', {
             shown: formatNumber(status.revealed_count),

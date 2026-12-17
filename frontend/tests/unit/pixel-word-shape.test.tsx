@@ -1,6 +1,7 @@
 // Pixel mystère tells the players more than the word's letters (card #106): how many spaces,
-// hyphens and apostrophes join its words, those it has, « UN MOT DE 9 LETTRES ET 1 ESPACE » for
-// « la réunion ». On the game's page and in the drawings waiting their turn.
+// hyphens and apostrophes join its words, those it has, « 9 LETTRES ET 1 ESPACE » for « la réunion »,
+// without « UN MOT DE », which isn't true of several words. On the game's page and in the drawings
+// waiting their turn.
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -99,7 +100,8 @@ describe('PixelMysterePage', () => {
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText(/^UN MOT DE 9 LETTRES ET 1 ESPACE/)).toBeVisible();
+    expect(screen.getByText(/^9 LETTRES ET 1 ESPACE/)).toBeVisible();
+    expect(screen.queryByText(/UN MOT/)).toBeNull();
     expect(screen.getByText('EN COURS · 16 × 16 · 9 LETTRES ET 1 ESPACE')).toBeVisible();
     expect(
       screen.getByText('EN ATTENTE · 32 × 32 · 9 LETTRES, 2 TIRETS ET 1 APOSTROPHE'),

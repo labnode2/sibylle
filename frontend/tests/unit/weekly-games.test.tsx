@@ -88,9 +88,7 @@ describe('WeeklyGames', () => {
     expect(tag.className).toMatch(/chipIndigo/);
     expect(tag.className).not.toMatch(/chipInk/);
     expect(screen.getByTestId('drawing')).toHaveAttribute('data-revealed', MASKED);
-    expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
-      'UN MOT DE 4 LETTRES',
-    );
+    expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent('4 LETTRES');
     expect(screen.queryByText(/LE MOT/)).toBeNull();
   });
 
@@ -121,7 +119,7 @@ describe('WeeklyGames', () => {
       const link = screen.getByRole('link', { name: /Pixel mystère/ });
       // « +26 » and a gold laurel, named for screen readers, on the line after the time left.
       expect(link).toHaveTextContent(
-        'UN MOT DE 4 LETTRES · FIN DANS 3 J 12 H · +26 lauriers si tu trouves maintenant',
+        '4 LETTRES · FIN DANS 3 J 12 H · +26 lauriers si tu trouves maintenant',
       );
       expect(link.querySelector('img')).toHaveAttribute(
         'src',
@@ -143,7 +141,7 @@ describe('WeeklyGames', () => {
     const left = screen.getByText(/^FIN DANS 1 J 1[67] H$/);
     expect(left.className).toMatch(/gameRushed/);
     expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
-      /^Pixel mystèreUN MOT DE 4 LETTRES · FIN DANS 1 J 1[67] H$/,
+      /^Pixel mystère4 LETTRES · FIN DANS 1 J 1[67] H$/,
     );
   });
 
@@ -156,7 +154,7 @@ describe('WeeklyGames', () => {
       }),
     );
     expect(screen.getByRole('link', { name: /Pixel mystère/ })).toHaveTextContent(
-      /^Pixel mystèreUN MOT DE 9 LETTRES ET 1 ESPACE · FIN DANS 1 J 1[67] H$/,
+      /^Pixel mystère9 LETTRES ET 1 ESPACE · FIN DANS 1 J 1[67] H$/,
     );
   });
 

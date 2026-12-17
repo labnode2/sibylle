@@ -99,7 +99,7 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await camiPage.reload();
   // The line counts down to the end of the drawing. A no-break space holds each number to its
   // noun, which a regular expression sees as it is.
-  await expect(box).toContainText(/UN MOT DE 4\sLETTRES · FIN DANS \d+ (J \d+ H|H \d+ MIN|MIN)/);
+  await expect(box).toContainText(/4\sLETTRES · FIN DANS \d+ (J \d+ H|H \d+ MIN|MIN)/);
   await box.getByRole('link', { name: /Pixel mystère/ }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
   await expect(camiPage.getByRole('img', { name: /\d+ pixels? dévoilés? sur 256/ })).toBeVisible();
@@ -178,7 +178,9 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
     word: null,
   });
   await camiPage.goto(`/o/${orgId}`);
-  await expect(box).toContainText(/UN MOT DE 12\sLETTRES ET 2\sESPACES · FIN DANS \d+ J \d+ H/);
+  await expect(box).toContainText(/12\sLETTRES ET 2\sESPACES · FIN DANS \d+ J \d+ H/);
+  // Not « UN MOT DE … »: « boule de neige » is three words (Wordle's « UN MOT PAR JOUR » stays).
+  await expect(box.getByRole('link', { name: /Pixel mystère/ })).not.toContainText('UN MOT');
   sibylle('clock', 'advance', '8d');
   sibylle('games', 'reveal-pixel', '--org', orgId);
   await camiPage.reload();
