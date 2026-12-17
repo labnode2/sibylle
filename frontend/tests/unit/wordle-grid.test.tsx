@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import '../../src/i18n';
 import type { WordleStatus } from '../../src/features/games/api';
-import { keyMarks, plainLetter } from '../../src/features/games/wordle/letters';
+import { alreadyTried, keyMarks, plainLetter } from '../../src/features/games/wordle/letters';
 import { WordleGrid } from '../../src/features/games/wordle/WordleGrid';
 
 afterEach(cleanup);
@@ -92,5 +92,16 @@ describe('plainLetter', () => {
     expect(plainLetter('A')).toBe('a');
     expect(plainLetter('Enter')).toBeNull();
     expect(plainLetter('1')).toBeNull();
+  });
+});
+
+describe('alreadyTried', () => {
+  it('finds a word of the grid as the server does: accents off, in any case', () => {
+    expect(alreadyTried(tries, 'livre')).toBe(true);
+    expect(alreadyTried(tries, 'LIVRE')).toBe(true);
+    expect(alreadyTried(tries, 'lívrE')).toBe(true);
+    expect(alreadyTried([{ word: 'ecole', marks: tries[0]!.marks }], 'école')).toBe(true);
+    expect(alreadyTried(tries, 'libre')).toBe(false);
+    expect(alreadyTried([], 'livre')).toBe(false);
   });
 });

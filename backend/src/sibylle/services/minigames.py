@@ -1056,11 +1056,11 @@ async def _pay_wordle(session: AsyncSession, member: Membership, game: WordleGam
 
 async def wordle_guess(session: AsyncSession, member: Membership, text: str) -> dict[str, Any]:
     """One try at the newsroom's word of the day: validated, marked, kept. A try is one of the
-    word file's guesses, or the word of the day itself. The game of the day is created by the
-    first try; the win is paid at once, once, as no try is taken after the game is over. The
-    sixth try missed ends it, unless the word gives a last chance (`wordle_tries`): then the
-    seventh does, and finding the word there is a win that pays nothing. The time a game ends
-    is kept for the ranking of the day."""
+    word file's guesses, or the word of the day itself, and not a word the game already has.
+    The game of the day is created by the first try; the win is paid at once, once, as no try is
+    taken after the game is over. The sixth try missed ends it, unless the word gives a last
+    chance (`wordle_tries`): then the seventh does, and finding the word there is a win that
+    pays nothing. The time a game ends is kept for the ranking of the day."""
     # One try at a time per member, so two taps cannot take a try too many or pay twice.
     await session.execute(select(Membership.id).where(Membership.id == member.id).with_for_update())
     day = _today()
@@ -1077,6 +1077,10 @@ async def wordle_guess(session: AsyncSession, member: Membership, text: str) -> 
         session.add(game)
     if game.state != "playing":
         raise AppError("wordle_over")
+    # A word tried again costs nothing: often a try kept whose answer never came back, which the
+    # member types once more. Under the lock, a second send sees the first.
+    if word in game.guesses:
+        raise AppError("validation_error", {"word": "already_tried"})
     game.guesses = [*game.guesses, word]
     if word == today.word:
         game.state = "won"

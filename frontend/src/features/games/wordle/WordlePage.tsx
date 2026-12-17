@@ -1,14 +1,16 @@
 // Wordle: guess the word of the day, the same for the whole newsroom, in six tries. The grid and
 // the keyboard (on screen or the device's own) type five letters, the server checks the word and
-// sends the colours back; the solution only comes once the game is over. One game a day: the
-// state is kept by the server, so a reload shows the same grid. Once over, the result can be
-// copied to be pasted elsewhere, in colours only. The try that finds the word plays the burst of a
+// sends the colours back; the solution only comes once the game is over. One game a day: the state
+// is kept by the server, so a reload shows the same grid. Once over, the result can be copied to be
+// pasted elsewhere, in colours only. A word the grid already has is refused before it is sent; a
+// try that fails, refused or unanswered, asks for the game again, as does the page shown again, so
+// that the grid shows the tries the server kept. The try that finds the word plays the burst of a
 // win; a reload of a game already won does not. Before and after the game, the word's difficulty
-// shows as squares, and the member's chain of wins with its joker from two wins in a row; under
-// the game, the ranking of the day and the chain's rules, then the credit of Lexique, where the
-// words come from. A word of level 4 or more missed six times gives a last chance: a seventh row,
-// and the word's letters in alphabetical order above the keyboard; found there, it is a win
-// without laurels nor bonus, which the chain counts all the same.
+// shows as squares, and the member's chain of wins with its joker from two wins in a row; under the
+// game, the ranking of the day and the chain's rules, then the credit of Lexique, where the words
+// come from. A word of level 4 or more missed six times gives a last chance: a seventh row, and the
+// word's letters in alphabetical order above the keyboard; found there, it is a win without laurels
+// nor bonus, which the chain counts all the same.
 import { useCallback, useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -20,7 +22,7 @@ import { PixelImage } from '../../../ui/PixelImage';
 import { useFormErrors } from '../../forms';
 import { useWordle, useWordleGuess, type WordleStatus } from '../api';
 import styles from '../games.module.css';
-import { KEY_ROWS, keyMarks, MAX_TRIES, plainLetter, WORD_LENGTH } from './letters';
+import { alreadyTried, KEY_ROWS, keyMarks, MAX_TRIES, plainLetter, WORD_LENGTH } from './letters';
 import { triesTaken } from './share';
 import { WordleGrid } from './WordleGrid';
 import wordle from './wordle.module.css';
@@ -159,30 +161,40 @@ export function WordlePage() {
   const guess = useWordleGuess(orgId);
   const errors = useFormErrors(guess.error);
   const [typing, setTyping] = useState('');
+  // A word the grid already has is not sent: it is refused here as the server would.
+  const [triedAgain, setTriedAgain] = useState(false);
   const [celebration, celebrate] = useCelebration();
   const over = status.data ? status.data.state !== 'playing' : true;
+  const tried = status.data?.tries;
   const { mutate, reset, isPending } = guess;
 
   const type = useCallback(
     (letter: string) => {
       reset();
+      setTriedAgain(false);
       setTyping((word) => (word.length < WORD_LENGTH ? word + letter : word));
     },
     [reset],
   );
   const erase = useCallback(() => {
     reset();
+    setTriedAgain(false);
     setTyping((word) => word.slice(0, -1));
   }, [reset]);
   const submit = useCallback(() => {
     if (typing.length !== WORD_LENGTH || isPending) return;
+    if (tried && alreadyTried(tried, typing)) {
+      reset();
+      setTriedAgain(true);
+      return;
+    }
     mutate(typing, {
       onSuccess: (game) => {
         setTyping('');
         if (game.state === 'won') celebrate();
       },
     });
-  }, [typing, isPending, mutate, celebrate]);
+  }, [typing, isPending, tried, mutate, reset, celebrate]);
 
   useEffect(() => {
     if (over) return;
@@ -207,7 +219,9 @@ export function WordlePage() {
   if (!status.data) return <p role="status">{t('common:shell.loading')}</p>;
   const { tries, state, solution, tries_left: left, level, hint } = status.data;
   const marks = keyMarks(tries);
-  const problem = errors.field('word') ?? errors.message;
+  const problem = triedAgain
+    ? t('common:fields.already_tried')
+    : (errors.field('word') ?? errors.message);
 
   return (
     <article className={styles.page}>

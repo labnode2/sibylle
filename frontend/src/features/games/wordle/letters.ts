@@ -28,3 +28,11 @@ export function plainLetter(key: string): string | null {
   const plain = key.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   return /^[a-z]$/.test(plain) ? plain : null;
 }
+
+/** Whether the game already has this word, compared as the server does: letters without their
+ *  accents, in lower case. Tried again, it would cost nothing but be refused. */
+export function alreadyTried(tries: WordleStatus['tries'], word: string): boolean {
+  const plain = (text: string) => [...text].map((letter) => plainLetter(letter) ?? letter).join('');
+  const typed = plain(word);
+  return tries.some((each) => plain(each.word) === typed);
+}

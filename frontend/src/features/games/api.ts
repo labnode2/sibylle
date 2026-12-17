@@ -248,16 +248,21 @@ export function useUnplanWeek(orgId: string) {
   );
 }
 
-/** The member's Wordle of the day, kept by the server. */
+/** The member's Wordle of the day, kept by the server. Asked again whenever the page shows
+ *  again, back on the tab or the app, however fresh: a try may have been played meanwhile, in
+ *  another tab, or kept by the server while its answer never came back. */
 export function useWordle(orgId: string) {
   return useQuery({
     queryKey: wordleKey(orgId),
     queryFn: () =>
       unwrap(api.GET('/api/orgs/{org_id}/games/wordle', { params: { path: { org_id: orgId } } })),
+    refetchOnWindowFocus: 'always',
   });
 }
 
-/** One try: the answer is the whole game of the day, with the colours of every try. */
+/** One try: the answer is the whole game of the day, with the colours of every try. A try that
+ *  fails, refused or unanswered, asks for the game again: the server may have kept it all the
+ *  same, or have more tries than the grid (another tab), or have ended the game. */
 export function useWordleGuess(orgId: string) {
   const client = useQueryClient();
   return useMutation({
@@ -274,5 +279,6 @@ export function useWordleGuess(orgId: string) {
       void client.invalidateQueries({ queryKey: gamesKey(orgId) });
       if (game.state === 'won') void client.invalidateQueries({ queryKey: orgKey(orgId) });
     },
+    onError: () => void client.invalidateQueries({ queryKey: wordleKey(orgId) }),
   });
 }

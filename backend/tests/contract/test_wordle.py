@@ -226,6 +226,30 @@ async def test_accents_are_normalized(
     assert state["tries"][0]["word"] == "ecole"
 
 
+async def test_a_word_tried_again_is_refused_and_costs_no_try(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    # Often a try the server kept but whose answer never came back, typed once more: in any case
+    # or with its accents, it is the same word.
+    fake_clock.set(MORNING)
+    org = await make_org()
+    cami = await person(org, "reader", "Cami")
+    await drawn(org, "matin", 1)
+    first = (await guess(cami, org.id, "ecole")).json()
+    assert first["tries_left"] == 5
+    for again in ("ecole", "ECOLE", "École", "éCOLE"):
+        answer = await guess(cami, org.id, again)
+        refused(answer, 422, "validation_error")
+        assert answer.json()["error"]["fields"] == {"word": "already_tried"}, again
+    assert await status(cami, org.id) == first
+
+    # The next word is a try like the others.
+    other = wrong_words(1, "matin")[0]
+    state = (await guess(cami, org.id, other)).json()
+    assert state["tries_left"] == 4
+    assert [each["word"] for each in state["tries"]] == ["ecole", other]
+
+
 # The last chance
 
 
@@ -476,16 +500,19 @@ async def test_the_ranking_of_the_day_goes_by_tries_then_time_and_ends_with_who_
     await drawn(org, "matin", 4)
     misses = wrong_words(7, "matin")
 
-    async def at(hour: int, minute: int, name: str, missed: int, found: bool) -> None:
+    async def at(
+        hour: int, minute: int, name: str, missed: int, found: bool, start: int = 0
+    ) -> None:
+        """The member misses `missed` words from the `start`-th on, then finds if `found`."""
         fake_clock.set(datetime(2026, 11, 16, hour, minute, tzinfo=PARIS))
-        await finish(people[name], org, misses[:missed], "matin" if found else "")
+        await finish(people[name], org, misses[start : start + missed], "matin" if found else "")
 
     # Cami begins first, at 6:00, but finds after Inès: the time a game ends is what counts.
     await at(6, 0, "Cami", 1, found=False)
     await at(7, 0, "Paul", 6, found=True)
     await at(8, 0, "Hugo", 7, found=False)
     await at(8, 30, "Inès", 2, found=True)
-    await at(9, 0, "Cami", 1, found=True)
+    await at(9, 0, "Cami", 1, found=True, start=1)
     await at(9, 30, "Léo", 1, found=True)
     await at(10, 0, "Lou", 5, found=True)
     await at(10, 30, "Zoé", 7, found=False)
