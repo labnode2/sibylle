@@ -143,7 +143,7 @@ export function usePixelMuseum(orgId: string) {
   });
 }
 
-/** The drawings to come, for the journalists. */
+/** The drawings to come and the one in play, each with who drew it, for the journalists. */
 export function usePixelQueue(orgId: string, enabled: boolean) {
   return useQuery({
     queryKey: queueKey(orgId),

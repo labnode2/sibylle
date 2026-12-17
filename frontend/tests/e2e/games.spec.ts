@@ -103,6 +103,8 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await box.getByRole('link', { name: /Pixel mystère/ }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
   await expect(camiPage.getByRole('img', { name: /\d+ pixels? dévoilés? sur 256/ })).toBeVisible();
+  // Who drew it is no secret, even in play (card #111).
+  await expect(camiPage.getByRole('region', { name: 'AUTEUR' })).toContainText('Inès');
   await expect(
     camiPage.getByRole('timer', { name: 'Temps restant avant la fin du dessin' }),
   ).toBeVisible();

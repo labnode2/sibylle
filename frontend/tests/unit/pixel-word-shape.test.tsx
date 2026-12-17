@@ -70,6 +70,13 @@ describe('PixelMysterePage', () => {
     data.status = {
       puzzle_id: '00000000-0000-0000-0000-000000000001',
       size: 16,
+      author: {
+        id: '00000000-0000-0000-0000-0000000000a1',
+        pseudo: 'Inès',
+        avatar: { size: 16, palette: 'base-v1', pixels: '' },
+        role: 'journalist',
+        joined_at: '2026-10-01T08:00:00Z',
+      },
       revealed: '',
       revealed_count: 43,
       ...shape(9, 1),
@@ -88,10 +95,18 @@ describe('PixelMysterePage', () => {
       author_earned: null,
       next_start_at: null,
     };
-    const item = { mine: false, word: null, words: null, drawing: null, created_at: '' };
+    const item = {
+      state: 'queued',
+      author: data.status.author,
+      mine: false,
+      word: null,
+      words: null,
+      drawing: null,
+      created_at: '',
+    };
     data.queue = [
-      { ...item, puzzle_id: 'a', state: 'active', size: 16, ...shape(9, 1) },
-      { ...item, puzzle_id: 'b', state: 'queued', size: 32, ...shape(9, 0, 2, 1) },
+      { ...item, puzzle_id: 'b', size: 16, ...shape(9, 1) },
+      { ...item, puzzle_id: 'c', size: 32, ...shape(9, 0, 2, 1) },
     ];
     render(
       <MemoryRouter initialEntries={['/o/org/jeux/pixel']}>
@@ -102,7 +117,7 @@ describe('PixelMysterePage', () => {
     );
     expect(screen.getByText(/^9 LETTRES ET 1 ESPACE/)).toBeVisible();
     expect(screen.queryByText(/UN MOT/)).toBeNull();
-    expect(screen.getByText('EN COURS · 16 × 16 · 9 LETTRES ET 1 ESPACE')).toBeVisible();
+    expect(screen.getByText('EN ATTENTE · 16 × 16 · 9 LETTRES ET 1 ESPACE')).toBeVisible();
     expect(
       screen.getByText('EN ATTENTE · 32 × 32 · 9 LETTRES, 2 TIRETS ET 1 APOSTROPHE'),
     ).toBeVisible();

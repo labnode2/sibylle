@@ -1029,10 +1029,12 @@ class PixelFindOut(BaseModel):
 
 class PixelStatus(BaseModel):
     """`revealed`: the drawing in base64, one byte per pixel, 255 for a pixel not shown yet; the
-    whole drawing and `word` once the member found it, drew it, or the game ended."""
+    whole drawing and `word` once the member found it, drew it, or the game ended. Its author is
+    no secret, even in play."""
 
     puzzle_id: uuid.UUID
     size: Literal[16, 32]
+    author: MemberPublic
     revealed: str
     revealed_count: int
     # The main word's letters, and the spaces, hyphens and apostrophes between its words.
@@ -1187,11 +1189,12 @@ class PixelPuzzleIn(BaseModel):
 
 
 class PixelQueueItem(BaseModel):
-    """A drawing to come or in play; its word and drawing only for its author."""
+    """A drawing to come or in play, with its author; its word and drawing only for them."""
 
     puzzle_id: uuid.UUID
     state: Literal["active", "queued"]
     size: Literal[16, 32]
+    author: MemberPublic
     # As in `PixelStatus`: the main word's letters, spaces, hyphens and apostrophes.
     letters: int
     spaces: int

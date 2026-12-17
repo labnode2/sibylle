@@ -176,6 +176,37 @@ async def test_la_une_never_gives_the_drawing_nor_the_word_before_the_end(
         assert page["word"] == "Café" and base64.b64decode(page["revealed"]) == PIXELS
 
 
+async def test_who_drew_it_is_no_secret(make_org: MakeOrg, person: MakePerson) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    ines = await person(org, "editor", "Inès")
+    cami = await person(org, "reader", "Cami")
+    await post(hugo, org.id, "Café")
+    await post(ines, org.id, "Boule")
+
+    def public(author: dict[str, Any]) -> bool:
+        return set(author) >= {"id", "pseudo", "avatar", "role"} and not (
+            {"first_name", "last_name", "email"} & set(author)
+        )
+
+    # On the game's page, for a player still looking as for its author, while in play.
+    for who in (cami, hugo):
+        state = await status(who, org.id)
+        assert state["state"] == "active"
+        assert (state["author"]["id"], state["author"]["pseudo"]) == (str(hugo.member.id), "Hugo")
+        assert public(state["author"])
+    assert (await status(cami, org.id))["word"] is None
+
+    # In the queue, the drawing of another journalist too: its word and drawing stay hers.
+    queue = (await hugo.client.get(pixel(org.id, "/puzzles"))).json()
+    assert [(p["state"], p["author"]["pseudo"], p["word"]) for p in queue] == [
+        ("active", "Hugo", "Café"),
+        ("queued", "Inès", None),
+    ]
+    assert queue[1]["drawing"] is None and queue[1]["author"]["id"] == str(ines.member.id)
+    assert all(public(p["author"]) for p in queue)
+
+
 async def test_the_game_ends_when_everyone_else_found(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
@@ -384,7 +415,7 @@ async def test_the_queue_is_for_journalists(make_org: MakeOrg, person: MakePerso
         ("queued", False, None),
     ]
     assert queue[2]["drawing"] is None and queue[1]["drawing"] == DRAWING
-    assert all("author" not in p for p in queue)
+    assert [p["author"]["pseudo"] for p in queue] == ["Hugo", "Hugo", "Inès"]
 
 
 async def test_players_are_told_the_spaces_hyphens_and_apostrophes(

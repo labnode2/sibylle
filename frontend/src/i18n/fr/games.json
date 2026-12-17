@@ -80,6 +80,7 @@
     "finishedNow": "Partie terminée : le prochain dessin démarre dès qu'il est déposé.",
     "finds": "ONT TROUVÉ",
     "nobody": "Personne n'a encore trouvé.",
+    "author": "AUTEUR",
     "museum": {
       "title": "Le musée",
       "line": "LES DESSINS DÉJÀ JOUÉS, AVEC LEUR MOT"
@@ -101,11 +102,10 @@
     },
     "queue": {
       "title": "DESSINS DÉPOSÉS",
-      "active": "EN COURS",
       "queued": "EN ATTENTE",
       "item": "{{size}} × {{size}} · {{shape}}",
       "mine": "« {{word}} », par toi",
-      "other": "Par un·e autre journaliste"
+      "by": "Par {{pseudo}}"
     }
   },
   "museum": {

@@ -35,6 +35,13 @@ function open(rushed: boolean) {
   pixel.status = {
     puzzle_id: '00000000-0000-0000-0000-000000000001',
     size: 16,
+    author: {
+      id: '00000000-0000-0000-0000-0000000000a1',
+      pseudo: 'Inès',
+      avatar: { size: 16, palette: 'base-v1', pixels: '' },
+      role: 'journalist',
+      joined_at: '2026-10-01T08:00:00Z',
+    },
     revealed: '',
     revealed_count: 43,
     letters: 4,

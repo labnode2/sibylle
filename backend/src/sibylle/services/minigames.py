@@ -420,12 +420,14 @@ async def pixel_status(
     found it, drew it, or the game ended. In a week without Pixel mystère (`on` false), only the
     last drawing once finished, so that the word of a drawing stopped by the planning is given.
     For la une (`home`), the whole drawing and the word only once the game ended: whoever found
-    or drew it sees it masked like everyone else."""
+    or drew it sees it masked like everyone else. Who drew it is no secret, even in play."""
     if on is None:
         on = await _on(session, member.org_id, "pixel")
     puzzle = await _current(session, member.org_id)
     if puzzle is None or (not on and puzzle.state != "finished"):
         return None
+    author = await session.get(Membership, puzzle.author_membership_id)
+    assert author is not None
     finds = await _finds(session, puzzle)
     found = any(m.id == member.id for _, m in finds)
     mine = puzzle.author_membership_id == member.id
@@ -440,6 +442,7 @@ async def pixel_status(
     return {
         "puzzle_id": puzzle.id,
         "size": puzzle.drawing["size"],
+        "author": public_member(author),
         "revealed": base64.b64encode(
             pixels if open_book else masked(pixels, puzzle.reveal_order, shown)
         ).decode(),
@@ -651,13 +654,14 @@ async def post_puzzle(
 
 
 async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:
-    """The drawings to come, and the one in play: each journalist sees the word and drawing of
-    their own only, so that they can still play the others'."""
+    """The drawings to come, and the one in play, each with who drew it: each journalist sees the
+    word and drawing of their own only, so that they can still play the others'."""
     if not can(member.role, Action.CREATE_PUZZLE):
         raise AppError("forbidden")
-    puzzles = (
-        await session.scalars(
-            select(PixelPuzzle)
+    rows = (
+        await session.execute(
+            select(PixelPuzzle, Membership)
+            .join(Membership, Membership.id == PixelPuzzle.author_membership_id)
             .where(PixelPuzzle.org_id == member.org_id, PixelPuzzle.state.in_(("active", "queued")))
             .order_by((PixelPuzzle.state == "active").desc(), PixelPuzzle.created_at)
         )
@@ -667,6 +671,7 @@ async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any
             "puzzle_id": puzzle.id,
             "state": puzzle.state,
             "size": puzzle.drawing["size"],
+            "author": public_member(author),
             **word_shape(puzzle.words[0]),
             "mine": puzzle.author_membership_id == member.id,
             "word": puzzle.words[0] if puzzle.author_membership_id == member.id else None,
@@ -674,7 +679,7 @@ async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any
             "drawing": puzzle.drawing if puzzle.author_membership_id == member.id else None,
             "created_at": puzzle.created_at,
         }
-        for puzzle in puzzles
+        for puzzle, author in rows
     ]
 
 

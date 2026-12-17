@@ -102,12 +102,18 @@
   list-style: none;
 }
 
-.top li {
+.top li,
+.authorLine {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: var(--tap);
   padding: 0 6px;
+}
+
+/* Pixel mystère: who drew it, under the drawing, a line like those of who found it. */
+.authorLine {
+  margin: 0;
 }
 
 .top li + li {
@@ -173,6 +179,13 @@
     grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
     align-items: start;
   }
+}
+
+/* The drawing, then who drew it. */
+.pixelDrawing {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .mystery {
@@ -248,6 +261,14 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* Who drew a drawing of another journalist: their avatar, then « Par » and their pseudo. */
+.queueAuthor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
 }
 
 .secret {
@@ -393,7 +414,8 @@
   --wall: color-mix(in srgb, #b48ead 30%, var(--paper));
 }
 
-/* The way in, under the game's intro: the building on the wall paint, its name, what is inside. */
+/* The way in, under the drawing and who found it: the building on the wall paint, its name, what
+   is inside. */
 .museumEntry {
   display: flex;
   align-items: center;

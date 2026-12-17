@@ -1,12 +1,14 @@
-// Pixel mystère: the drawing as far as it shows, its number of letters, spaces, hyphens and
-// apostrophes, my guesses left today, who found and in what order, the word at the end; and for
-// journalists, a drawing to post with the pixel editor and the drawings waiting their turn, each
-// with the same counts. In a week the editor left it out of (US12), a word saying so, and the
-// last drawing with its word once it ended. A drawing under way counts down to its end, in red
-// with a word saying why once more than half of the newsroom found and the end came forward;
-// once ended, it says when the next one starts. Finding the word plays the burst of a win. Under
-// the intro, for everyone, the way into the museum of the drawings already played
-// (PixelMuseumPage).
+// Pixel mystère, from top to bottom. Under the intro, a word saying so in a week the editor left
+// it out of (US12), when only the last drawing shows, with its word, once it ended. Then the
+// drawing as far as it shows, who drew it right under it (no secret, even in play), and beside it
+// its number of letters, spaces, hyphens and apostrophes, my guesses left today, who found and in
+// what order, the word at the end. A drawing under way counts down to its end, in red with a word
+// saying why once more than half of the newsroom found and the end came forward; once ended, it
+// says when the next one starts. Finding the word plays the burst of a win. Under the drawing and
+// who found it, for everyone, the way into the museum of the drawings already played
+// (PixelMuseumPage). Then, for journalists only, the drawings waiting their turn (the one in play
+// shows above), each with the same counts and who drew it, the word and the drawing of one's own
+// only; and at the bottom, a drawing to post with the pixel editor.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -127,11 +129,22 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
           : null;
   return (
     <div className={styles.pixel}>
-      <MysteryDrawing
-        size={status.size}
-        revealed={status.revealed}
-        label={t('pixel.drawing', { shown: status.revealed_count, total })}
-      />
+      <div className={styles.pixelDrawing}>
+        <MysteryDrawing
+          size={status.size}
+          revealed={status.revealed}
+          label={t('pixel.drawing', { shown: status.revealed_count, total })}
+        />
+        <section className={styles.section} aria-labelledby="pixel-author">
+          <h2 id="pixel-author" className={styles.sectionTitle}>
+            {t('pixel.author')}
+          </h2>
+          <p className={styles.authorLine}>
+            <PixelImage image={status.author.avatar} size={24} />
+            <span className={styles.name}>{status.author.pseudo}</span>
+          </p>
+        </section>
+      </div>
       <div className={styles.pixelSide}>
         <p className={styles.label}>
           {wordShape(t, status)}
@@ -192,10 +205,56 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
   );
 }
 
+/** The drawings waiting their turn, for the journalists: who drew each, and the word and the
+ *  drawing of one's own only. */
+function PixelQueue({ orgId }: { orgId: string }) {
+  const { t } = useTranslation('games');
+  const queue = usePixelQueue(orgId, true);
+  // The server lists the drawing in play too (posting one looks for it there, as it may start at
+  // once), but the page shows it above.
+  const waiting = queue.data?.filter((item) => item.state !== 'active') ?? [];
+  if (waiting.length === 0) return null;
+  return (
+    <section className={styles.section} aria-labelledby="pixel-queue">
+      <h2 id="pixel-queue" className={styles.sectionTitle}>
+        {t('pixel.queue.title')}
+      </h2>
+      <ul className={styles.queue}>
+        {waiting.map((item) => (
+          <li key={item.puzzle_id}>
+            {item.drawing ? (
+              <PixelImage image={item.drawing} size={32} avatar={false} />
+            ) : (
+              <span className={styles.secret} aria-hidden="true">
+                ?
+              </span>
+            )}
+            <span>
+              <span className={styles.label}>
+                {t('pixel.queue.queued')} ·{' '}
+                {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
+              </span>
+              {item.words ? (
+                <span className={styles.text}>
+                  {t('pixel.queue.mine', { word: item.words.join(' · ') })}
+                </span>
+              ) : (
+                <span className={`${styles.text} ${styles.queueAuthor}`}>
+                  <PixelImage image={item.author.avatar} size={24} />
+                  {t('pixel.queue.by', { pseudo: item.author.pseudo })}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]; on: boolean }) {
   const { t } = useTranslation('games');
   const post = usePostPuzzle(orgId);
-  const queue = usePixelQueue(orgId, true);
   const errors = useFormErrors(post.error);
   const [open, setOpen] = useState(false);
   const [word, setWord] = useState('');
@@ -290,35 +349,6 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
           {t('pixel.post.open')}
         </Button>
       )}
-      {queue.data && queue.data.length > 0 && (
-        <>
-          <h3 className={styles.label}>{t('pixel.queue.title')}</h3>
-          <ul className={styles.queue}>
-            {queue.data.map((item) => (
-              <li key={item.puzzle_id}>
-                {item.drawing ? (
-                  <PixelImage image={item.drawing} size={32} avatar={false} />
-                ) : (
-                  <span className={styles.secret} aria-hidden="true">
-                    ?
-                  </span>
-                )}
-                <span>
-                  <span className={styles.label}>
-                    {t(`pixel.queue.${item.state}`)} ·{' '}
-                    {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
-                  </span>
-                  <span className={styles.text}>
-                    {item.words
-                      ? t('pixel.queue.mine', { word: item.words.join(' · ') })
-                      : t('pixel.queue.other')}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }
@@ -343,6 +373,12 @@ export function PixelMysterePage() {
       </Link>
       <h1 className={styles.title}>{t('pixel.title')}</h1>
       <p className={styles.text}>{t('pixel.intro')}</p>
+      {!on && <p className={styles.note}>{t('pixel.off')}</p>}
+      {status ? (
+        <Puzzle orgId={orgId} status={status} on={on} />
+      ) : (
+        on && <p className={styles.note}>{t('pixel.none')}</p>
+      )}
       <Link to={`/o/${orgId}/jeux/pixel/musee`} className={styles.museumEntry}>
         <span className={styles.museumEntryIcon}>
           <MuseumBuilding />
@@ -353,13 +389,12 @@ export function PixelMysterePage() {
         </span>
         <Icon name="chevronRight" size={12} />
       </Link>
-      {!on && <p className={styles.note}>{t('pixel.off')}</p>}
-      {status ? (
-        <Puzzle orgId={orgId} status={status} on={on} />
-      ) : (
-        on && <p className={styles.note}>{t('pixel.none')}</p>
+      {me.role !== 'reader' && (
+        <>
+          <PixelQueue orgId={orgId} />
+          <PostPuzzle orgId={orgId} unlocked={me.unlocked_colors} on={on} />
+        </>
       )}
-      {me.role !== 'reader' && <PostPuzzle orgId={orgId} unlocked={me.unlocked_colors} on={on} />}
     </article>
   );
 }

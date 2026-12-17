@@ -2323,7 +2323,7 @@ export interface components {
         };
         /**
          * PixelQueueItem
-         * @description A drawing to come or in play; its word and drawing only for its author.
+         * @description A drawing to come or in play, with its author; its word and drawing only for them.
          */
         PixelQueueItem: {
             /**
@@ -2341,6 +2341,7 @@ export interface components {
              * @enum {integer}
              */
             size: 16 | 32;
+            author: components["schemas"]["MemberPublic"];
             /** Letters */
             letters: number;
             /** Spaces */
@@ -2365,7 +2366,8 @@ export interface components {
         /**
          * PixelStatus
          * @description `revealed`: the drawing in base64, one byte per pixel, 255 for a pixel not shown yet; the
-         *     whole drawing and `word` once the member found it, drew it, or the game ended.
+         *     whole drawing and `word` once the member found it, drew it, or the game ended. Its author is
+         *     no secret, even in play.
          */
         PixelStatus: {
             /**
@@ -2378,6 +2380,7 @@ export interface components {
              * @enum {integer}
              */
             size: 16 | 32;
+            author: components["schemas"]["MemberPublic"];
             /** Revealed */
             revealed: string;
             /** Revealed Count */
