@@ -480,15 +480,8 @@
   resize: vertical;
 }
 
-/* Pixel mystère's museum. Its wall paint, from the page's paper: a pale mauve in the light theme,
-   a deep plum in the dark one. */
-.museumEntryIcon,
-.wall {
-  --wall: color-mix(in srgb, #b48ead 30%, var(--paper));
-}
-
-/* The way in, under the drawing and who found it: the building on the wall paint, its name, what
-   is inside. */
+/* Pixel mystère's museum. The way in, under the drawing and who found it: the building, right on
+   the link's surface with no paint behind it, its name, what is inside. */
 .museumEntry {
   display: flex;
   align-items: center;
@@ -515,12 +508,8 @@
 }
 
 .museumEntryIcon {
-  display: grid;
+  display: flex;
   flex: none;
-  place-items: center;
-  width: 60px;
-  height: 60px;
-  background: var(--wall);
 }
 
 .museumEntryTitle {
@@ -535,8 +524,11 @@
 }
 
 /* The wall, a skirting board and the floor at its foot, and a bench. The drawings take their
-   size from its width (the container queries below), always a whole multiple of their grid. */
+   size from its width (the container queries below), always a whole multiple of their grid. Its
+   paint comes from the page's paper: a pale mauve in the light theme, a deep plum in the dark
+   one. */
 .wall {
+  --wall: color-mix(in srgb, #b48ead 30%, var(--paper));
   --floor: 24px;
   --skirting: color-mix(in srgb, var(--wall) 82%, #000);
   --ground: color-mix(in srgb, var(--wall) 60%, #000);
