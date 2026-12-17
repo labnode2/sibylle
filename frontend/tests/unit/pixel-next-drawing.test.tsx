@@ -48,6 +48,7 @@ function open(nextStartAt: string | null) {
     },
     revealed: '',
     revealed_count: 256,
+    masked: null,
     letters: 4,
     spaces: 0,
     hyphens: 0,

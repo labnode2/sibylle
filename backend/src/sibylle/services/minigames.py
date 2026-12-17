@@ -420,7 +420,9 @@ async def pixel_status(
     found it, drew it, or the game ended. In a week without Pixel mystère (`on` false), only the
     last drawing once finished, so that the word of a drawing stopped by the planning is given.
     For la une (`home`), the whole drawing and the word only once the game ended: whoever found
-    or drew it sees it masked like everyone else. Who drew it is no secret, even in play."""
+    or drew it sees it masked like everyone else. On the game's page, whoever sees the whole
+    drawing in play gets it masked as well (`masked`), to see where the others are. Who drew it is
+    no secret, even in play."""
     if on is None:
         on = await _on(session, member.org_id, "pixel")
     puzzle = await _current(session, member.org_id)
@@ -436,6 +438,7 @@ async def pixel_status(
     active = puzzle.state == "active"
     now = clock.now()
     shown = _shown(puzzle, now)
+    newsroom = masked(pixels, puzzle.reveal_order, shown)
     left = 0
     if active and not found and not mine:
         left = max(0, PIXEL_GUESSES_PER_DAY - await _guesses_today(session, puzzle, member))
@@ -443,11 +446,11 @@ async def pixel_status(
         "puzzle_id": puzzle.id,
         "size": puzzle.drawing["size"],
         "author": public_member(author),
-        "revealed": base64.b64encode(
-            pixels if open_book else masked(pixels, puzzle.reveal_order, shown)
-        ).decode(),
+        "revealed": base64.b64encode(pixels if open_book else newsroom).decode(),
         # What the newsroom sees so far, even for whoever sees the whole drawing.
         "revealed_count": shown,
+        # And the drawing as the newsroom sees it, for whoever sees it whole while in play.
+        "masked": base64.b64encode(newsroom).decode() if open_book and active else None,
         **word_shape(puzzle.words[0]),
         "guesses_left_today": left,
         "finds": [{"member": m, "rank": f.rank} for f, m in finds],

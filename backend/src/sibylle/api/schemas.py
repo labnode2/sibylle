@@ -1037,6 +1037,11 @@ class PixelStatus(BaseModel):
     author: MemberPublic
     revealed: str
     revealed_count: int
+    # The drawing as the newsroom sees it now, encoded as `revealed` (its first `revealed_count`
+    # pixels in the reveal order, 255 for the others), when `revealed` is the whole drawing while
+    # in play: on the game's page, for its author and whoever found it. Null otherwise: for a
+    # player still looking, once the game ended, and on la une.
+    masked: str | None
     # The main word's letters, and the spaces, hyphens and apostrophes between its words.
     letters: int
     spaces: int

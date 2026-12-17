@@ -47,6 +47,11 @@
     "none": "Pas de Pixel mystère en cours.",
     "off": "Pixel mystère n'est pas au programme cette semaine.",
     "drawing": "Le dessin du Pixel mystère, {{shown}} pixels dévoilés sur {{total}}",
+    "view": {
+      "label": "Dessin affiché",
+      "current": "Actuel",
+      "revealed": "Révélé"
+    },
     "shape": {
       "letters_one": "{{count}} LETTRE",
       "letters_other": "{{count}} LETTRES",

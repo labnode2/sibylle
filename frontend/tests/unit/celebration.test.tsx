@@ -278,6 +278,7 @@ const active: PixelStatus = {
   },
   revealed: '',
   revealed_count: 12,
+  masked: null,
   letters: 4,
   spaces: 0,
   hyphens: 0,

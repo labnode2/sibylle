@@ -2385,6 +2385,8 @@ export interface components {
             revealed: string;
             /** Revealed Count */
             revealed_count: number;
+            /** Masked */
+            masked: string | null;
             /** Letters */
             letters: number;
             /** Spaces */

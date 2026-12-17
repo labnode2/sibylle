@@ -94,6 +94,7 @@ async def test_a_journalist_posts_a_drawing_and_it_starts(
     assert (state["guesses_left_today"], state["found_by_me"], state["mine"]) == (3, False, False)
     assert state["word"] is None and state["finds"] == []
     assert shown(state) == state["revealed_count"] <= 1
+    assert state["masked"] is None
     assert state["gain_now"] == 50
     assert (await cami.client.get(f"/api/orgs/{org.id}/games")).json()["pixel"] == state
 
@@ -171,9 +172,46 @@ async def test_la_une_never_gives_the_drawing_nor_the_word_before_the_end(
         assert "Café" not in response.text
         assert shown(home) == home["revealed_count"] <= 1
         assert base64.b64decode(home["revealed"]) != PIXELS
+        assert home["masked"] is None
         # The game's own page still shows them the whole drawing and the word.
         page = await status(who, org.id)
         assert page["word"] == "Café" and base64.b64decode(page["revealed"]) == PIXELS
+
+
+async def test_whoever_sees_the_whole_drawing_in_play_gets_it_as_the_others_see_it_too(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    manon = await person(org, "reader", "Manon")
+    await post(hugo, org.id)
+    assert (await guess(cami, org.id, "café")).json()["correct"] is True  # one of three
+    # A day on, 38 pixels of 256 show.
+    fake_clock.set(clock.now() + timedelta(days=1))
+
+    looking = await status(leo, org.id)
+    assert looking["masked"] is None and shown(looking) == looking["revealed_count"] == 38
+    # Its author and whoever found it see the whole drawing, and the one the others see: as many
+    # pixels as `revealed_count`, the others hidden.
+    for who in (hugo, cami):
+        state = await status(who, org.id)
+        assert base64.b64decode(state["revealed"]) == PIXELS
+        assert state["revealed_count"] == 38
+        assert state["masked"] == looking["revealed"]
+        newsroom = base64.b64decode(state["masked"])
+        assert len(newsroom) == len(PIXELS)
+        assert sum(1 for value in newsroom if value != HIDDEN) == 38
+        assert all(value in (HIDDEN, PIXELS[i]) for i, value in enumerate(newsroom))
+
+    # Once the game ended, everyone sees the whole drawing alone.
+    for who in (leo, manon):
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+    for who in (hugo, cami, leo, manon):
+        ended = await status(who, org.id)
+        assert ended["state"] == "finished" and ended["masked"] is None
+        assert base64.b64decode(ended["revealed"]) == PIXELS
 
 
 async def test_who_drew_it_is_no_secret(make_org: MakeOrg, person: MakePerson) -> None:

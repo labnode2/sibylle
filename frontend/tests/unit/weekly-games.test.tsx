@@ -56,6 +56,7 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
       },
       revealed: MASKED,
       revealed_count: 2,
+      masked: null,
       letters: 4,
       spaces: 0,
       hyphens: 0,

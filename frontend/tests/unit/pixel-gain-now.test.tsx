@@ -28,6 +28,7 @@ function status(overrides: Partial<PixelStatus>): PixelStatus {
     },
     revealed: '',
     revealed_count: 0,
+    masked: null,
     letters: 4,
     spaces: 0,
     hyphens: 0,

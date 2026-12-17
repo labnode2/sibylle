@@ -79,6 +79,7 @@ describe('PixelMysterePage', () => {
       },
       revealed: '',
       revealed_count: 43,
+      masked: null,
       ...shape(9, 1),
       guesses_left_today: 3,
       finds: [],

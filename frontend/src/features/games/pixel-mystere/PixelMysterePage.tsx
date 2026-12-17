@@ -4,18 +4,20 @@
 // its number of letters, spaces, hyphens and apostrophes, my guesses left today, who found and in
 // what order, the word at the end. A drawing under way counts down to its end, in red with a word
 // saying why once more than half of the newsroom found and the end came forward; once ended, it
-// says when the next one starts. Finding the word plays the burst of a win. Under the drawing and
-// who found it, for everyone, the way into the museum of the drawings already played
-// (PixelMuseumPage). Then, for journalists only, the drawings waiting their turn (the one in play
-// shows above), each with the same counts and who drew it, the word and the drawing of one's own
-// only; and at the bottom, a drawing to post with the pixel editor.
+// says when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
+// drawing in play, having found or drawn it, switches above it between « Actuel », the drawing as
+// the others see it, the first, and « Révélé ». Under the drawing and who found it, for everyone,
+// the way into the museum of the drawings already played (PixelMuseumPage). Then, for journalists
+// only, the drawings waiting their turn (the one in play shows above), each with the same counts
+// and who drew it, the word and the drawing of one's own only; and at the bottom, a drawing to
+// post with the pixel editor.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../../i18n';
 import { useCelebration } from '../../../ui/Celebration';
-import { Button, Field, Icon } from '../../../ui/components';
+import { Button, Field, Icon, Segmented } from '../../../ui/components';
 import { Countdown, useNow } from '../../../ui/Countdown';
 import { PixelImage } from '../../../ui/PixelImage';
 import { toast } from '../../../ui/Toaster';
@@ -113,11 +115,17 @@ function GuessForm({
   );
 }
 
+type View = 'current' | 'revealed';
+const VIEWS: View[] = ['current', 'revealed'];
+
 function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on: boolean }) {
   const { t } = useTranslation('games');
   const guess = useGuess(orgId);
   // Here rather than in the form, which goes as soon as the word is found.
   const [celebration, celebrate] = useCelebration();
+  // For whoever sees the whole drawing in play: the drawing as the others see it, or whole.
+  const [view, setView] = useState<View>('current');
+  const masked = view === 'current' ? status.masked : null;
   const total = status.size * status.size;
   const message =
     status.state === 'finished'
@@ -130,10 +138,24 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
   return (
     <div className={styles.pixel}>
       <div className={styles.pixelDrawing}>
+        {status.masked != null && (
+          <div className={styles.pixelView}>
+            <Segmented
+              label={t('pixel.view.label')}
+              options={VIEWS.map((value) => ({ value, label: t(`pixel.view.${value}`) }))}
+              value={view}
+              onChange={setView}
+            />
+          </div>
+        )}
         <MysteryDrawing
           size={status.size}
-          revealed={status.revealed}
-          label={t('pixel.drawing', { shown: status.revealed_count, total })}
+          revealed={masked ?? status.revealed}
+          label={t('pixel.drawing', {
+            // Switched to the whole drawing, every pixel shows; else those shown to all so far.
+            shown: status.masked != null && masked == null ? total : status.revealed_count,
+            total,
+          })}
         />
         <section className={styles.section} aria-labelledby="pixel-author">
           <h2 id="pixel-author" className={styles.sectionTitle}>
@@ -375,7 +397,7 @@ export function PixelMysterePage() {
       <p className={styles.text}>{t('pixel.intro')}</p>
       {!on && <p className={styles.note}>{t('pixel.off')}</p>}
       {status ? (
-        <Puzzle orgId={orgId} status={status} on={on} />
+        <Puzzle key={status.puzzle_id} orgId={orgId} status={status} on={on} />
       ) : (
         on && <p className={styles.note}>{t('pixel.none')}</p>
       )}

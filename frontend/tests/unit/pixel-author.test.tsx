@@ -64,6 +64,7 @@ const ACTIVE: PixelStatus = {
   author: INES,
   revealed: '',
   revealed_count: 43,
+  masked: null,
   letters: 9,
   spaces: 1,
   hyphens: 0,

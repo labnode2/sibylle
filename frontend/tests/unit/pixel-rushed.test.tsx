@@ -44,6 +44,7 @@ function open(rushed: boolean) {
     },
     revealed: '',
     revealed_count: 43,
+    masked: null,
     letters: 4,
     spaces: 0,
     hyphens: 0,

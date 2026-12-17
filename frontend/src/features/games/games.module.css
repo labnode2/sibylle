@@ -188,6 +188,11 @@
   gap: 12px;
 }
 
+/* Above the drawing, as wide as it. */
+.pixelView {
+  max-width: 320px;
+}
+
 .mystery {
   display: block;
   width: 100%;
