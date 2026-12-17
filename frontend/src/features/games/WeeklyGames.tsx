@@ -8,7 +8,7 @@
 // +50 » and a gold laurel), that time in red once more than half of the newsroom found and the end
 // came forward. Whoever found it or drew it sees it here as the newsroom does, masked and without
 // its word (the server sends no more); a finder gets a blue « RÉSOLU » tag, and so does whoever
-// found today's Wordle.
+// found today's Wordle, whose line then only says « REVIENS DEMAIN » (the tag says it was found).
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

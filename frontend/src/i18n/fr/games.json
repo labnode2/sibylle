@@ -14,7 +14,7 @@
     "see": "Voir",
     "wordle": "Wordle",
     "wordleLine_playing": "UN MOT PAR JOUR · 6 ESSAIS",
-    "wordleLine_won": "TROUVÉ AUJOURD'HUI · REVIENS DEMAIN",
+    "wordleLine_won": "REVIENS DEMAIN",
     "wordleLine_lost": "PERDU AUJOURD'HUI · REVIENS DEMAIN"
   },
   "runner": {

@@ -2,7 +2,8 @@
 // masked and without its word, with a blue « RÉSOLU » tag; its author sees it masked too. Whoever
 // can still find it reads what finding it now would pay right after its time left, with a gold
 // laurel; that time is red once the end came forward. The word's line counts its spaces, hyphens
-// and apostrophes besides its letters. Today's Wordle, once found, has the same blue tag.
+// and apostrophes besides its letters. Today's Wordle, once found, has the same blue tag and its
+// line drops « TROUVÉ AUJOURD'HUI », which the tag already says.
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -172,7 +173,7 @@ describe('WeeklyGames', () => {
     expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent('UN MOT PAR JOUR');
     cleanup();
     show({ ...base, wordle: { ...base.wordle, state: 'won', laurels: 4 } });
-    expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent('TROUVÉ AUJOURD');
+    expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent('REVIENS DEMAIN');
   });
 
   it('tags the Wordle found today « RÉSOLU » like Pixel mystère, not one under way or lost', () => {
@@ -183,9 +184,10 @@ describe('WeeklyGames', () => {
     expect(tag).toBeVisible();
     expect(tag.className).toMatch(/chipIndigo/);
     expect(tag.parentElement?.className).toMatch(/gameTag/);
-    // Next to the title, as on Pixel mystère; the line under it does not change.
+    // Next to the title, as on Pixel mystère; the line under it no longer says it was found.
     expect(tag.closest('[class*="gameTitle"]')).toHaveTextContent(/^WordleRÉSOLU$/);
-    expect(wordle).toHaveTextContent(/RÉSOLUTROUVÉ AUJOURD'HUI · REVIENS DEMAIN$/);
+    expect(wordle).toHaveTextContent(/RÉSOLUREVIENS DEMAIN$/);
+    expect(wordle).not.toHaveTextContent('TROUVÉ');
     expect(
       within(screen.getByRole('link', { name: /Pixel mystère/ })).queryByText('RÉSOLU'),
     ).toBeNull();
