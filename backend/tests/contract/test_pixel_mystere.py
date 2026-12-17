@@ -4,6 +4,7 @@ finds the word wins laurels by the pixels shown; the game ends when everyone fou
 and the next drawing starts at 12:00, after the end it had when everyone found."""
 
 import base64
+import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -12,6 +13,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from tests.conftest import MakeOrg, MakePerson, Person
+from tests.contract.test_game_schedule import record_events
 
 from sibylle import clock
 from sibylle.db.models import LedgerEntry, Membership, PixelPuzzle
@@ -837,3 +839,250 @@ async def test_everyone_reads_the_description_from_the_start(
     [cafe] = await museum(cami, org.id)
     assert (cafe["word"], cafe["description"]) == ("Café", CAPTION)
     assert (await status(cami, org.id))["description"] == CAPTION
+
+
+# Changing a drawing once posted (card #114): all of it while it waits, only its description in
+# play, nothing once over, and only by its author.
+
+# A 32 × 32 drawing: a band of colour 9 on a transparent background.
+BIG_PIXELS = bytes([0] * 480 + [9] * 64 + [0] * 480)
+BIG_DRAWING = {"size": 32, "palette": "base-v1", "pixels": base64.b64encode(BIG_PIXELS).decode()}
+
+
+async def edit(person: Person, org_id: object, puzzle_id: object, **fields: Any) -> httpx.Response:
+    return await person.client.patch(pixel(org_id, f"/puzzles/{puzzle_id}"), json=fields)
+
+
+async def mine(person: Person, org_id: object, puzzle_id: object) -> dict[str, Any]:
+    """The drawing as its author sees it in the queue."""
+    queue = (await person.client.get(pixel(org_id, "/puzzles"))).json()
+    item: dict[str, Any] = next(p for p in queue if p["puzzle_id"] == str(puzzle_id))
+    return item
+
+
+async def test_its_author_changes_all_of_a_drawing_while_it_waits(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    await post(hugo, org.id, "Café")
+    waiting = (await post(hugo, org.id, "Boule", ["Bille"], description=CAPTION)).json()
+    assert waiting["state"] == "queued"
+    puzzle_id = waiting["puzzle_id"]
+
+    # The drawing, its size too, the words and the description, all at once, tidied as posted.
+    changed = await edit(
+        hugo,
+        org.id,
+        puzzle_id,
+        drawing=BIG_DRAWING,
+        word=" Sapin ",
+        other_words=["Épicéa", "  arbre de  noël "],
+        description="  Le sapin de la rédaction.\n",
+    )
+    assert changed.status_code == 200, changed.text
+    item = changed.json()
+    assert (item["puzzle_id"], item["state"], item["size"]) == (puzzle_id, "queued", 32)
+    assert (item["mine"], item["drawing"], item["created_at"]) == (
+        True,
+        BIG_DRAWING,
+        waiting["created_at"],
+    )
+    assert (item["word"], item["words"], item["letters"]) == (
+        "Sapin",
+        ["Sapin", "Épicéa", "arbre de noël"],
+        5,
+    )
+    assert item["description"] == "Le sapin de la rédaction."
+    # It keeps its place in the queue.
+    queue = (await hugo.client.get(pixel(org.id, "/puzzles"))).json()
+    assert [p["puzzle_id"] for p in queue][1:] == [puzzle_id] and queue[1] == item
+    # Its pixels will show in a new order, each of the 1 024 once.
+    async with transaction() as session:
+        stored = await session.get(PixelPuzzle, uuid.UUID(puzzle_id))
+        assert stored is not None
+        order = stored.reveal_order
+        assert sorted(int.from_bytes(order[i : i + 2]) for i in range(0, len(order), 2)) == list(
+            range(32 * 32)
+        )
+
+    # The fields left out stay as they are: the main word alone keeps the other words, the other
+    # words alone the main word. A null or empty description is none.
+    alone = await edit(hugo, org.id, puzzle_id, word="Neige")
+    assert alone.json()["words"] == ["Neige", "Épicéa", "arbre de noël"]
+    others = await edit(hugo, org.id, puzzle_id, other_words=["Flocon"])
+    assert others.json()["words"] == ["Neige", "Flocon"]
+    for description in (None, " \n "):
+        removed = (await edit(hugo, org.id, puzzle_id, description=description)).json()
+        assert (removed["description"], removed["drawing"], removed["words"]) == (
+            None,
+            BIG_DRAWING,
+            ["Neige", "Flocon"],
+        )
+    last = (await edit(hugo, org.id, puzzle_id, description="Tombée du ciel.")).json()
+    nothing = await edit(hugo, org.id, puzzle_id)
+    assert nothing.status_code == 200 and nothing.json() == last
+    assert await mine(hugo, org.id, puzzle_id) == last
+
+    # It plays as changed: once everyone found the drawing in play, it starts on Wednesday at
+    # 12:00, 32 × 32, and takes its new words only.
+    for who in (cami, leo):
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+    fake_clock.set(paris(4, 12))
+    assert await reveal_pixel_puzzles() == 1
+    state = await status(cami, org.id)
+    assert (state["puzzle_id"], state["state"], state["size"], state["letters"]) == (
+        puzzle_id,
+        "active",
+        32,
+        5,
+    )
+    assert state["description"] == "Tombée du ciel."
+    assert len(base64.b64decode(state["revealed"])) == 32 * 32
+    assert (await guess(cami, org.id, "boule")).json()["correct"] is False
+    assert (await guess(cami, org.id, "flocon")).json()["correct"] is True
+    assert base64.b64decode((await status(cami, org.id))["revealed"]) == BIG_PIXELS
+
+
+async def test_only_its_author_changes_a_drawing(make_org: MakeOrg, person: MakePerson) -> None:
+    org = await make_org()
+    other = await make_org("Autre Rédac")
+    hugo = await person(org, "journalist", "Hugo")
+    zoe = await person(org, "journalist", "Zoé")
+    ines = await person(org, "editor", "Inès")
+    cami = await person(org, "reader", "Cami")
+    stranger = await person(other, "editor", "Inconnu")
+    playing = (await post(hugo, org.id, "Café")).json()
+    waiting = (await post(hugo, org.id, "Boule")).json()
+    assert (playing["state"], waiting["state"]) == ("active", "queued")
+
+    # Another journalist, the editor too, or a reader: 403, in play as waiting.
+    for who in (zoe, ines, cami):
+        for puzzle in (playing, waiting):
+            refused = await edit(who, org.id, puzzle["puzzle_id"], description="À moi.")
+            assert refused.status_code == 403, who.member.pseudo
+            assert refused.json()["error"]["code"] == "forbidden"
+    refused = await edit(ines, org.id, waiting["puzzle_id"], word="Bille")
+    assert refused.status_code == 403
+    # Another newsroom's, or none: 404.
+    assert (await edit(stranger, org.id, waiting["puzzle_id"], word="Bille")).status_code == 404
+    assert (await edit(stranger, other.id, waiting["puzzle_id"], word="Bille")).status_code == 404
+    assert (await edit(hugo, org.id, uuid.uuid4(), word="Bille")).status_code == 404
+
+    assert (await status(cami, org.id))["description"] is None
+    assert await mine(hugo, org.id, waiting["puzzle_id"]) == waiting
+
+
+async def test_in_play_only_the_description_changes(
+    make_org: MakeOrg, person: MakePerson, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    playing = (await post(hugo, org.id, "Café", ["Expresso"], description=CAPTION)).json()
+    assert playing["state"] == "active"
+    puzzle_id = playing["puzzle_id"]
+    assert (await guess(cami, org.id, "café")).json()["correct"] is True
+
+    # Its description: everyone reads the new one, and the screens are told.
+    events = record_events(monkeypatch)
+    changed = await edit(hugo, org.id, puzzle_id, description="  Serré, sans sucre. ")
+    assert changed.status_code == 200, changed.text
+    assert (changed.json()["state"], changed.json()["description"]) == (
+        "active",
+        "Serré, sans sucre.",
+    )
+    assert (await status(leo, org.id))["description"] == "Serré, sans sucre."
+    assert events == [("games.pixel.edited", {"puzzle_id": puzzle_id})]
+
+    # Not the rest: pixels show and a player found. Even unchanged, even with the description.
+    for fields in (
+        {"word": "Thé"},
+        {"word": "Café"},
+        {"other_words": []},
+        {"drawing": BIG_DRAWING},
+        {"drawing": DRAWING, "word": "Thé", "description": "Un thé ?"},
+    ):
+        refused = await edit(hugo, org.id, puzzle_id, **fields)
+        assert refused.status_code == 422, fields
+        assert refused.json()["error"]["code"] == "validation_error"
+        assert refused.json()["error"]["fields"] == {
+            name: "locked" for name in fields if name != "description"
+        }
+    state = await status(hugo, org.id)
+    assert (state["words"], state["size"], state["description"]) == (
+        ["Café", "Expresso"],
+        16,
+        "Serré, sans sucre.",
+    )
+    assert base64.b64decode(state["revealed"]) == PIXELS
+    assert (await guess(leo, org.id, "thé")).json()["correct"] is False
+
+    # Removed, or given again as it is, which tells nobody.
+    del events[:]
+    assert (await edit(hugo, org.id, puzzle_id, description="")).json()["description"] is None
+    assert (await edit(hugo, org.id, puzzle_id, description=None)).status_code == 200
+    assert events == [("games.pixel.edited", {"puzzle_id": puzzle_id})]
+    assert (await status(cami, org.id))["description"] is None
+
+
+async def test_a_finished_drawing_no_longer_changes(make_org: MakeOrg, person: MakePerson) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    ines = await person(org, "editor", "Inès")
+    cami = await person(org, "reader", "Cami")
+    puzzle_id = (await post(hugo, org.id, "Café", description=CAPTION)).json()["puzzle_id"]
+    for who in (ines, cami):
+        assert (await guess(who, org.id, "café")).json()["correct"] is True
+    assert (await status(hugo, org.id))["state"] == "finished"
+
+    for fields in ({"description": "Trop tard."}, {"description": None}, {"word": "Thé"}):
+        refused = await edit(hugo, org.id, puzzle_id, **fields)
+        assert refused.status_code == 409, fields
+        assert refused.json()["error"]["code"] == "invalid_state"
+    # Nor anyone else's, still: 403.
+    assert (await edit(ines, org.id, puzzle_id, description="À moi.")).status_code == 403
+    [cafe] = await museum(cami, org.id)
+    assert (cafe["word"], cafe["description"]) == ("Café", CAPTION)
+
+
+async def test_a_change_is_checked_as_a_drawing_posted(
+    make_org: MakeOrg, person: MakePerson
+) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    await post(hugo, org.id, "Café")
+    waiting = (await post(hugo, org.id, "Boule", ["Bille"], description=CAPTION)).json()
+    # Colour 40, a vivid one, which Hugo did not unlock.
+    vivid = base64.b64encode(bytes([40] + [0] * 255)).decode()
+
+    for fields, field in (
+        ({"word": "x"}, "word"),
+        ({"word": "café2"}, "word"),
+        ({"word": "un mot bien trop long pour ce petit jeu"}, "word"),
+        # Twice once normalized, with the other words kept or given.
+        ({"word": "BILLE"}, "other_words"),
+        ({"other_words": ["boule"]}, "other_words"),
+        ({"other_words": ["thé", "the"]}, "other_words"),
+        ({"other_words": ["a1"]}, "other_words"),
+        ({"other_words": ["un", "deux", "trois", "quatre", "cinq"]}, "other_words"),
+        ({"drawing": {**DRAWING, "size": 8}}, "drawing"),
+        ({"drawing": {**DRAWING, "pixels": vivid}}, "drawing"),
+        ({"drawing": {**BIG_DRAWING, "size": 16}}, "drawing"),
+        ({"description": "x" * 281}, "description"),
+        # A drawing always has its pixels and its words: null is no change of them.
+        ({"word": None}, "body"),
+        ({"other_words": None}, "body"),
+        ({"drawing": None}, "body"),
+    ):
+        refused = await edit(hugo, org.id, waiting["puzzle_id"], **fields)
+        assert refused.status_code == 422, fields
+        assert refused.json()["error"]["code"] == "validation_error"
+        assert [name.split(".")[0] for name in refused.json()["error"]["fields"]] == [field]
+    # A refused change changes nothing, even what it held that was right.
+    refused = await edit(hugo, org.id, waiting["puzzle_id"], word="Sapin", other_words=["a1"])
+    assert refused.status_code == 422
+    assert await mine(hugo, org.id, waiting["puzzle_id"]) == waiting

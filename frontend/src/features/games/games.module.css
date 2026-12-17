@@ -125,6 +125,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Its author changes it in play: the field in its place, then « Enregistrer » and « Annuler ». */
+.descriptionForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.descriptionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .top li + li {
   border-top: 1px solid var(--rule);
 }
@@ -267,14 +280,38 @@
 
 .queue li {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A drawing waiting, on a line: its drawing or « ? », what one may know of it, and on one's own
+   the button to change it, at the end. */
+.queueItem {
+  display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.queue li > span:last-child {
+.queueText {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+.queueEdit {
+  flex: none;
+}
+
+/* Under it, the form it was posted with, filled with it, set apart from the next drawing. */
+.queueForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 
 /* Who drew a drawing of another journalist: their avatar, then « Par » and their pseudo. */

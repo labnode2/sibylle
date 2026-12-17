@@ -1,6 +1,7 @@
 // Quickstart V9: five runs of the ball's race from la une, a sixth refused, then Monday pays the
 // week to the balance only (US9); a Pixel mystère drawn in the editor, guessed in order, and
-// ended both ways: everyone found, or every pixel shown (US10), then both in the museum; the
+// ended both ways: everyone found, or every pixel shown (US10), then both in the museum, its
+// author changing the description of one in play and the word of one waiting (card #114); the
 // editor planning the games week by week, members seeing and playing only those (US12), and
 // choosing Wordle's level (card #89).
 import { expect, test, type Page } from '@playwright/test';
@@ -108,6 +109,12 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const author = camiPage.getByRole('region', { name: 'AUTEUR' });
   await expect(author).toContainText('Inès');
   await expect(author.getByText(/^Au comptoir,\s+avant le bouclage\.$/)).toBeVisible();
+  // Inès changes it in play, the only thing that still changes (card #114): Cami's page follows.
+  await ines.getByRole('button', { name: 'Modifier la description' }).click();
+  await ines.getByLabel('DESCRIPTION (FACULTATIF)').fill('Au comptoir,\nsans sucre.');
+  await ines.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect(notes(ines)).toContainText('La description est modifiée.');
+  await expect(author.getByText(/^Au comptoir,\s+sans sucre\.$/)).toBeVisible();
   await expect(
     camiPage.getByRole('timer', { name: 'Temps restant avant la fin du dessin' }),
   ).toBeVisible();
@@ -167,11 +174,21 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   // after the day it started. Its word has two spaces, which la une counts with its letters.
   const blue = Buffer.from(new Uint8Array(256).fill(4)).toString('base64');
   const posted = await call(ines, 'POST', `/orgs/${orgId}/games/pixel/puzzles`, {
-    word: 'Boule de neige',
+    word: 'Boule',
     drawing: { size: 16, palette: 'base-v1', pixels: blue },
   });
   expect(posted.status).toBe(201);
   expect(posted.body.state).toBe('queued');
+  // While it waits, Inès changes its word (card #114), in the form she posts with, filled.
+  await ines.reload();
+  const queue = ines.getByRole('region', { name: 'DESSINS DÉPOSÉS' });
+  await queue.getByRole('button', { name: 'Modifier « Boule »' }).click();
+  const word = queue.getByLabel('LE MOT À DEVINER');
+  await expect(word).toHaveValue('Boule');
+  await word.fill('Boule de neige');
+  await queue.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await expect(notes(ines)).toContainText('Ton dessin est modifié.');
+  await expect(queue.getByText('« Boule de neige », par toi')).toBeVisible();
   sibylle('clock', 'advance', '2d');
   expect(sibylle('games', 'reveal-pixel', '--org', orgId)).toContain('reveal_pixel_puzzles: 1');
   expect((await call(camiPage, 'GET', `/orgs/${orgId}/games/pixel`)).body).toMatchObject({
@@ -207,7 +224,7 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   const cafe = museum.getByRole('group', { name: '2 sur 2' });
   await expect(cafe.getByRole('img', { name: 'Le dessin « Café », par Inès' })).toBeVisible();
   await expect(cafe).toContainText('TROUVÉ PAR 3 PERSONNES');
-  await expect(cafe.getByText(/^Au comptoir,\s+avant le bouclage\.$/)).toBeVisible();
+  await expect(cafe.getByText(/^Au comptoir,\s+sans sucre\.$/)).toBeVisible();
   await camiPage.getByRole('link', { name: 'Retour au Pixel mystère' }).click();
   await expect(camiPage.getByRole('heading', { name: 'Pixel mystère' })).toBeVisible();
 });

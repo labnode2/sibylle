@@ -16,6 +16,8 @@ export type RunnerStatus = components['schemas']['RunnerStatus'];
 export type PixelStatus = components['schemas']['PixelStatus'];
 export type WordleStatus = components['schemas']['WordleStatus'];
 export type PixelPuzzleIn = components['schemas']['PixelPuzzleIn'];
+export type PixelPuzzlePatch = components['schemas']['PixelPuzzlePatch'];
+export type PixelQueueItem = components['schemas']['PixelQueueItem'];
 export type PixelMuseumItem = components['schemas']['PixelMuseumItem'];
 
 /** Every game, in the order the server lists them. */
@@ -37,11 +39,12 @@ const GAME_EVENTS = new Set([
   'games.pixel.revealed',
   'games.pixel.found',
   'games.pixel.finished',
+  'games.pixel.edited',
   'games.schedule.changed',
 ]);
 
 /** The games of the week, live: a run finished, pixels shown, a word found, a game ended, the
- *  week's games changed by the editor. */
+ *  description of the drawing in play changed, the week's games changed by the editor. */
 export function useGames(orgId: string) {
   const client = useQueryClient();
   useTopic(`org:${orgId}`, (event) => {
@@ -162,6 +165,25 @@ export function usePostPuzzle(orgId: string) {
       unwrap(
         api.POST('/api/orgs/{org_id}/games/pixel/puzzles', {
           params: { path: { org_id: orgId } },
+          body,
+        }),
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: gamesKey(orgId) });
+      void client.invalidateQueries({ queryKey: queueKey(orgId) });
+    },
+  });
+}
+
+/** Its author changes a drawing: any of it while it waits, only its description in play. Then
+ *  the drawing in play (under the games' key, la une's card too) and the queue are fetched again. */
+export function useEditPuzzle(orgId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ puzzleId, ...body }: PixelPuzzlePatch & { puzzleId: string }) =>
+      unwrap(
+        api.PATCH('/api/orgs/{org_id}/games/pixel/puzzles/{puzzle_id}', {
+          params: { path: { org_id: orgId, puzzle_id: puzzleId } },
           body,
         }),
       ),

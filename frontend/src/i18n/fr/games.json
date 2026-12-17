@@ -115,6 +115,16 @@
       "item": "{{size}} × {{size}} · {{shape}}",
       "mine": "« {{word}} », par toi",
       "by": "Par {{pseudo}}"
+    },
+    "edit": {
+      "open": "Modifier",
+      "openLabel": "Modifier « {{word}} »",
+      "save": "Enregistrer les modifications",
+      "saved": "Ton dessin est modifié.",
+      "description": "Modifier la description",
+      "descriptionSave": "Enregistrer",
+      "descriptionSaved": "La description est modifiée.",
+      "cancel": "Annuler"
     }
   },
   "museum": {

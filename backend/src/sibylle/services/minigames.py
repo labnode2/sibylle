@@ -15,6 +15,7 @@ with none falling to 3 with all of them, whatever the rank. Its author is paid 2
 it starts, then, as the others find, a share of at most 25 more by the part of them who found.
 The game ends there, or as soon as every other member found; the next drawing starts at the
 first 12:00 at least 4 hours after.
+Its author may change all of a drawing while it waits, only its description once in play.
 Once over, a drawing goes to the newsroom's museum, whole and with its word.
 
 Both follow the week's games (US12, research.md J7). Out of them, the race opens and finishes no
@@ -497,15 +498,21 @@ async def _activate(session: AsyncSession, puzzle: PixelPuzzle, now: datetime) -
     )
 
 
+async def _lock_newsroom(session: AsyncSession, org_id: uuid.UUID) -> None:
+    """The newsroom's lock on its drawings to come, until the commit: one starts at a time
+    (`_activate_next`), and none starts while its author changes it (`edit_puzzle`)."""
+    await session.execute(
+        select(Organisation.id).where(Organisation.id == org_id).with_for_update(key_share=True)
+    )
+
+
 async def _activate_next(session: AsyncSession, org_id: uuid.UUID) -> bool:
     """Starts the oldest waiting drawing when Pixel mystère is among the week's games, none is
     active and the time to start the next one has come (the last one finished's `next_start_at`:
     12:00 at least 4 hours after it ended, or after the end it had if everyone found it). Returns
     whether one started."""
     # One activation at a time per newsroom: two posts at once cannot both start theirs.
-    await session.execute(
-        select(Organisation.id).where(Organisation.id == org_id).with_for_update(key_share=True)
-    )
+    await _lock_newsroom(session, org_id)
     if not await _on(session, org_id, "pixel"):
         return False
     states = dict(
@@ -632,7 +639,82 @@ async def post_puzzle(
     it go, and an empty one is none."""
     if not can(member.role, Action.CREATE_PUZZLE):
         raise AppError("forbidden")
-    checked = checked_drawing("drawing", drawing, await unlocked_colors(session, member))
+    checked = await _checked_drawing(session, member, drawing)
+    words, normalized = _checked_words(word, other_words)
+    puzzle = PixelPuzzle(
+        org_id=member.org_id,
+        author_membership_id=member.id,
+        drawing=checked,
+        words=words,
+        words_normalized=normalized,
+        description=_description(description),
+        reveal_order=reveal_order(int(checked["size"])),
+    )
+    session.add(puzzle)
+    await session.flush()
+    await _activate_next(session, member.org_id)
+    return puzzle
+
+
+async def edit_puzzle(
+    session: AsyncSession, member: Membership, puzzle_id: uuid.UUID, changes: dict[str, Any]
+) -> PixelPuzzle:
+    """Its author changes their drawing, by the fields given in `changes` (`drawing`, `word`,
+    `other_words`, `description`), the others staying as they are. While it waits, all of it,
+    checked as `post_puzzle` checks it, its pixels to show in a new order if its size changes. In
+    play, only its description: pixels show and players may have found (`locked` for the rest);
+    the screens are told. Once over, nothing. Nobody else's, even for the editor."""
+    puzzle = await session.get(PixelPuzzle, puzzle_id)
+    if puzzle is None or puzzle.org_id != member.org_id:
+        raise AppError("not_found")
+    if puzzle.author_membership_id != member.id:
+        raise AppError("forbidden")
+    if puzzle.state == "queued":
+        # Under the newsroom's lock, as `_activate_next`: it does not start meanwhile.
+        await _lock_newsroom(session, member.org_id)
+        await session.refresh(puzzle)
+    elif puzzle.state == "active":
+        # Under its own lock, as a guess: it does not end meanwhile.
+        await session.refresh(puzzle, with_for_update=True)
+    if puzzle.state == "finished":
+        raise AppError("invalid_state")
+    if puzzle.state == "active":
+        locked = {name: "locked" for name in changes if name != "description"}
+        if locked:
+            raise AppError("validation_error", locked)
+    if "drawing" in changes:
+        drawing = await _checked_drawing(session, member, changes["drawing"])
+        if drawing["size"] != puzzle.drawing["size"]:
+            puzzle.reveal_order = reveal_order(int(drawing["size"]))
+        puzzle.drawing = drawing
+    if "word" in changes or "other_words" in changes:
+        puzzle.words, puzzle.words_normalized = _checked_words(
+            changes.get("word", puzzle.words[0]), changes.get("other_words", puzzle.words[1:])
+        )
+    if "description" in changes:
+        description = _description(changes["description"])
+        if puzzle.state == "active" and description != puzzle.description:
+            await bus.publish(
+                session,
+                "games.pixel.edited",
+                {"puzzle_id": str(puzzle.id)},
+                topics=[f"org:{puzzle.org_id}"],
+            )
+        puzzle.description = description
+    await session.flush()
+    return puzzle
+
+
+async def _checked_drawing(
+    session: AsyncSession, member: Membership, drawing: dict[str, Any]
+) -> dict[str, Any]:
+    """A drawing in the base palette and the colours its author unlocked."""
+    return checked_drawing("drawing", drawing, await unlocked_colors(session, member))
+
+
+def _checked_words(word: str, other_words: Iterable[str]) -> tuple[list[str], list[str]]:
+    """The main word then the others, each made of letters, spaces single, 5 at most, none twice
+    once normalized; and those normalized words, which the guesses are compared to."""
     word = " ".join(word.split())
     if not valid_word(word):
         raise AppError("validation_error", {"word": "invalid"})
@@ -647,19 +729,12 @@ async def post_puzzle(
     normalized = [normalize_word(w) for w in words]
     if len(set(normalized)) != len(normalized):
         raise AppError("validation_error", {"other_words": "duplicate"})
-    puzzle = PixelPuzzle(
-        org_id=member.org_id,
-        author_membership_id=member.id,
-        drawing=checked,
-        words=words,
-        words_normalized=normalized,
-        description=(description or "").strip() or None,
-        reveal_order=reveal_order(int(checked["size"])),
-    )
-    session.add(puzzle)
-    await session.flush()
-    await _activate_next(session, member.org_id)
-    return puzzle
+    return words, normalized
+
+
+def _description(text: str | None) -> str | None:
+    """A drawing's description: the spaces around it go, and an empty one is none."""
+    return (text or "").strip() or None
 
 
 async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:
@@ -676,25 +751,26 @@ async def queue(session: AsyncSession, member: Membership) -> list[dict[str, Any
             .order_by((PixelPuzzle.state == "active").desc(), PixelPuzzle.created_at)
         )
     ).all()
-    items = []
-    for puzzle, author in rows:
-        mine = puzzle.author_membership_id == member.id
-        items.append(
-            {
-                "puzzle_id": puzzle.id,
-                "state": puzzle.state,
-                "size": puzzle.drawing["size"],
-                "author": public_member(author),
-                **word_shape(puzzle.words[0]),
-                "mine": mine,
-                "word": puzzle.words[0] if mine else None,
-                "words": puzzle.words if mine else None,
-                "drawing": puzzle.drawing if mine else None,
-                "description": puzzle.description if mine else None,
-                "created_at": puzzle.created_at,
-            }
-        )
-    return items
+    return [queue_item(puzzle, author, member) for puzzle, author in rows]
+
+
+def queue_item(puzzle: PixelPuzzle, author: Membership, member: Membership) -> dict[str, Any]:
+    """A drawing of the queue as `member` sees it: its word, drawing and description if it is
+    theirs only."""
+    mine = puzzle.author_membership_id == member.id
+    return {
+        "puzzle_id": puzzle.id,
+        "state": puzzle.state,
+        "size": puzzle.drawing["size"],
+        "author": public_member(author),
+        **word_shape(puzzle.words[0]),
+        "mine": mine,
+        "word": puzzle.words[0] if mine else None,
+        "words": puzzle.words if mine else None,
+        "drawing": puzzle.drawing if mine else None,
+        "description": puzzle.description if mine else None,
+        "created_at": puzzle.created_at,
+    }
 
 
 async def museum(session: AsyncSession, member: Membership) -> list[dict[str, Any]]:

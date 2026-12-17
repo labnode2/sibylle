@@ -1142,6 +1142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/games/pixel/puzzles/{puzzle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Puzzle
+         * @description Its author changes a drawing: any field while it waits, only the description in play.
+         */
+        patch: operations["edit_puzzle_api_orgs__org_id__games_pixel_puzzles__puzzle_id__patch"];
+        trace?: never;
+    };
     "/api/orgs/{org_id}/games/schedule": {
         parameters: {
             query?: never;
@@ -2322,6 +2342,20 @@ export interface components {
             word: string;
             /** Other Words */
             other_words?: string[];
+            /** Description */
+            description?: string | null;
+        };
+        /**
+         * PixelPuzzlePatch
+         * @description What its author changes in a drawing, the fields left out staying as they are: any of
+         *     them while it waits, only the description once in play (`edit_puzzle`).
+         */
+        PixelPuzzlePatch: {
+            drawing?: components["schemas"]["PixelImage"] | null;
+            /** Word */
+            word?: string | null;
+            /** Other Words */
+            other_words?: string[] | null;
             /** Description */
             description?: string | null;
         };
@@ -5883,6 +5917,42 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PixelQueueItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_puzzle_api_orgs__org_id__games_pixel_puzzles__puzzle_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                puzzle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PixelPuzzlePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

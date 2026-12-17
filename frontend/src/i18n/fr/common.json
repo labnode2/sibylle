@@ -72,6 +72,7 @@
     "invalid": "Ce champ n'est pas valide.",
     "string_too_short": "Trop court.",
     "string_too_long": "Trop long.",
+    "locked": "Ne change plus : le dessin est en jeu.",
     "string_pattern_mismatch": "Format invalide.",
     "missing": "Champ obligatoire.",
     "out_of_range": "Valeur hors limites.",

@@ -1189,16 +1189,35 @@ class WordleLevelIn(BaseModel):
 # A drawing's caption, plain text: 280 characters at most once the spaces around are gone; empty,
 # none (`post_puzzle`).
 PixelDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=280)]
+PixelWord = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
 class PixelPuzzleIn(BaseModel):
     drawing: PixelImage
-    word: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    word: PixelWord
     # Other words that fit the drawing: 5 words at most with `word`, none twice.
-    other_words: list[
-        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
-    ] = Field(default_factory=list, max_length=4)
+    other_words: list[PixelWord] = Field(default_factory=list, max_length=4)
     description: PixelDescription | None = None
+
+
+class PixelPuzzlePatch(BaseModel):
+    """What its author changes in a drawing, the fields left out staying as they are: any of
+    them while it waits, only the description once in play (`edit_puzzle`)."""
+
+    drawing: PixelImage | None = None
+    word: PixelWord | None = None
+    # All the other words, in place of those before: `[]` keeps the main word only.
+    other_words: list[PixelWord] | None = Field(default=None, max_length=4)
+    # `null` or empty: no description any more.
+    description: PixelDescription | None = None
+
+    @model_validator(mode="after")
+    def _no_null_words_nor_drawing(self) -> Self:
+        """Only the description can be removed: a drawing always has its pixels and its word."""
+        for name in self.model_fields_set - {"description"}:
+            if getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
 
 class PixelQueueItem(BaseModel):

@@ -7,11 +7,13 @@
 // saying why once more than half of the newsroom found and the end came forward; once ended, it
 // says when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
 // drawing in play, having found or drawn it, switches above it between « Actuel », the drawing as
-// the others see it, the first, and « Révélé ». Under the drawing and who found it, for everyone,
-// the way into the museum of the drawings already played (PixelMuseumPage). Then, for journalists
-// only, the drawings waiting their turn (the one in play shows above), each with the same counts
-// and who drew it, the word, the drawing and the description of one's own only; and at the
-// bottom, a drawing to post with the pixel editor, its words and, if one wants, a description.
+// the others see it, the first, and « Révélé ». Its author may change its description there, the
+// only thing that still changes once pixels show. Under the drawing and who found it, for
+// everyone, the way into the museum of the drawings already played (PixelMuseumPage). Then, for
+// journalists only, the drawings waiting their turn (the one in play shows above), each with the
+// same counts and who drew it, the word, the drawing and the description of one's own only, which
+// one may change, all of it, in the form one posts with; and at the bottom, a drawing to post with
+// the pixel editor, its words and, if one wants, a description.
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
@@ -26,11 +28,14 @@ import { useFormErrors } from '../../forms';
 import { useOrg } from '../../orgs/api';
 import { PixelEditor } from '../../pixel-editor/PixelEditor';
 import {
+  useEditPuzzle,
   useGames,
   useGuess,
   usePixel,
   usePixelQueue,
   usePostPuzzle,
+  type PixelPuzzleIn,
+  type PixelQueueItem,
   type PixelStatus,
 } from '../api';
 import styles from '../games.module.css';
@@ -119,6 +124,118 @@ function GuessForm({
   );
 }
 
+/** A drawing's description: a caption everyone reads from the start, under the drawing and in
+ *  the museum; 280 characters at most, those left said under it. */
+function DescriptionField({
+  value,
+  onChange,
+  error,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+}) {
+  const { t } = useTranslation('games');
+  const id = useId();
+  return (
+    <div className={uiStyles.field}>
+      <label htmlFor={id} className={uiStyles.fieldLabel}>
+        {t('pixel.post.description')}
+      </label>
+      <textarea
+        id={id}
+        className={styles.descriptionInput}
+        rows={3}
+        value={value}
+        maxLength={DESCRIPTION_MAX}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[`${id}-hint`, `${id}-left`, error && `${id}-error`]
+          .filter(Boolean)
+          .join(' ')}
+      />
+      <span id={`${id}-hint`} className={uiStyles.fieldHint}>
+        {t('pixel.post.descriptionHint')}
+      </span>
+      <span id={`${id}-left`} className={uiStyles.fieldHint}>
+        {t('pixel.post.descriptionLeft', { count: DESCRIPTION_MAX - value.length })}
+      </span>
+      {error && (
+        <span id={`${id}-error`} role="alert" className={uiStyles.fieldError}>
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The description of the drawing shown, as typed: plain text, its line breaks kept. Its author
+ *  may change it while it is in play, in a field that takes its place. */
+function Description({ orgId, status }: { orgId: string; status: PixelStatus }) {
+  const { t } = useTranslation('games');
+  const [editing, setEditing] = useState(false);
+  if (editing)
+    return <DescriptionForm orgId={orgId} status={status} onDone={() => setEditing(false)} />;
+  return (
+    <>
+      {status.description && <p className={styles.pixelDescription}>{status.description}</p>}
+      {status.mine && status.state === 'active' && (
+        <div>
+          <Button variant="secondary" onClick={() => setEditing(true)}>
+            {t('pixel.edit.description')}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function DescriptionForm({
+  orgId,
+  status,
+  onDone,
+}: {
+  orgId: string;
+  status: PixelStatus;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation('games');
+  const edit = useEditPuzzle(orgId);
+  const errors = useFormErrors(edit.error);
+  const [description, setDescription] = useState(status.description ?? '');
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    edit.mutate(
+      { puzzleId: status.puzzle_id, description: description.trim() || null },
+      {
+        onSuccess: () => {
+          onDone();
+          toast.success(t('pixel.edit.descriptionSaved'));
+        },
+      },
+    );
+  };
+
+  return (
+    <form className={styles.descriptionForm} onSubmit={submit} noValidate>
+      <DescriptionField
+        value={description}
+        onChange={setDescription}
+        error={errors.field('description')}
+      />
+      <div className={styles.descriptionActions}>
+        <Button type="submit" disabled={edit.isPending}>
+          {t('pixel.edit.descriptionSave')}
+        </Button>
+        <Button variant="secondary" onClick={onDone} disabled={edit.isPending}>
+          {t('pixel.edit.cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 type View = 'current' | 'revealed';
 const VIEWS: View[] = ['current', 'revealed'];
 
@@ -169,8 +286,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             <PixelImage image={status.author.avatar} size={24} />
             <span className={styles.name}>{status.author.pseudo}</span>
           </p>
-          {/* As typed: plain text, its line breaks kept. */}
-          {status.description && <p className={styles.pixelDescription}>{status.description}</p>}
+          <Description orgId={orgId} status={status} />
         </section>
       </div>
       <div className={styles.pixelSide}>
@@ -234,10 +350,12 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
 }
 
 /** The drawings waiting their turn, for the journalists: who drew each, and the word and the
- *  drawing of one's own only. */
-function PixelQueue({ orgId }: { orgId: string }) {
+ *  drawing of one's own only, which one may change, one at a time, in the form it was posted
+ *  with, under it. */
+function PixelQueue({ orgId, unlocked }: { orgId: string; unlocked: number[] }) {
   const { t } = useTranslation('games');
   const queue = usePixelQueue(orgId, true);
+  const [editing, setEditing] = useState<string | null>(null);
   // The server lists the drawing in play too (posting one looks for it there, as it may start at
   // once), but the page shows it above.
   const waiting = queue.data?.filter((item) => item.state !== 'active') ?? [];
@@ -250,34 +368,55 @@ function PixelQueue({ orgId }: { orgId: string }) {
       <ul className={styles.queue}>
         {waiting.map((item) => (
           <li key={item.puzzle_id}>
-            {item.drawing ? (
-              <PixelImage image={item.drawing} size={32} avatar={false} />
-            ) : (
-              <span className={styles.secret} aria-hidden="true">
-                ?
-              </span>
-            )}
-            <span>
-              <span className={styles.label}>
-                {t('pixel.queue.queued')} ·{' '}
-                {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
-              </span>
-              {item.words ? (
-                <>
-                  <span className={styles.text}>
-                    {t('pixel.queue.mine', { word: item.words.join(' · ') })}
-                  </span>
-                  {item.description && (
-                    <span className={styles.queueDescription}>{item.description}</span>
-                  )}
-                </>
+            <div className={styles.queueItem}>
+              {item.drawing ? (
+                <PixelImage image={item.drawing} size={32} avatar={false} />
               ) : (
-                <span className={`${styles.text} ${styles.queueAuthor}`}>
-                  <PixelImage image={item.author.avatar} size={24} />
-                  {t('pixel.queue.by', { pseudo: item.author.pseudo })}
+                <span className={styles.secret} aria-hidden="true">
+                  ?
                 </span>
               )}
-            </span>
+              <span className={styles.queueText}>
+                <span className={styles.label}>
+                  {t('pixel.queue.queued')} ·{' '}
+                  {t('pixel.queue.item', { size: item.size, shape: wordShape(t, item) })}
+                </span>
+                {item.words ? (
+                  <>
+                    <span className={styles.text}>
+                      {t('pixel.queue.mine', { word: item.words.join(' · ') })}
+                    </span>
+                    {item.description && (
+                      <span className={styles.queueDescription}>{item.description}</span>
+                    )}
+                  </>
+                ) : (
+                  <span className={`${styles.text} ${styles.queueAuthor}`}>
+                    <PixelImage image={item.author.avatar} size={24} />
+                    {t('pixel.queue.by', { pseudo: item.author.pseudo })}
+                  </span>
+                )}
+              </span>
+              {/* One at a time: none while one is open, whose changes would go. */}
+              {item.mine && editing === null && (
+                <Button
+                  variant="secondary"
+                  className={styles.queueEdit}
+                  aria-label={t('pixel.edit.openLabel', { word: item.word })}
+                  onClick={() => setEditing(item.puzzle_id)}
+                >
+                  {t('pixel.edit.open')}
+                </Button>
+              )}
+            </div>
+            {editing === item.puzzle_id && (
+              <EditPuzzle
+                orgId={orgId}
+                puzzle={item}
+                unlocked={unlocked}
+                onDone={() => setEditing(null)}
+              />
+            )}
           </li>
         ))}
       </ul>
@@ -285,16 +424,144 @@ function PixelQueue({ orgId }: { orgId: string }) {
   );
 }
 
+/** One's own drawing waiting, changed: the form it was posted with, filled with it. */
+function EditPuzzle({
+  orgId,
+  puzzle,
+  unlocked,
+  onDone,
+}: {
+  orgId: string;
+  puzzle: PixelQueueItem;
+  unlocked: number[];
+  onDone: () => void;
+}) {
+  const { t } = useTranslation('games');
+  const edit = useEditPuzzle(orgId);
+  return (
+    <div className={styles.queueForm}>
+      <PuzzleForm
+        puzzle={puzzle}
+        unlocked={unlocked}
+        saveLabel={t('pixel.edit.save')}
+        busy={edit.isPending}
+        error={edit.error}
+        onCancel={onDone}
+        onSave={(body) =>
+          edit.mutate(
+            { puzzleId: puzzle.puzzle_id, ...body },
+            {
+              onSuccess: () => {
+                onDone();
+                toast.success(t('pixel.edit.saved'));
+              },
+            },
+          )
+        }
+      />
+    </div>
+  );
+}
+
+/** What a drawing is posted with: its word, the other words accepted, a description if one
+ *  wants, then the drawing in the pixel editor, whose button sends it all. To change one's own
+ *  drawing waiting (`puzzle`), the same, filled with it. */
+function PuzzleForm({
+  puzzle,
+  unlocked,
+  saveLabel,
+  busy,
+  error,
+  onCancel,
+  onSave,
+}: {
+  puzzle?: PixelQueueItem;
+  unlocked: number[];
+  saveLabel: string;
+  busy: boolean;
+  error: unknown;
+  onCancel: () => void;
+  onSave: (body: PixelPuzzleIn) => void;
+}) {
+  const { t } = useTranslation('games');
+  const errors = useFormErrors(error);
+  const [word, setWord] = useState(puzzle?.words?.[0] ?? '');
+  const [others, setOthers] = useState<string[]>(puzzle?.words?.slice(1) ?? []);
+  const [description, setDescription] = useState(puzzle?.description ?? '');
+
+  return (
+    <>
+      <Field
+        label={t('pixel.post.word')}
+        hint={t('pixel.post.wordHint')}
+        value={word}
+        maxLength={24}
+        autoComplete="off"
+        onChange={(event) => setWord(event.target.value)}
+        error={errors.field('word') ?? undefined}
+      />
+      {others.map((other, index) => (
+        <div key={index} className={styles.wordRow}>
+          <Field
+            label={t('pixel.post.otherWord', { count: index + 2 })}
+            value={other}
+            maxLength={24}
+            autoComplete="off"
+            onChange={(event) =>
+              setOthers(others.map((w, i) => (i === index ? event.target.value : w)))
+            }
+            error={index === 0 ? (errors.field('other_words') ?? undefined) : undefined}
+          />
+          <Button
+            variant="secondary"
+            className={styles.wordRemove}
+            aria-label={t('pixel.post.removeWord', { count: index + 2 })}
+            title={t('pixel.post.removeWord', { count: index + 2 })}
+            onClick={() => setOthers(others.filter((_, i) => i !== index))}
+          >
+            <Icon name="minus" />
+          </Button>
+        </div>
+      ))}
+      {others.length < 4 && (
+        <div>
+          <Button variant="secondary" onClick={() => setOthers([...others, ''])}>
+            <Icon name="plus" /> {t('pixel.post.addWord')}
+          </Button>
+        </div>
+      )}
+      {/* A caption everyone reads from the start, under the drawing and in the museum. */}
+      <DescriptionField
+        value={description}
+        onChange={setDescription}
+        error={errors.field('description')}
+      />
+      <PixelEditor
+        initial={puzzle?.drawing}
+        sizes={[16, 32]}
+        unlocked={unlocked}
+        title={t('pixel.post.editor')}
+        saveLabel={saveLabel}
+        busy={busy}
+        error={errors.field('drawing')}
+        onCancel={onCancel}
+        onSave={(drawing) =>
+          onSave({
+            drawing,
+            word,
+            other_words: others.map((w) => w.trim()).filter(Boolean),
+            description: description.trim() || null,
+          })
+        }
+      />
+    </>
+  );
+}
+
 function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]; on: boolean }) {
   const { t } = useTranslation('games');
   const post = usePostPuzzle(orgId);
-  const errors = useFormErrors(post.error);
   const [open, setOpen] = useState(false);
-  const [word, setWord] = useState('');
-  const [others, setOthers] = useState<string[]>([]);
-  const [description, setDescription] = useState('');
-  const descriptionId = useId();
-  const descriptionError = errors.field('description');
 
   return (
     <section className={styles.section} aria-labelledby="pixel-post">
@@ -303,116 +570,30 @@ function PostPuzzle({ orgId, unlocked, on }: { orgId: string; unlocked: number[]
       </h2>
       <p className={styles.text}>{t('pixel.post.text')}</p>
       {open ? (
-        <>
-          <Field
-            label={t('pixel.post.word')}
-            hint={t('pixel.post.wordHint')}
-            value={word}
-            maxLength={24}
-            autoComplete="off"
-            onChange={(event) => setWord(event.target.value)}
-            error={errors.field('word') ?? undefined}
-          />
-          {others.map((other, index) => (
-            <div key={index} className={styles.wordRow}>
-              <Field
-                label={t('pixel.post.otherWord', { count: index + 2 })}
-                value={other}
-                maxLength={24}
-                autoComplete="off"
-                onChange={(event) =>
-                  setOthers(others.map((w, i) => (i === index ? event.target.value : w)))
-                }
-                error={index === 0 ? (errors.field('other_words') ?? undefined) : undefined}
-              />
-              <Button
-                variant="secondary"
-                className={styles.wordRemove}
-                aria-label={t('pixel.post.removeWord', { count: index + 2 })}
-                title={t('pixel.post.removeWord', { count: index + 2 })}
-                onClick={() => setOthers(others.filter((_, i) => i !== index))}
-              >
-                <Icon name="minus" />
-              </Button>
-            </div>
-          ))}
-          {others.length < 4 && (
-            <div>
-              <Button variant="secondary" onClick={() => setOthers([...others, ''])}>
-                <Icon name="plus" /> {t('pixel.post.addWord')}
-              </Button>
-            </div>
-          )}
-          {/* A caption everyone reads from the start, under the drawing and in the museum. */}
-          <div className={uiStyles.field}>
-            <label htmlFor={descriptionId} className={uiStyles.fieldLabel}>
-              {t('pixel.post.description')}
-            </label>
-            <textarea
-              id={descriptionId}
-              className={styles.descriptionInput}
-              rows={3}
-              value={description}
-              maxLength={DESCRIPTION_MAX}
-              onChange={(event) => setDescription(event.target.value)}
-              aria-invalid={descriptionError ? true : undefined}
-              aria-describedby={[
-                `${descriptionId}-hint`,
-                `${descriptionId}-left`,
-                descriptionError && `${descriptionId}-error`,
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            />
-            <span id={`${descriptionId}-hint`} className={uiStyles.fieldHint}>
-              {t('pixel.post.descriptionHint')}
-            </span>
-            <span id={`${descriptionId}-left`} className={uiStyles.fieldHint}>
-              {t('pixel.post.descriptionLeft', { count: DESCRIPTION_MAX - description.length })}
-            </span>
-            {descriptionError && (
-              <span id={`${descriptionId}-error`} role="alert" className={uiStyles.fieldError}>
-                {descriptionError}
-              </span>
-            )}
-          </div>
-          <PixelEditor
-            sizes={[16, 32]}
-            unlocked={unlocked}
-            title={t('pixel.post.editor')}
-            saveLabel={t('pixel.post.save')}
-            busy={post.isPending}
-            error={errors.field('drawing')}
-            onCancel={() => setOpen(false)}
-            onSave={(drawing) =>
-              post.mutate(
-                {
-                  drawing,
-                  word,
-                  other_words: others.map((w) => w.trim()).filter(Boolean),
-                  description: description.trim() || null,
-                },
-                {
-                  onSuccess: (posted) => {
-                    setOpen(false);
-                    setWord('');
-                    setOthers([]);
-                    setDescription('');
-                    toast.success(
-                      t(
-                        posted.state === 'active'
-                          ? 'pixel.post.started'
-                          : on
-                            ? 'pixel.post.queued'
-                            : 'pixel.post.queuedOff',
-                      ),
-                    );
-                  },
-                },
-              )
-            }
-          />
-        </>
+        // Closed once posted, it opens empty again.
+        <PuzzleForm
+          unlocked={unlocked}
+          saveLabel={t('pixel.post.save')}
+          busy={post.isPending}
+          error={post.error}
+          onCancel={() => setOpen(false)}
+          onSave={(body) =>
+            post.mutate(body, {
+              onSuccess: (posted) => {
+                setOpen(false);
+                toast.success(
+                  t(
+                    posted.state === 'active'
+                      ? 'pixel.post.started'
+                      : on
+                        ? 'pixel.post.queued'
+                        : 'pixel.post.queuedOff',
+                  ),
+                );
+              },
+            })
+          }
+        />
       ) : (
         <Button
           variant="secondary"
@@ -466,7 +647,7 @@ export function PixelMysterePage() {
       </Link>
       {me.role !== 'reader' && (
         <>
-          <PixelQueue orgId={orgId} />
+          <PixelQueue orgId={orgId} unlocked={me.unlocked_colors} />
           <PostPuzzle orgId={orgId} unlocked={me.unlocked_colors} on={on} />
         </>
       )}

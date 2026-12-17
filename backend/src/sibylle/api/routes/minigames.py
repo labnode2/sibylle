@@ -18,6 +18,7 @@ from sibylle.api.schemas import (
     PixelGuessOut,
     PixelMuseumItem,
     PixelPuzzleIn,
+    PixelPuzzlePatch,
     PixelQueueItem,
     PixelStatus,
     RunFinished,
@@ -108,6 +109,20 @@ async def post_puzzle(
     if mine is None:
         raise AppError("not_found")
     return PixelQueueItem.model_validate(mine)
+
+
+@router.patch("/pixel/puzzles/{puzzle_id}")
+async def edit_puzzle(
+    org_id: uuid.UUID,
+    puzzle_id: uuid.UUID,
+    body: PixelPuzzlePatch,
+    member: CurrentMember,
+    session: Db,
+) -> PixelQueueItem:
+    """Its author changes a drawing: any field while it waits, only the description in play."""
+    changes = body.model_dump(exclude_unset=True)
+    puzzle = await minigames.edit_puzzle(session, member, puzzle_id, changes)
+    return PixelQueueItem.model_validate(minigames.queue_item(puzzle, member, member))
 
 
 async def _schedule(session: AsyncSession, editor: Membership) -> GameSchedule:
