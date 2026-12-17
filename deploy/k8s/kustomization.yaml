@@ -14,6 +14,6 @@ resources:
   - ingress.yaml
 images:
   - name: registry.labnode.ovh/sibylle/backend
-    newTag: sha-b64b236
+    newTag: sha-e6b7a32
   - name: registry.labnode.ovh/sibylle/web
     newTag: sha-e6b7a32
