@@ -1,7 +1,10 @@
 /* Gazette components (canvas G-Style, « Composants »). */
 
-/* Masthead: « LA GAZETTE DE » over « Sibylle », the ball on the left, a double rule below. */
+/* Masthead: « LA GAZETTE DE » over « Sibylle », the ball on the left, a double rule below. Around
+   New Year, la une's fireworks (Fireworks.tsx) stay inside it, behind the ball and the title. */
 .masthead {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;

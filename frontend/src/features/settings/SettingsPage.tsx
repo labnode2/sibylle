@@ -1,6 +1,7 @@
 // The account's settings (US11): display (with, from December to January, the Christmas snow on
-// this device), notifications (US8), newsrooms to leave, the password (on Keycloak's page), the
-// export of one's data and the deletion of the account. Reached from the gear of the pages outside
+// this device, and from 1 to 15 January the New Year's fireworks), notifications (US8),
+// newsrooms to leave, the password (on Keycloak's page), the export of one's data and the
+// deletion of the account. Reached from the gear of the pages outside
 // a newsroom and from the press card, it leads back where one came from; reached otherwise (the
 // address check ends here, an address typed in), back home. Notification e-mails link to
 // `#notifications`.
@@ -13,6 +14,7 @@ import type { Me } from '../../api/types';
 import { usePreferences, type Theme } from '../../app/preferences';
 import { AppVersion, Button, ButtonLink, Card, Icon, Switch } from '../../ui/components';
 import { useMotionReduced } from '../../ui/motion';
+import { chooseFireworks, useFireworksWanted, useNewYearSeason } from '../../ui/newYear';
 import { PixelImage } from '../../ui/PixelImage';
 import { chooseSnow, useSnowSeason, useSnowWanted } from '../../ui/snow';
 import { toast } from '../../ui/Toaster';
@@ -107,6 +109,7 @@ function Display() {
         />
       </div>
       <SnowChoice />
+      <FireworksChoice />
     </section>
   );
 }
@@ -133,6 +136,33 @@ export function SnowChoice() {
         label={t('display.snow')}
         describedBy="settings-snow-hint"
         onChange={chooseSnow}
+      />
+    </div>
+  );
+}
+
+/** « Feux d'artifice du Nouvel An », from 1 to 15 January only, for this device; without
+ *  animations, nothing bursts and the switch says so. */
+export function FireworksChoice() {
+  const { t } = useTranslation('settings');
+  const season = useNewYearSeason();
+  const wanted = useFireworksWanted();
+  const still = useMotionReduced();
+  if (!season) return null;
+  return (
+    <div className={styles.row}>
+      <div>
+        <span className={styles.rowLabel}>{t('display.fireworks')}</span>
+        <span id="settings-fireworks-hint" className={styles.hint}>
+          {t(still ? 'display.fireworksStill' : 'display.fireworksHint')}
+        </span>
+      </div>
+      <Switch
+        checked={wanted && !still}
+        disabled={still}
+        label={t('display.fireworks')}
+        describedBy="settings-fireworks-hint"
+        onChange={chooseFireworks}
       />
     </div>
   );

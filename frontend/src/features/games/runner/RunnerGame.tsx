@@ -206,6 +206,7 @@ export function RunnerGame({ orgId, attemptsLeft }: { orgId: string; attemptsLef
     <div className={styles.game}>
       <div
         className={styles.track}
+        data-fireworks="off"
         onPointerDown={(event) => {
           if (phase !== 'playing') return;
           event.preventDefault();

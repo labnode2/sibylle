@@ -1,0 +1,38 @@
+/* The New Year's fireworks (Fireworks.tsx). The clicks' over the whole screen, above the page
+   and its dialogs, under the game's confetti and the notes, without catching a click; la une's
+   behind the newspaper's title, inside its masthead (.masthead in ui.module.css keeps them
+   there). Their canvases are drawn small and enlarged without smoothing, so that each of their
+   pixels is a sharp square. */
+.fireworksClicks {
+  position: fixed;
+  inset: 0;
+  z-index: 998;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.fireworksSky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  image-rendering: pixelated;
+  will-change: transform;
+}
+
+@media print {
+  .fireworksClicks,
+  .fireworksSky {
+    display: none;
+  }
+}

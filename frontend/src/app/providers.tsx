@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { ClickFireworks } from '../ui/Fireworks';
 import { Snow } from '../ui/Snow';
 import { Toaster } from '../ui/Toaster';
 import { PreferencesProvider } from './preferences';
@@ -12,6 +13,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <PreferencesProvider>
         {children}
         <Snow />
+        <ClickFireworks />
         <Toaster />
       </PreferencesProvider>
     </QueryClientProvider>

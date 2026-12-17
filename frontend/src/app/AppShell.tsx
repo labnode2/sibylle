@@ -114,7 +114,7 @@ export function AppShell({ account, newsroom, tuto, issue, reports = 0, unread =
         </div>
         {onUne ? (
           <>
-            <Masthead size="large" />
+            <Masthead size="large" fireworks />
             <div className={styles.navBar}>
               <span className={`${styles.slot} ${styles.tuto}`}>{tuto}</span>
               {nav}

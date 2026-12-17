@@ -17,6 +17,9 @@
     "snow": "Neige de Noël",
     "snowHint": "Des flocons en pixel art tombent derrière les pages jusqu'au 31 janvier. Ce choix vaut pour cet appareil.",
     "snowStill": "Les animations sont coupées : la neige ne tombe pas.",
+    "fireworks": "Feux d'artifice du Nouvel An",
+    "fireworksHint": "Une fusée part de chaque clic, en rafale si tu restes appuyé, et des feux éclatent au-dessus de la une, jusqu'au 15 janvier. Ce choix vaut pour cet appareil.",
+    "fireworksStill": "Les animations sont coupées : pas de feu d'artifice.",
     "saved": "Affichage enregistré sur ton compte."
   },
   "newsrooms": {

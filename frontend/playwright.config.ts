@@ -23,12 +23,22 @@ export default defineConfig({
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
     trace: 'retain-on-failure',
-    // The Christmas snow (card #105) falls in December and January only: every browser of the
-    // journeys starts with it turned off (« Neige de Noël »), so that they run the same all year,
-    // without the snow's work on each open page slowing them down. snow.spec turns it back on.
+    // The Christmas snow (card #105) falls in December and January only, the New Year's
+    // fireworks show from 1 to 15 January: every browser of the journeys starts with
+    // both turned off (« Neige de Noël », « Feux d'artifice du Nouvel An »), so that they run the
+    // same all year, without their work on each open page slowing them down. snow.spec and
+    // fireworks.spec turn them back on.
     storageState: {
       cookies: [],
-      origins: [{ origin: web, localStorage: [{ name: 'sibylle.snow', value: 'off' }] }],
+      origins: [
+        {
+          origin: web,
+          localStorage: [
+            { name: 'sibylle.snow', value: 'off' },
+            { name: 'sibylle.fireworks', value: 'off' },
+          ],
+        },
+      ],
     },
   },
   projects: [

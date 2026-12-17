@@ -17,6 +17,7 @@ import coinUrl from './assets/coin.png';
 import laurelGreenUrl from './assets/laurel-green.png';
 import laurelUrl from './assets/laurel.png';
 import { CrystalBall } from './CrystalBall';
+import { MastheadFireworks } from './Fireworks';
 import { ICONS, type IconName } from './icons';
 import styles from './ui.module.css';
 
@@ -45,12 +46,20 @@ export function Rule({ variant = 'thin' }: { variant?: 'double' | 'thin' | 'ligh
   return <div aria-hidden="true" className={className} />;
 }
 
-/** The newspaper's title: on la une and the public pages only (canvas B-Accueil, G-Rejoindre). */
-export function Masthead({ size = 'compact' }: { size?: 'compact' | 'large' }) {
+/** The newspaper's title: on la une and the public pages only (canvas B-Accueil, G-Rejoindre).
+ *  On la une, `fireworks` go up behind it around New Year (ui/Fireworks.tsx). */
+export function Masthead({
+  size = 'compact',
+  fireworks = false,
+}: {
+  size?: 'compact' | 'large';
+  fireworks?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <>
       <header className={cx(styles.masthead, size === 'large' && styles.mastheadLarge)}>
+        {fireworks && <MastheadFireworks />}
         <CrystalBall size={size === 'large' ? 64 : 48} label={t('masthead.ball')} />
         <div className={styles.mastheadTitle}>
           <span className={styles.mastheadKicker}>{t('masthead.kicker')}</span>

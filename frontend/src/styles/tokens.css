@@ -29,6 +29,15 @@
      vanish; white ones on the dark paper. */
   --snow-edge: #8fb0ff;
   --snow-heart: #c9cbff;
+  /* The New Year's fireworks (ui/Fireworks.tsx), from 1 to 15 January, the one fortnight gold
+     may shine anywhere: deep enough to burst on the light paper, where they fade; bright ones on
+     the dark paper, where they burn white at their tips. */
+  --firework-1: #c99a18;
+  --firework-2: #4a50d0;
+  --firework-3: #d6336c;
+  --firework-4: #23935f;
+  --firework-5: #9038c8;
+  --firework-6: #1488a8;
 
   --font-title: 'Jacquard 12', 'Times New Roman', serif;
   --font-text:
@@ -58,6 +67,12 @@
   --confetti-4: #5b60d6;
   --snow-edge: #d9dbff;
   --snow-heart: #ffffff;
+  --firework-1: #f2c230;
+  --firework-2: #8f94ff;
+  --firework-3: #ff5fa2;
+  --firework-4: #6fdc8c;
+  --firework-5: #cf7bff;
+  --firework-6: #6fdcff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -78,5 +93,11 @@
     --confetti-4: #5b60d6;
     --snow-edge: #d9dbff;
     --snow-heart: #ffffff;
+    --firework-1: #f2c230;
+    --firework-2: #8f94ff;
+    --firework-3: #ff5fa2;
+    --firework-4: #6fdc8c;
+    --firework-5: #cf7bff;
+    --firework-6: #6fdcff;
   }
 }

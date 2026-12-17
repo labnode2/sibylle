@@ -335,6 +335,7 @@ export function PixelEditor({
           width={GRID_PX}
           height={GRID_PX}
           className={styles.grid}
+          data-fireworks="off"
           tabIndex={0}
           role="application"
           aria-label={t('grid', { size })}

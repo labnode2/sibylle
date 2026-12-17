@@ -294,7 +294,7 @@ export function UnePage() {
       <h1 className="visually-hidden">{t('title', { org: org.data.title })}</h1>
       <Dateline org={org.data} />
       <div className="only-mobile">
-        <Masthead size="compact" />
+        <Masthead size="compact" fireworks />
       </div>
       <div className={`only-mobile ${styles.editionBar}`}>
         <div className={styles.editionCards}>
