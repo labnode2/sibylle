@@ -1,0 +1,35 @@
+/* The popup of a prize under the wheel (PrizeInfoDialog), in the frame of a spin's popup. */
+
+.about {
+  margin: 0 0 16px;
+  font: 400 15px/1.5 var(--font-text);
+  text-align: left;
+}
+
+/* What can be counted: a line each, its label on the left and its figure on the right. */
+.facts {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  text-align: left;
+}
+
+.facts > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.facts dt {
+  font: 400 14px/1.3 var(--font-text);
+}
+
+.facts dd {
+  margin: 0;
+  font: 700 14px/1.3 var(--font-mono);
+  text-align: right;
+}

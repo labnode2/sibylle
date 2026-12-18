@@ -1,0 +1,74 @@
+/* La roue de la fortune: the wheel, the gold plaque and the page around them (the chest and the
+   prizes' art: prizeArt.module.css). */
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 12px;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
+  background: var(--paper);
+}
+
+/* 128 × 128, two screen pixels to one. */
+.wheel {
+  display: block;
+  width: min(256px, 70vw);
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+.thumb {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.spinRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+}
+
+.plaques {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* The Scoop's gold plaque: the gold frame's colours, the number engraved in the title type. */
+.plaque {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 12px 5px;
+  border: 2px solid #5c3d05;
+  background: #f2c230;
+  box-shadow:
+    inset 0 0 0 1px #f7da6e,
+    2px 2px 0 var(--shadow);
+  color: #5c3d05;
+}
+
+.plaqueTitle {
+  font: 400 22px/1 var(--font-title);
+}
+
+.plaqueDay {
+  margin-top: 2px;
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* In a press card's showcase, beside 48 px objects. */
+.plaqueSmall {
+  padding: 2px 8px 4px;
+}
+
+.plaqueSmall .plaqueTitle {
+  font-size: 17px;
+}

@@ -156,6 +156,7 @@ const playing: WordleStatus = {
   hint: null,
   laurels: null,
   streak_bonus: null,
+  doubled: false,
   solution: null,
   streak: { current: 0, joker: false },
   ranking: [],
@@ -168,6 +169,7 @@ const won: WordleStatus = {
   tries_left: 4,
   laurels: 8,
   streak_bonus: 0,
+  doubled: false,
   solution: 'bille',
   streak: { current: 1, joker: false },
 };
@@ -248,6 +250,7 @@ describe('WordlePage', () => {
       hint: null,
       laurels: 0,
       streak_bonus: 0,
+      doubled: false,
       solution: 'bille',
     };
     openWordle(lastChance, found);

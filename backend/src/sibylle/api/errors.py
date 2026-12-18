@@ -26,6 +26,7 @@ STATUS: dict[str, int] = {
     "attempts_exhausted": 409,
     "run_finished": 409,
     "wordle_over": 409,
+    "no_spin_left": 409,
     "game_not_scheduled": 409,
     "too_large": 413,
     "validation_error": 422,

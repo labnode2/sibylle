@@ -22,6 +22,7 @@ class LedgerKind(StrEnum):
     MINIGAME = "minigame"
     PIXEL_AUTHOR_BONUS = "pixel_author_bonus"
     PIXEL_AUTHOR_FIND = "pixel_author_find"
+    WHEEL = "wheel"
     ADJUSTMENT = "adjustment"
     SEASON_RESET = "season_reset"
 
@@ -84,6 +85,11 @@ def purchase(price: int) -> Effect:
 
 def minigame(gain: int) -> Effect:
     return Effect(LedgerKind.MINIGAME, _at_least(gain, 1, "mini-game gain"), 0)
+
+
+def wheel(gain: int) -> Effect:
+    """Laurels of la roue de la fortune: the balance only, like the mini-games."""
+    return Effect(LedgerKind.WHEEL, _at_least(gain, 1, "wheel gain"), 0)
 
 
 def pixel_author_bonus(gain: int) -> Effect:

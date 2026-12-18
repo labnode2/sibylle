@@ -31,6 +31,7 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
   return {
     scheduled: ['pixel'],
     runner: null,
+    wheel: { free_spin: true, spins: 0 },
     wordle: {
       day: '2026-11-16',
       state: 'playing',
@@ -40,6 +41,7 @@ function pixel(overrides: Partial<NonNullable<Games['pixel']>>): Games {
       hint: null,
       laurels: null,
       streak_bonus: null,
+      doubled: false,
       solution: null,
       streak: { current: 0, joker: false },
       ranking: [],

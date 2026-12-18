@@ -17,6 +17,7 @@ import { decodePixels, encodePixels } from '../../ui/PixelImage';
 import { toast } from '../../ui/Toaster';
 import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { ItemPreview } from '../collection/ItemPreview';
+import { ScoopPlaque } from '../games/wheel/ScoopPlaque';
 import { useFormErrors } from '../forms';
 import { useOrg } from '../orgs/api';
 import { PixelEditor, type Drawing } from '../pixel-editor/PixelEditor';
@@ -26,7 +27,7 @@ import styles from './profile.module.css';
 
 const SHOWCASE_MAX = 3;
 
-type Ref = { kind: 'item' | 'trophy'; id: string };
+type Ref = { kind: 'item' | 'trophy' | 'plaque'; id: string };
 type Candidate = Ref & { name: string; preview: ReactNode; podium?: boolean };
 type Shown = PressCard['showcase'][number];
 /** What the page edits: saved, or in progress. */
@@ -60,6 +61,7 @@ function draftOf(card: PressCard): Draft {
     showcase: card.showcase.flatMap((entry): Ref[] => {
       if (entry.kind === 'item' && entry.item) return [{ kind: 'item', id: entry.item.id }];
       if (entry.kind === 'trophy' && entry.trophy) return [{ kind: 'trophy', id: entry.trophy.id }];
+      if (entry.kind === 'plaque' && entry.plaque) return [{ kind: 'plaque', id: entry.plaque.id }];
       return [];
     }),
   };
@@ -159,6 +161,10 @@ function CardEditor({ orgId, org, card }: { orgId: string; org: Org; card: Press
         const trophy = card.trophies.find((entry) => entry.id === ref.id);
         return trophy ? [{ kind: 'trophy', trophy }] : [];
       }
+      if (ref.kind === 'plaque') {
+        const plaque = card.plaques?.find((entry) => entry.id === ref.id);
+        return plaque ? [{ kind: 'plaque', plaque }] : [];
+      }
       const owned = card.collection.find((entry) => entry.item.id === ref.id);
       return owned ? [{ kind: 'item', item: owned.item }] : [];
     }),
@@ -174,6 +180,12 @@ function CardEditor({ orgId, org, card }: { orgId: string; org: Org; card: Press
       }),
       preview: <CrystalBall variant={trophy.season.name as Variant} size={48} loops={0} />,
       podium: trophy.podium,
+    })),
+    ...(card.plaques ?? []).map((plaque) => ({
+      kind: 'plaque' as const,
+      id: plaque.id,
+      name: t('plaques.name', { number: plaque.number }),
+      preview: <ScoopPlaque plaque={plaque} small />,
     })),
     ...card.collection.map((owned) => ({
       kind: 'item' as const,

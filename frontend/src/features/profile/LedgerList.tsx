@@ -59,6 +59,16 @@ function Detail({ orgId, entry }: { orgId: string; entry: LedgerEntry }) {
   const pixel = entry.kind === 'minigame' && /^pixel:(.+)$/.exec(entry.reason ?? '');
   if (pixel)
     return <span className={styles.ledgerDetail}>{t('ledger.pixel', { word: pixel[1] })}</span>;
+  // « wheel:<spin> », « wheel-wordle:2026-11-16 »: la roue de la fortune, and the Wordle won that
+  // day that it doubled.
+  const doubled =
+    entry.kind === 'wheel' && /^wheel-wordle:(\d{4}-\d{2}-\d{2})$/.exec(entry.reason ?? '');
+  if (doubled) {
+    const day = formatDate(`${doubled[1]}T12:00:00Z`, { day: 'numeric', month: 'long' });
+    return <span className={styles.ledgerDetail}>{t('ledger.wheelWordle', { day })}</span>;
+  }
+  if (entry.kind === 'wheel')
+    return <span className={styles.ledgerDetail}>{t('ledger.wheel')}</span>;
   if (entry.kind === 'pixel_author_bonus')
     return <span className={styles.ledgerDetail}>{t('ledger.pixelBonus')}</span>;
   if (entry.kind === 'pixel_author_find')

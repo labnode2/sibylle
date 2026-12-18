@@ -47,6 +47,9 @@ class Settings(BaseSettings):
 
     sibylle_clock: Literal["system", "fake"] = "system"
     sibylle_fake_clock_file: Path = Path("./.fake-clock")
+    # The outcomes the next spins of la roue de la fortune must give, one per line, out of
+    # production only (`sibylle wheel force`): to try the chest or the Scoop without waiting.
+    wheel_force_file: Path = Path("./.wheel-force")
 
     log_level: str = "INFO"
 

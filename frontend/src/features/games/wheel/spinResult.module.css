@@ -1,0 +1,46 @@
+/* The popup of a spin's result, in the style of Monday's coins. */
+
+.dialog {
+  width: min(380px, calc(100vw - 2 * var(--gutter)));
+  margin: auto;
+  padding: 24px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgb(21 22 45 / 55%);
+}
+
+.art {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 8px 0 10px;
+  font: 700 22px/1.2 var(--font-text);
+}
+
+/* The Scoop's name, in the title type. */
+.scoop {
+  margin: 8px 0 10px;
+  font: 400 40px/1 var(--font-title);
+  color: var(--ink);
+}
+
+.text {
+  margin: 0 0 18px;
+  font: 400 15px/1.45 var(--font-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

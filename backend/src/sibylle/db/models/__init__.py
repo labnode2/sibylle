@@ -38,6 +38,7 @@ from sibylle.db.models.pronos import (
 )
 from sibylle.db.models.seasons import Season, SeasonClosure, Trophy
 from sibylle.db.models.uploads import Upload
+from sibylle.db.models.wheel import WheelCoupon, WheelSpin
 
 __all__ = [
     "SecretCodeRedemption",
@@ -81,4 +82,6 @@ __all__ = [
     "Trophy",
     "Upload",
     "WeeklyDeal",
+    "WheelCoupon",
+    "WheelSpin",
 ]

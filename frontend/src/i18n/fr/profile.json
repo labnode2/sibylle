@@ -44,7 +44,8 @@
       "color": "Les couleurs",
       "frame": "Les cadres",
       "animation": "Les animations",
-      "ball": "Les boules"
+      "ball": "Les boules",
+      "object": "Les objets"
     },
     "owned": "À TOI",
     "buyLabel": "Acheter {{name}} pour {{price}} pièces",
@@ -61,7 +62,13 @@
     "no": "Annuler",
     "backToCard": "Retour à ma carte de presse",
     "back": "PROFIL",
-    "noBall": "Les boules ne s'achètent pas : chaque saison jouée en grave une, et d'autres se cachent derrière des codes secrets."
+    "noBall": "Une boule gravée à chaque saison jouée, avec ton score ; elles ne s'achètent pas.",
+    "coupon": {
+      "off": "BON −{{pct}} %",
+      "label": "Bon de la roue de la fortune"
+    },
+    "noBallYet": "Pas encore de boule gravée : chaque saison jouée en grave une, avec ton score.",
+    "objectsHint": "Ils ne s'achètent pas : ils se cachent derrière des codes secrets ou sortent du Coffre de la roue de la fortune. Tu peux les mettre en avant sur ta carte de presse."
   },
   "secret": {
     "title": "Un code secret ?",
@@ -88,7 +95,8 @@
       "pixel_author_bonus": "DESSIN EN JEU",
       "pixel_author_find": "MOT TROUVÉ",
       "adjustment": "AJUSTEMENT",
-      "season_reset": "NOUVELLE SAISON"
+      "season_reset": "NOUVELLE SAISON",
+      "wheel": "ROUE DE LA FORTUNE"
     },
     "resultCancelled": "RÉSULTAT ANNULÉ",
     "runner": "Course de la boule, semaine du {{day}}",
@@ -96,7 +104,9 @@
     "wordleStreak": "Wordle du {{day}} : bonus de ta chaîne de victoires",
     "pixelBonus": "Pixel mystère : ton dessin est en jeu",
     "pixelFind": "Pixel mystère : quelqu'un a trouvé ton mot",
-    "pixel": "Pixel mystère, « {{word}} » trouvé"
+    "pixel": "Pixel mystère, « {{word}} » trouvé",
+    "wheel": "Roue de la fortune",
+    "wheelWordle": "Wordle du {{day}} doublé par la roue"
   },
   "catalog": {
     "color-3": "Couleur Ardoise",
@@ -163,15 +173,16 @@
     "ball-halloween": "Boule d'Halloween",
     "ball-beaujolais": "Boule du beaujolais nouveau",
     "ball-christmas": "Boule de Noël",
-    "ball-new-year": "Boule du Nouvel An"
+    "ball-new-year": "Boule du Nouvel An",
+    "animation-paparazzi": "Flash des paparazzis"
   },
   "settingsLink": "Mes réglages",
   "profile": "Profil",
   "titleOf": "Carte de presse de {{pseudo}}",
   "balls": {
     "title": "Boules collectionnées",
-    "none": "Pas encore de boule : chaque saison jouée en grave une, et d'autres se cachent derrière des codes secrets.",
-    "how": "Une boule gravée à chaque saison jouée ; d'autres se cachent derrière des codes secrets."
+    "none": "Pas encore de boule : chaque saison jouée en grave une.",
+    "how": "Une boule gravée à chaque saison jouée."
   },
   "ballShort": {
     "ball-spring": "PRINTEMPS",
@@ -220,7 +231,7 @@
     "collection": "Voir la collection",
     "showcase_one": "MIS EN AVANT · {{count}} / {{max}}",
     "showcase_other": "MIS EN AVANT · {{count}} / {{max}}",
-    "showcaseHint": "Trois objets ou trophées au plus, montrés sur ta carte dans l'ordre où tu les choisis.",
+    "showcaseHint": "Trois objets, trophées ou plaques au plus, montrés sur ta carte dans l'ordre où tu les choisis.",
     "nothing": "Rien à mettre en avant pour l'instant : chaque saison jouée grave une boule, et la collection vend des couleurs, des cadres et des animations."
   },
   "backProfile": "PROFIL",
@@ -242,5 +253,12 @@
     "frameTitle": "Carte de presse de {{pseudo}} sur Sibylle",
     "missing": "Cette carte de presse n'est pas publique, ou n'existe plus.",
     "error": "La carte n'a pas pu être chargée. Réessaie dans un moment."
+  },
+  "plaques": {
+    "name": "Plaque d'or du Scoop n°{{number}}"
+  },
+  "things": {
+    "title": "Objets",
+    "how": "Des surprises des codes secrets et du Coffre de la roue de la fortune ; tu peux les mettre en avant sur ta carte."
   }
 }

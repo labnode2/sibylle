@@ -39,6 +39,7 @@ async def get_press_card(
         card_number=card["card_number"],
         stats=card["stats"],
         trophies=card["trophies"],
+        plaques=card["plaques"],
         collection=[
             OwnedItemOut(
                 item=CatalogItemOut.model_validate(item),

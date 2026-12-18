@@ -44,6 +44,7 @@ const won: WordleStatus = {
   hint: null,
   laurels: 4,
   streak_bonus: 0,
+  doubled: false,
   solution: 'bille',
   streak: { current: 1, joker: false },
   ranking: [],
@@ -61,6 +62,7 @@ const lost: WordleStatus = {
   hint: null,
   laurels: null,
   streak_bonus: null,
+  doubled: false,
   solution: 'bille',
   streak: { current: 0, joker: false },
   ranking: [],
@@ -114,6 +116,7 @@ describe('shareText', () => {
       ],
       laurels: 0,
       streak_bonus: 0,
+      doubled: false,
     };
     expect(shareText(t, found)).toBe(
       ['Wordle Sibylle #3 6+1/6', '', ...Array<string>(6).fill('⬛⬛⬛⬛⬛'), '🟩🟩🟩🟩🟩'].join(
@@ -159,6 +162,7 @@ describe('WordlePage', () => {
       tries: won.tries.slice(0, 2),
       laurels: null,
       streak_bonus: null,
+      doubled: false,
       solution: null,
     });
     expect(screen.queryByRole('region', { name: 'PARTAGE TON RÉSULTAT' })).toBeNull();

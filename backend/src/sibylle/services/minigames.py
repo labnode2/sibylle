@@ -50,6 +50,7 @@ from sibylle.db.models import (
 )
 from sibylle.domain.game_schedule import Game
 from sibylle.domain.ledger import minigame, pixel_author_bonus, pixel_author_find
+from sibylle.domain.ledger import wheel as wheel_laurels
 from sibylle.domain.minigames import (
     PIXEL_AUTHOR_BONUS,
     PIXEL_GUESSES_PER_DAY,
@@ -94,7 +95,7 @@ from sibylle.domain.permissions import Action, can
 from sibylle.domain.pixels import decode
 from sibylle.domain.seasons import PARIS, week_start
 from sibylle.realtime import bus
-from sibylle.services import ledger, seasons, wordle_lists
+from sibylle.services import ledger, seasons, wheel, wordle_lists
 from sibylle.services.game_schedule import games_of
 from sibylle.services.orgs import checked_drawing, public_member, unlocked_colors
 
@@ -120,6 +121,7 @@ async def games(session: AsyncSession, member: Membership) -> dict[str, Any]:
         "runner": await runner_status(session, member) if "runner" in scheduled else None,
         "pixel": await pixel_status(session, member, on="pixel" in scheduled, home=True),
         "wordle": await wordle_status(session, member),
+        "wheel": await wheel.summary(session, member),
     }
 
 
@@ -1111,6 +1113,7 @@ async def _wordle_view(
         "hint": wordle_hint(today.word) if last_chance else None,
         "laurels": game.laurels if game else None,
         "streak_bonus": game.streak_bonus if game else None,
+        "doubled": game.doubled if game else False,
         "solution": today.word if state != "playing" else None,
         "streak": {"current": mine.current, "joker": mine.joker},
         "ranking": [
@@ -1145,6 +1148,14 @@ async def _pay_wordle(session: AsyncSession, member: Membership, game: WordleGam
     day = game.day.isoformat()
     if game.laurels > 0:
         await ledger.append(session, member.id, minigame(game.laurels), reason=f"wordle:{day}")
+        # A « Wordle doublé » of la roue de la fortune pays the tries' laurels once more.
+        holder = await ledger.lock_member(session, member.id)
+        if holder.wordle_doubles > 0:
+            holder.wordle_doubles -= 1
+            game.doubled = True
+            await ledger.append(
+                session, member.id, wheel_laurels(game.laurels), reason=f"wheel-wordle:{day}"
+            )
     if game.streak_bonus > 0:
         await ledger.append(
             session, member.id, minigame(game.streak_bonus), reason=f"wordle-streak:{day}"

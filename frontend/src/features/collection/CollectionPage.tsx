@@ -1,29 +1,46 @@
-// The collection: colours for the pixel editor, avatar frames and animations, crystal balls,
-// bought with coins (laurels and score never move), the deal of the week, and secret codes for
-// surprises.
+// The collection: colours for the pixel editor, avatar frames and animations, bought with coins
+// (laurels and score never move), and the deal of the week; then what is never sold: the balls
+// engraved at each season played, and the objects, the surprises of the secret codes and the gold
+// plaques of la roue de la fortune's Scoop; and the secret codes themselves.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../i18n';
 import { Button, Card, Chip, Coins, Field, TopBar } from '../../ui/components';
+import { CrystalBall } from '../../ui/CrystalBall';
 import { toast } from '../../ui/Toaster';
+import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { useFormErrors } from '../forms';
+import { ScoopPlaques } from '../games/wheel/ScoopPlaque';
 import { useOrg } from '../orgs/api';
-import { useCatalog, useCollectionActions, type CatalogEntry } from '../profile/api';
+import {
+  useCatalog,
+  useCollectionActions,
+  usePressCard,
+  type CatalogEntry,
+  type PressCard,
+} from '../profile/api';
+import { useTrophyName } from '../profile/PressCardPage';
 import { ItemPreview } from './ItemPreview';
 import styles from './collection.module.css';
 
-const KINDS = ['color', 'frame', 'animation', 'ball'] as const;
+// What is sold, kind by kind; the balls and the objects come after.
+const KINDS = ['color', 'frame', 'animation'] as const;
 
 type Avatar = Parameters<typeof ItemPreview>[0]['avatar'];
 
-/** « −30 % », the usual price struck through, then the deal's. */
+/** « −30 % », the usual price struck through, then the deal's; « BON −50 % » for a coupon of la
+ *  roue de la fortune, which beats the deal. */
 function DealPrice({ entry }: { entry: CatalogEntry }) {
   const { t } = useTranslation('profile');
   return (
     <span className={styles.dealPrice}>
-      <Chip variant="stamp">{t('collection.deal.off', { pct: entry.discount_pct })}</Chip>
+      <Chip variant="stamp">
+        {entry.coupon
+          ? t('collection.coupon.off', { pct: entry.discount_pct })
+          : t('collection.deal.off', { pct: entry.discount_pct })}
+      </Chip>
       <s className={styles.was}>
         <span className="visually-hidden">{t('collection.deal.was')} </span>
         {formatNumber(entry.regular_price ?? 0)}
@@ -131,6 +148,66 @@ function Item({
   );
 }
 
+/** « Les boules »: one engraved at each season played, the podium's framed in gold. */
+function EngravedBalls({ trophies }: { trophies: PressCard['trophies'] }) {
+  const { t } = useTranslation('profile');
+  const trophyName = useTrophyName();
+  return (
+    <Card className={styles.panel} aria-label={t('collection.kinds.ball')}>
+      <h2 className={styles.heading}>{t('collection.kinds.ball')}</h2>
+      <p className={styles.hint}>
+        {trophies.length > 0 ? t('collection.noBall') : t('collection.noBallYet')}
+      </p>
+      {trophies.length > 0 && (
+        <ul className={styles.items}>
+          {trophies.map((trophy) => (
+            <li
+              key={trophy.id}
+              className={`${styles.item} ${trophy.podium ? styles.podium : ''}`}
+              aria-label={trophyName(trophy)}
+            >
+              <CrystalBall variant={trophy.season.name as Variant} size={48} loops={0} />
+              <span className={styles.name}>{trophyName(trophy)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** « Les objets »: the surprises of the secret codes and the gold plaques of the Scoop, never
+ *  sold; each can be put forward on the press card. */
+function Things({
+  orgId,
+  entries,
+  plaques,
+  coins,
+  avatar,
+}: {
+  orgId: string;
+  entries: CatalogEntry[];
+  plaques: NonNullable<PressCard['plaques']>;
+  coins: number;
+  avatar: Avatar;
+}) {
+  const { t } = useTranslation('profile');
+  return (
+    <Card className={styles.panel} aria-label={t('collection.kinds.object')}>
+      <h2 className={styles.heading}>{t('collection.kinds.object')}</h2>
+      <p className={styles.hint}>{t('collection.objectsHint')}</p>
+      {entries.length > 0 && (
+        <ul className={styles.items}>
+          {entries.map((entry) => (
+            <Item key={entry.item.id} orgId={orgId} entry={entry} coins={coins} avatar={avatar} />
+          ))}
+        </ul>
+      )}
+      {plaques.length > 0 && <ScoopPlaques plaques={plaques} />}
+    </Card>
+  );
+}
+
 function SecretCode({ orgId }: { orgId: string }) {
   const { t } = useTranslation('profile');
   const { redeem } = useCollectionActions(orgId);
@@ -179,9 +256,11 @@ export function CollectionPage() {
       : `/o/${orgId}/profil`;
   const org = useOrg(orgId);
   const catalog = useCatalog(orgId);
+  // The engraved balls and the plaques come with the member's own press card.
+  const card = usePressCard(orgId, org.data?.my_membership.id);
   if (!org.data || !catalog.data) return <p role="status">{t('common:shell.loading')}</p>;
   const me = org.data.my_membership;
-  const deal = catalog.data.find((entry) => entry.discount_pct != null);
+  const deal = catalog.data.find((entry) => entry.discount_pct != null && !entry.coupon);
 
   return (
     <div className={styles.page}>
@@ -199,8 +278,6 @@ export function CollectionPage() {
         return (
           <Card key={kind} className={styles.panel} aria-label={t(`collection.kinds.${kind}`)}>
             <h2 className={styles.heading}>{t(`collection.kinds.${kind}`)}</h2>
-            {/* The balls are not sold: only the ones won with a secret code show here. */}
-            {kind === 'ball' && <p className={styles.hint}>{t('collection.noBall')}</p>}
             {entries.length > 0 && (
               <ul className={styles.items}>
                 {entries.map((entry) => (
@@ -217,6 +294,15 @@ export function CollectionPage() {
           </Card>
         );
       })}
+      {card.data && <EngravedBalls trophies={card.data.trophies} />}
+      <Things
+        orgId={orgId}
+        // The balls of the secret codes: the catalog only lists the ones the member owns.
+        entries={catalog.data.filter((entry) => entry.item.kind === 'ball')}
+        plaques={card.data?.plaques ?? []}
+        coins={me.coins}
+        avatar={me.avatar}
+      />
       <SecretCode orgId={orgId} />
       <Link to={back} className={styles.back}>
         {t('collection.backToCard')}

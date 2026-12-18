@@ -1231,6 +1231,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/games/wheel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wheel */
+        get: operations["get_wheel_api_orgs__org_id__games_wheel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/games/wheel/spins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Spin Wheel */
+        post: operations["spin_wheel_api_orgs__org_id__games_wheel_spins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/games/wheel/force": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Wheel Force */
+        get: operations["get_wheel_force_api_orgs__org_id__games_wheel_force_get"];
+        /** Put Wheel Force */
+        put: operations["put_wheel_force_api_orgs__org_id__games_wheel_force_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/cards/{token}": {
         parameters: {
             query?: never;
@@ -1476,6 +1528,11 @@ export interface components {
             discount_pct?: number | null;
             /** Discount Until */
             discount_until?: string | null;
+            /**
+             * Coupon
+             * @default false
+             */
+            coupon: boolean;
             /** Owned */
             owned: boolean;
         };
@@ -1640,6 +1697,7 @@ export interface components {
          * Games
          * @description The current week's games (`scheduled`), and each one's state: `runner` is null when the
          *     race is not on; out of the week's games, `pixel` is only the last drawing once finished.
+         *     Wordle and la roue de la fortune are there every day.
          */
         Games: {
             /** Scheduled */
@@ -1647,6 +1705,7 @@ export interface components {
             runner: components["schemas"]["RunnerStatus"] | null;
             pixel: components["schemas"]["PixelStatus"] | null;
             wordle: components["schemas"]["WordleStatus"];
+            wheel: components["schemas"]["WheelSummary"];
         };
         /**
          * GamesIn
@@ -2256,7 +2315,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "purchase" | "secret_code";
+            source: "purchase" | "secret_code" | "wheel";
             /**
              * Acquired At
              * Format: date-time
@@ -2502,6 +2561,11 @@ export interface components {
             stats: components["schemas"]["PressStats"];
             /** Trophies */
             trophies: components["schemas"]["TrophyOut"][];
+            /**
+             * Plaques
+             * @default []
+             */
+            plaques: components["schemas"]["WheelPlaque"][];
             /** Collection */
             collection: components["schemas"]["OwnedItemOut"][];
             /** Showcase */
@@ -3070,20 +3134,22 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "item" | "trophy";
+            kind: "item" | "trophy" | "plaque";
             item?: components["schemas"]["CatalogItemOut"] | null;
             trophy?: components["schemas"]["TrophyOut"] | null;
+            plaque?: components["schemas"]["WheelPlaque"] | null;
         };
         /**
          * ShowcaseRef
-         * @description An object of the member's collection, or one of their engraved trophies.
+         * @description An object of the member's collection, one of their engraved trophies, or one of the gold
+         *     plaques of their Scoops (its spin's id).
          */
         ShowcaseRef: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "item" | "trophy";
+            kind: "item" | "trophy" | "plaque";
             /**
              * Id
              * Format: uuid
@@ -3236,6 +3302,201 @@ export interface components {
              */
             week_start: string;
         };
+        /**
+         * WheelChestOut
+         * @description A prize of the chest and its weight, out of the chest's total; how many times the
+         *     newsroom's chests gave it, and the member's.
+         */
+        WheelChestOut: {
+            /**
+             * Prize
+             * @enum {string}
+             */
+            prize: "volley" | "frame_coupon" | "animation_coupon" | "scoop";
+            /** Weight */
+            weight: number;
+            /** Drawn */
+            drawn: number;
+            /** Drawn Mine */
+            drawn_mine: number;
+        };
+        /**
+         * WheelCouponOut
+         * @description A share off one object of a kind, kept until a purchase uses it (never with the deal of
+         *     the week: the better of the two).
+         */
+        WheelCouponOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "color" | "frame" | "animation";
+            /** Discount Pct */
+            discount_pct: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * WheelForce
+         * @description In development only (not_found anywhere else): the outcome every spin gets, chosen on the
+         *     wheel's page, until it is set back to null and chance.
+         */
+        WheelForce: {
+            /** Outcome */
+            outcome: ("laurel" | "respin" | "wordle_double" | "headline" | "coins" | "color_coupon" | "chest:volley" | "chest:frame_coupon" | "chest:animation_coupon" | "chest:scoop") | null;
+        };
+        /**
+         * WheelHolder
+         * @description The member who holds the paparazzi flash: one in the newsroom at a time, the last to find
+         *     the Scoop.
+         */
+        WheelHolder: {
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Pseudo */
+            pseudo: string;
+        };
+        /**
+         * WheelPlaque
+         * @description A gold plaque of the Scoop: its number in the newsroom and its day. `id`: its spin's, which
+         *     the press card's showcase refers to.
+         */
+        WheelPlaque: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /**
+         * WheelReward
+         * @description What a spin gave: laurels, coins (also a coupon's, when the member owns its kind whole:
+         *     `fallback`, and the Scoop's), spins kept, a Wordle to double, a coupon, a Scoop and the
+         *     spins it gave every active member of the newsroom (`round_spins`).
+         */
+        WheelReward: {
+            /**
+             * Laurels
+             * @default 0
+             */
+            laurels: number;
+            /**
+             * Coins
+             * @default 0
+             */
+            coins: number;
+            /**
+             * Spins
+             * @default 0
+             */
+            spins: number;
+            /**
+             * Wordle Double
+             * @default false
+             */
+            wordle_double: boolean;
+            coupon?: components["schemas"]["WheelCouponOut"] | null;
+            /**
+             * Fallback
+             * @default false
+             */
+            fallback: boolean;
+            scoop?: components["schemas"]["WheelPlaque"] | null;
+            /**
+             * Round Spins
+             * @default 0
+             */
+            round_spins: number;
+        };
+        /**
+         * WheelSectorOut
+         * @description A sector of the wheel, clockwise from the pointer, as wide as its weight (per mille): one
+         *     per slice. `drawn`: how many times the newsroom's spins stopped on it, `drawn_mine` of them
+         *     the member's.
+         */
+        WheelSectorOut: {
+            /**
+             * Slice
+             * @enum {string}
+             */
+            slice: "laurel" | "respin" | "wordle_double" | "headline" | "coins" | "color_coupon" | "chest";
+            /** Weight */
+            weight: number;
+            /** Drawn */
+            drawn: number;
+            /** Drawn Mine */
+            drawn_mine: number;
+        };
+        /**
+         * WheelSpinOut
+         * @description A spin: the sector the wheel stops on, the chest's prize when it stopped on the chest,
+         *     what it gave, and the wheel afterwards.
+         */
+        WheelSpinOut: {
+            /** Sector */
+            sector: number;
+            /**
+             * Slice
+             * @enum {string}
+             */
+            slice: "laurel" | "respin" | "wordle_double" | "headline" | "coins" | "color_coupon" | "chest";
+            /** Prize */
+            prize: ("volley" | "frame_coupon" | "animation_coupon" | "scoop") | null;
+            reward: components["schemas"]["WheelReward"];
+            status: components["schemas"]["WheelStatus"];
+        };
+        /** WheelStatus */
+        WheelStatus: {
+            /** Free Spin */
+            free_spin: boolean;
+            /** Spins */
+            spins: number;
+            /**
+             * Next Free At
+             * Format: date-time
+             */
+            next_free_at: string;
+            /** Wordle Doubles */
+            wordle_doubles: number;
+            /** Sectors */
+            sectors: components["schemas"]["WheelSectorOut"][];
+            /** Chest */
+            chest: components["schemas"]["WheelChestOut"][];
+            /** Coupons */
+            coupons: components["schemas"]["WheelCouponOut"][];
+            /** Plaques */
+            plaques: components["schemas"]["WheelPlaque"][];
+            flash_holder: components["schemas"]["WheelHolder"] | null;
+        };
+        /**
+         * WheelSummary
+         * @description La roue de la fortune on la une: the day's free spin still there (Paris), and the spins
+         *     kept for later (« Deuxième édition », the chest's « Rafale », a Scoop's round on the house).
+         */
+        WheelSummary: {
+            /** Free Spin */
+            free_spin: boolean;
+            /** Spins */
+            spins: number;
+        };
         /** WinnerOut */
         WinnerOut: {
             member: components["schemas"]["MemberPublic"];
@@ -3329,6 +3590,11 @@ export interface components {
             laurels: number | null;
             /** Streak Bonus */
             streak_bonus: number | null;
+            /**
+             * Doubled
+             * @default false
+             */
+            doubled: boolean;
             /** Solution */
             solution: string | null;
             streak: components["schemas"]["WordleStreakOut"];
@@ -6127,6 +6393,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameSchedule"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_wheel_api_orgs__org_id__games_wheel_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WheelStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    spin_wheel_api_orgs__org_id__games_wheel_spins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WheelSpinOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_wheel_force_api_orgs__org_id__games_wheel_force_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WheelForce"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_wheel_force_api_orgs__org_id__games_wheel_force_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WheelForce"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WheelForce"];
                 };
             };
             /** @description Validation Error */

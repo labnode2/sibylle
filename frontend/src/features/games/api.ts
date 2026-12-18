@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { api, unwrap } from '../../api/client';
 import { useTopic } from '../../api/realtime';
@@ -6,6 +7,7 @@ import type { components } from '../../api/schema';
 import i18n from '../../i18n';
 import { toast } from '../../ui/Toaster';
 import { orgKey } from '../orgs/api';
+import { catalogKey } from '../profile/api';
 
 export type Games = components['schemas']['Games'];
 export type Game = Games['scheduled'][number];
@@ -19,6 +21,11 @@ export type PixelPuzzleIn = components['schemas']['PixelPuzzleIn'];
 export type PixelPuzzlePatch = components['schemas']['PixelPuzzlePatch'];
 export type PixelQueueItem = components['schemas']['PixelQueueItem'];
 export type PixelMuseumItem = components['schemas']['PixelMuseumItem'];
+export type WheelStatus = components['schemas']['WheelStatus'];
+export type WheelSpin = components['schemas']['WheelSpinOut'];
+export type WheelSlice = WheelSpin['slice'];
+export type WheelPrize = NonNullable<WheelSpin['prize']>;
+export type WheelOutcome = NonNullable<components['schemas']['WheelForce']['outcome']>;
 
 /** Every game, in the order the server lists them. */
 export const GAMES: readonly Game[] = ['runner', 'pixel'];
@@ -33,6 +40,8 @@ const pixelKey = (orgId: string) => [...gamesKey(orgId), 'pixel'] as const;
 // Under the games' key too: whatever refreshes them, a game ending first, refreshes the museum.
 const museumKey = (orgId: string) => [...gamesKey(orgId), 'pixel-museum'] as const;
 const queueKey = (orgId: string) => ['pixel-queue', orgId] as const;
+// Under the games' key too: la une's line of the wheel and its page refresh together.
+const wheelKey = (orgId: string) => [...gamesKey(orgId), 'wheel'] as const;
 const scheduleKey = (orgId: string) => ['game-schedule', orgId] as const;
 const GAME_EVENTS = new Set([
   'games.runner.updated',
@@ -41,6 +50,8 @@ const GAME_EVENTS = new Set([
   'games.pixel.finished',
   'games.pixel.edited',
   'games.schedule.changed',
+  // A Scoop: a spin on the house for the whole newsroom.
+  'wheel.scoop',
 ]);
 
 /** The games of the week, live: a run finished, pixels shown, a word found, a game ended, the
@@ -303,4 +314,60 @@ export function useWordleGuess(orgId: string) {
     },
     onError: () => void client.invalidateQueries({ queryKey: wordleKey(orgId) }),
   });
+}
+
+/** La roue de la fortune as its page shows it: the spins there are, the sectors and the chest's
+ *  prizes with their weights, the coupons waiting and the Wordle wins still to double. */
+export function useWheel(orgId: string) {
+  return useQuery({
+    queryKey: wheelKey(orgId),
+    queryFn: () =>
+      unwrap(api.GET('/api/orgs/{org_id}/games/wheel', { params: { path: { org_id: orgId } } })),
+  });
+}
+
+/** One spin, drawn by the server. The page shows the wheel turning, and the chest opening, before
+ *  it calls `settle`, which refreshes what the spin changed: the games, the laurels and coins of
+ *  the date bar, and the catalog's prices for a coupon. */
+export function useSpin(orgId: string) {
+  const client = useQueryClient();
+  const spin = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/orgs/{org_id}/games/wheel/spins', { params: { path: { org_id: orgId } } }),
+      ),
+  });
+  const settle = useCallback(() => {
+    void client.invalidateQueries({ queryKey: gamesKey(orgId) });
+    void client.invalidateQueries({ queryKey: orgKey(orgId) });
+    void client.invalidateQueries({ queryKey: catalogKey(orgId) });
+  }, [client, orgId]);
+  return { spin, settle };
+}
+
+/** On the dev server only: the outcome every spin gets, chosen on the wheel's page; null for
+ *  chance. The server keeps it, in development only, until chance again. */
+export function useWheelForce(orgId: string) {
+  const client = useQueryClient();
+  const key = [...wheelKey(orgId), 'force'] as const;
+  const force = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/orgs/{org_id}/games/wheel/force', { params: { path: { org_id: orgId } } }),
+      ),
+    enabled: import.meta.env.DEV,
+    retry: false,
+  });
+  const choose = useMutation({
+    mutationFn: (outcome: WheelOutcome | null) =>
+      unwrap(
+        api.PUT('/api/orgs/{org_id}/games/wheel/force', {
+          params: { path: { org_id: orgId } },
+          body: { outcome },
+        }),
+      ),
+    onSuccess: (data) => client.setQueryData(key, data),
+  });
+  return { force, choose };
 }

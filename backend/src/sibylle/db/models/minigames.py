@@ -205,6 +205,8 @@ class WordleGame(Base):
     state: Mapped[str] = mapped_column(Text, default="playing", server_default="playing")
     laurels: Mapped[int | None]
     streak_bonus: Mapped[int | None]
+    # Won while a « Wordle doublé » of la roue de la fortune waited: the tries' laurels paid twice.
+    doubled: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     # The first try's time; and when the game was won or lost, which the ranking of the day uses.
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
     finished_at: Mapped[datetime | None]

@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sibylle import clock
 from sibylle.api.errors import AppError
 from sibylle.db.models import (
     Bet,
@@ -19,9 +20,10 @@ from sibylle.db.models import (
     SecretCode,
     SecretCodeRedemption,
     Trophy,
+    WheelSpin,
 )
 from sibylle.domain.coins import CoinKind
-from sibylle.services import coins, deals, ledger, streaks
+from sibylle.services import coins, deals, ledger, streaks, wheel
 from sibylle.services.security import token_hash
 
 _KIND_ORDER = {"color": 0, "frame": 1, "animation": 2, "ball": 3}
@@ -92,7 +94,8 @@ async def buy(
     shown_price: int | None = None,
 ) -> tuple[OwnedItem, CatalogItem, int]:
     """Pays this week's price in coins (laurels and score stay) and adds the item to the
-    collection. `shown_price`, the price the screen showed, must still be this week's."""
+    collection; a coupon of la roue de la fortune lowers it when it beats the deal of the week,
+    and is used then. `shown_price`, the price the screen showed, must still be the price."""
     item = await session.scalar(
         select(CatalogItem).where(
             CatalogItem.id == item_id, CatalogItem.active, CatalogItem.price.is_not(None)
@@ -100,12 +103,14 @@ async def buy(
     )
     if item is None:
         raise AppError("not_found")
-    price = deals.price_of(item, await deals.this_week(session, member.org_id))
+    deal = await deals.this_week(session, member.org_id)
+    # Locked first: the member's coupons are read and used under the lock.
+    member = await ledger.lock_member(session, member.id)
+    price, coupon = wheel.offer(item, deal, await wheel.unused_coupons(session, member.id))
     if price is None:
         raise AppError("not_found")
     if shown_price is not None and shown_price != price:
         raise AppError("price_changed")
-    member = await ledger.lock_member(session, member.id)
     already = await session.scalar(
         select(OwnedItem.id).where(
             OwnedItem.membership_id == member.id, OwnedItem.item_id == item.id
@@ -116,6 +121,9 @@ async def buy(
     if member.coins < price:
         raise AppError("insufficient_coins")
     await coins.append(session, member.id, CoinKind.PURCHASE, -price, item_key=item.key)
+    if coupon is not None:
+        coupon.used_at = clock.now()
+        coupon.used_item_id = item.id
     owned = OwnedItem(membership_id=member.id, item_id=item.id, source="purchase")
     session.add(owned)
     await session.flush()
@@ -206,7 +214,7 @@ async def _card_number(session: AsyncSession, member: Membership) -> str:
 
 
 # The press card shows at most three things the member chose: objects of the collection
-# (bought or unlocked) and engraved trophies.
+# (bought or unlocked), engraved trophies and the gold plaques of la roue de la fortune's Scoop.
 SHOWCASE_MAX = 3
 
 
@@ -223,7 +231,7 @@ def _trophy_view(trophy: Trophy, season: Season) -> dict[str, Any]:
 async def checked_showcase(
     session: AsyncSession, member: Membership, refs: list[tuple[str, uuid.UUID]]
 ) -> list[dict[str, str]]:
-    """The member's choice, kept only if every object is theirs and every trophy theirs too."""
+    """The member's choice, kept only if every object, trophy and plaque is theirs."""
     if len(refs) > SHOWCASE_MAX:
         raise AppError("validation_error", {"showcase": "too_many"})
     if len(set(refs)) != len(refs):
@@ -246,7 +254,19 @@ async def checked_showcase(
             )
         ).all()
     )
-    if items - owned or trophies - won:
+    plaques = {ref for kind, ref in refs if kind == "plaque"}
+    engraved = set(
+        (
+            await session.scalars(
+                select(WheelSpin.id).where(
+                    WheelSpin.membership_id == member.id,
+                    WheelSpin.scoop_number.is_not(None),
+                    WheelSpin.id.in_(plaques),
+                )
+            )
+        ).all()
+    )
+    if items - owned or trophies - won or plaques - engraved:
         raise AppError("validation_error", {"showcase": "not_owned"})
     return [{"kind": kind, "id": str(ref)} for kind, ref in refs]
 
@@ -278,12 +298,15 @@ async def _showcase(session: AsyncSession, member: Membership) -> list[dict[str,
             )
         )
     }
+    plaques = {plaque["id"]: plaque for plaque in await wheel.plaques(session, member.id)}
     shown: list[dict[str, Any]] = []
     for kind, ref in refs:
         if kind == "item" and ref in items:
             shown.append({"kind": "item", "item": items[ref]})
         elif kind == "trophy" and ref in trophies:
             shown.append({"kind": "trophy", "trophy": trophies[ref]})
+        elif kind == "plaque" and ref in plaques:
+            shown.append({"kind": "plaque", "plaque": plaques[ref]})
     return shown
 
 
@@ -307,6 +330,7 @@ async def press_card(session: AsyncSession, member: Membership) -> dict[str, Any
         "member": member,
         **await card_face(session, member),
         "trophies": [_trophy_view(trophy, season) for trophy, season in trophies],
+        "plaques": await wheel.plaques(session, member.id),
         "collection": await _owned(session, member),
     }
 

@@ -43,6 +43,7 @@ import { PronoListPage } from '../features/pronos/PronoListPage';
 import { PronoPage } from '../features/pronos/PronoPage';
 import { PixelMuseumPage } from '../features/games/pixel-mystere/PixelMuseumPage';
 import { PixelMysterePage } from '../features/games/pixel-mystere/PixelMysterePage';
+import { WheelPage } from '../features/games/wheel/WheelPage';
 import { WordlePage } from '../features/games/wordle/WordlePage';
 import { RunnerPage } from '../features/games/runner/RunnerPage';
 import { CardEditorPage } from '../features/profile/CardEditorPage';
@@ -191,6 +192,7 @@ export const routes: RouteObject[] = [
           { path: 'jeux/pixel', element: <PixelMysterePage /> },
           { path: 'jeux/pixel/musee', element: <PixelMuseumPage /> },
           { path: 'jeux/wordle', element: <WordlePage /> },
+          { path: 'jeux/roue', element: <WheelPage /> },
           {
             path: 'reglages',
             element: <AdminLayout />,

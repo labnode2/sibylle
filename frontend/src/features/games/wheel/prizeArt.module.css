@@ -1,0 +1,114 @@
+/* The prizes' pixel art: in the popup of a spin, out of the chest, and on the cards of « Les lots ». */
+
+.art {
+  display: block;
+  flex: none;
+  image-rendering: pixelated;
+}
+
+/* « Les lots »: a small card per prize, under a band of its colour on the wheel; the chest, a wide
+   gold card holding the cards of its own prizes. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cardItem {
+  display: flex;
+}
+
+/* A button: a click shows the prize's detail. */
+.card {
+  position: relative;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 12px;
+  border: 2px solid var(--ink);
+  border-top: 8px solid var(--slice);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: var(--paper);
+  text-align: center;
+}
+
+/* How many of that prize the member holds, in a small square over the card's top right corner. */
+.held {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
+  color: var(--paper);
+  font: 700 12px/1 var(--font-mono);
+}
+
+.card:hover {
+  box-shadow: 5px 5px 0 var(--shadow);
+  transform: translate(-1px, -1px);
+}
+
+.card:focus-visible,
+.chestHead:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.cardScoop {
+  background: color-mix(in srgb, var(--gold) 28%, var(--paper));
+}
+
+.cardName {
+  font: 600 13px/1.3 var(--font-text);
+}
+
+.cardChance {
+  margin-top: auto;
+  font: 700 14px/1.2 var(--font-mono);
+}
+
+.chestCard {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-top: 8px solid var(--gold);
+  box-shadow: 3px 3px 0 var(--shadow);
+  background: color-mix(in srgb, var(--gold) 12%, var(--paper));
+}
+
+/* The chest's name and chance, a button too. */
+.chestHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chestHead:hover .cardName {
+  text-decoration: underline;
+}

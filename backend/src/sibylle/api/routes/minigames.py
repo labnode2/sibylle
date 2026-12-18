@@ -1,5 +1,5 @@
 """The games of the week: the ball's race (US9), Pixel mystère (US10) and their planning (US12);
-Wordle, and its level, set with the planning."""
+Wordle, and its level, set with the planning; la roue de la fortune, every day."""
 
 import uuid
 from datetime import date
@@ -24,13 +24,16 @@ from sibylle.api.schemas import (
     RunFinished,
     RunFinishIn,
     RunStarted,
+    WheelForce,
+    WheelSpinOut,
+    WheelStatus,
     WordleGuessIn,
     WordleLevelIn,
     WordleStatus,
 )
 from sibylle.db.models import Membership
 from sibylle.domain.permissions import Action
-from sibylle.services import game_schedule, minigames
+from sibylle.services import game_schedule, minigames, wheel
 
 router = APIRouter(prefix="/orgs/{org_id}/games", tags=["games"])
 
@@ -165,3 +168,25 @@ async def put_wordle_level(
 ) -> GameSchedule:
     await minigames.set_wordle_level(session, editor.org_id, body.level)
     return await _schedule(session, editor)
+
+
+@router.get("/wheel")
+async def get_wheel(org_id: uuid.UUID, member: CurrentMember, session: Db) -> WheelStatus:
+    return WheelStatus.model_validate(await wheel.status(session, member))
+
+
+@router.post("/wheel/spins", status_code=201)
+async def spin_wheel(org_id: uuid.UUID, member: CurrentMember, session: Db) -> WheelSpinOut:
+    return WheelSpinOut.model_validate(await wheel.spin(session, member))
+
+
+# In development only: what every spin gives, chosen on the wheel's page.
+@router.get("/wheel/force")
+async def get_wheel_force(org_id: uuid.UUID, member: CurrentMember) -> WheelForce:
+    return WheelForce.model_validate({"outcome": wheel.forced_always()})
+
+
+@router.put("/wheel/force")
+async def put_wheel_force(org_id: uuid.UUID, body: WheelForce, member: CurrentMember) -> WheelForce:
+    wheel.force_always(body.outcome)
+    return WheelForce.model_validate({"outcome": wheel.forced_always()})

@@ -28,6 +28,7 @@ keycloak/terraform/terraform.tfstate*
 # Local data
 data/
 .fake-clock
+.wheel-force
 
 # Editors and systems
 .vscode/
