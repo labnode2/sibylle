@@ -95,6 +95,15 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
   await editor.getByRole('button', { name: 'Déposer' }).click();
   await expect(notes(ines)).toContainText('Ton dessin est lancé');
   await expect(ines.getByText('LE MOT : Café')).toBeVisible();
+  // On a phone, the switch and the drawing under it stand in the middle of the page (card #125).
+  if (testInfo.project.name === 'mobile') {
+    const middle = (box: { x: number; width: number } | null) => box!.x + box!.width / 2;
+    const page = ines.viewportSize()!.width / 2;
+    const view = ines.getByRole('group', { name: 'Dessin affiché' });
+    const drawing = ines.getByRole('img', { name: /^Le dessin du Pixel mystère/ });
+    expect(Math.abs(middle(await view.boundingBox()) - page)).toBeLessThan(2);
+    expect(Math.abs(middle(await drawing.boundingBox()) - page)).toBeLessThan(2);
+  }
 
   // Cami, from la une: a wrong guess, then the word without its accent.
   const box = camiPage.getByRole('region', { name: 'Jeux de la semaine' });

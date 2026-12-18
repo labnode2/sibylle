@@ -233,11 +233,16 @@
   }
 }
 
-/* The drawing, then who drew it. */
+/* The drawing, then who drew it: a column as wide as the drawing, in the middle of a phone's
+   width, the switch above the drawing and the plaque under it with it (card #125); on a
+   computer, the grid's first column. */
 .pixelDrawing {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  justify-self: center;
+  width: 100%;
+  max-width: 320px;
 }
 
 /* Above the drawing, as wide as it, in relief like it: the same hard shadow (.mystery). */
