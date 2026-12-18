@@ -1,5 +1,6 @@
 // Pixel mystère's museum: the drawings already played, the latest first, hung one at a time with
-// their word, « par » their author and the day; the next one comes every 4 s, the first again
+// their word, their author as on the plaque of the drawing in play (the avatar in the frame of
+// their press card, the pseudo) and the day; the next one comes every 4 s, the first again
 // after the last, and the buttons go back and forth, pause and play. With less motion, nothing
 // moves by itself: only the buttons. An empty museum says how drawings get in. The game's page
 // leads there, for everyone.
@@ -117,13 +118,24 @@ describe('PixelMuseumPage', () => {
     const slide = screen.getByRole('group', { name: '1 sur 3' });
     expect(within(slide).getByRole('img')).toHaveAccessibleName(named(BOULE));
     expect(within(slide).getByText('Boule')).toBeVisible();
-    expect(within(slide).getByText('par Inès')).toBeVisible();
+    expect(within(slide).getByText('Inès')).toBeVisible();
     expect(within(slide).getByText('16 NOVEMBRE 2026')).toHaveAttribute(
       'datetime',
       BOULE.finished_at,
     );
     expect(within(slide).getByText('TROUVÉ PAR 3 PERSONNES')).toBeVisible();
     expect(screen.getByText('1 / 3')).toBeVisible();
+  });
+
+  it('puts the avatar of the author in the frame of their press card, as on the plaque', () => {
+    visit([{ ...BOULE, author: { ...BOULE.author, frame: 'frame-gold' } }]);
+    const label = screen.getByText('Boule').closest('figcaption')!;
+    expect(label.querySelector('[class*="gold"]')).not.toBeNull();
+    cleanup();
+
+    visit([BOULE]);
+    const bare = screen.getByText('Boule').closest('figcaption')!;
+    expect(bare.querySelector('[class*="gold"]')).toBeNull();
   });
 
   it('moves on every 4 seconds or so, and starts again after the last', () => {

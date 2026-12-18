@@ -102,8 +102,7 @@
   list-style: none;
 }
 
-.top li,
-.authorLine {
+.top li {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -111,16 +110,47 @@
   padding: 0 6px;
 }
 
-/* Pixel mystère: who drew it, under the drawing, a line like those of who found it. */
-.authorLine {
-  margin: 0;
+/* Pixel mystère: who drew it, under the drawing, on a plaque as in a museum (the surface of the
+   museum's labels, .cartel, below): their avatar, their pseudo, then the description they gave
+   it. As wide as the drawing, its outline of 2 px drawn around it. */
+.plaque {
+  max-width: 316px;
+  margin: 2px;
+  padding: 14px 16px;
 }
 
-/* Then the description its author gave it, as typed: plain text, its line breaks kept. */
-.pixelDescription {
+/* Who drew it, on the plaque and on the museum's labels (PlaqueAuthor): the avatar, and beside
+   it the pseudo, in the middle of the avatar when there is no description, the description under
+   it, as typed: plain text, its line breaks kept. */
+.plaqueAuthor {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.plaqueAvatar {
+  flex: none;
+  line-height: 0;
+}
+
+.plaqueText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plaqueName {
+  overflow-wrap: anywhere;
+  font: 800 17px/1.2 var(--font-text);
+}
+
+.plaqueDescription {
   margin: 0;
-  padding: 0 6px;
-  font: 400 15px/1.45 var(--font-text);
+  font: 400 14px/1.45 var(--font-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -691,17 +721,17 @@
   background: var(--surface);
 }
 
-/* The label: the word, « par » the author, the day its game ended, how many found it. Its
-   outline steps in at the corners too. */
+/* The surface of the plaque under the drawing in play and of the museum's labels: the page's
+   surface, an outline stepping in at the corners, and a rivet in each one. */
+.plaque,
 .cartel {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: calc(var(--art) + 8 * var(--px));
-  max-width: 100%;
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--surface);
+  --rivet: linear-gradient(var(--ink-2) 0 0) no-repeat;
+  background:
+    var(--rivet) left 4px top 4px / 4px 4px,
+    var(--rivet) right 4px top 4px / 4px 4px,
+    var(--rivet) left 4px bottom 4px / 4px 4px,
+    var(--rivet) right 4px bottom 4px / 4px 4px,
+    var(--surface);
   color: var(--ink);
   box-shadow:
     0 -2px 0 0 var(--ink),
@@ -710,10 +740,28 @@
     2px 0 0 0 var(--ink);
 }
 
+/* The label: the word, who drew it and their description (PlaqueAuthor), the day its game ended,
+   how many found it. */
+.cartel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: calc(var(--art) + 8 * var(--px));
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 16px;
+}
+
 @container (min-width: 620px) {
   .cartel {
     width: auto;
     max-width: 220px;
+  }
+
+  /* Beside the frame, too narrow for the avatar and the text side by side: one above the other. */
+  .cartel .plaqueAuthor {
+    flex-direction: column;
+    gap: 8px;
   }
 }
 
@@ -726,23 +774,6 @@
 .cartelWord {
   overflow-wrap: anywhere;
   font: 800 22px/1.15 var(--font-text);
-}
-
-/* Its author's description, under the word, as typed: its line breaks kept. */
-.cartelDescription {
-  margin: 0;
-  font: 400 14px/1.4 var(--font-text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.cartelAuthor {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font: 600 15px/1.25 var(--font-text);
 }
 
 /* The buttons in the middle, under the wall; how far along, at their right. */

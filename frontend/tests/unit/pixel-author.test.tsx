@@ -1,5 +1,6 @@
 // Pixel mystère says who drew each drawing (card #111), no secret even in play: under the drawing,
-// a line titled « AUTEUR » with the avatar and the pseudo; in « Dessins déposés », « Par <pseudo> »
+// on a plaque as in a museum (a region « AUTEUR » for screen readers), the avatar in the frame of
+// the author's press card and the pseudo; in « Dessins déposés », « Par <pseudo> »
 // with the avatar, one's own still « « mot », par toi ». The drawing in play shows above, not in
 // that list. From top to bottom: the drawing and who found it, the way into the museum, the
 // drawings waiting their turn, then « Déposer un dessin ».
@@ -136,8 +137,10 @@ describe('PixelMysterePage: who drew it', () => {
     const drawing = screen.getByRole('img', { name: /pixels dévoilés sur 256/ });
     const author = screen.getByRole('region', { name: 'AUTEUR' });
     expect(within(author).getByText('Inès')).toBeVisible();
-    const avatar = within(author).getByTestId('pixel-image-24');
+    const avatar = within(author).getByTestId('pixel-image-48');
     expect(avatar).toHaveAttribute('data-pixels', 'avatar-Inès');
+    // No title to read on screen: the plaque says it.
+    expect(within(author).getByRole('heading', { name: 'AUTEUR' })).toHaveClass('visually-hidden');
     // Right under the drawing, in its column, before what to know and do beside it.
     expect(drawing.parentElement).toBe(author.parentElement);
     expect(follows(drawing, author)).toBe(true);
@@ -200,6 +203,18 @@ describe('PixelMysterePage: who drew it', () => {
     const museum = screen.getByRole('link', { name: /^Le musée/ });
     expect(follows(none, museum)).toBe(true);
     expect(follows(museum, screen.getByRole('region', { name: 'DÉPOSER UN DESSIN' }))).toBe(true);
+  });
+
+  it('puts the avatar in the frame its author chose for their press card', () => {
+    open({ ...ACTIVE, author: { ...INES, frame: 'frame-gold' } });
+    const author = screen.getByRole('region', { name: 'AUTEUR' });
+    const framed = within(author).getByTestId('pixel-image-48').parentElement!;
+    expect(framed.className).toMatch(/gold/);
+    cleanup();
+
+    open(ACTIVE);
+    const bare = screen.getByRole('region', { name: 'AUTEUR' });
+    expect(within(bare).getByTestId('pixel-image-48').parentElement!.className).not.toMatch(/gold/);
   });
 
   it('keeps the drawings waiting and posting one for the journalists', () => {

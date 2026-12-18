@@ -138,7 +138,6 @@
     "position": "{{index}} sur {{count}}",
     "count": "{{index}} / {{count}}",
     "drawing": "Le dessin « {{word}} », par {{pseudo}}",
-    "by": "par {{pseudo}}",
     "found_one": "TROUVÉ PAR {{count}} PERSONNE",
     "found_other": "TROUVÉ PAR {{count}} PERSONNES",
     "foundNone": "PERSONNE NE L'A TROUVÉ",

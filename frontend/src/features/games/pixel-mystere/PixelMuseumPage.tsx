@@ -1,6 +1,6 @@
 // Pixel mystère's museum: the newsroom's drawings whose game is over, the latest first, hung one
-// at a time on a gallery wall in a gold frame drawn in pixels, with their label: the word, the
-// description its author gave it (plain text, its line breaks kept), « par » their author, the
+// at a time on a gallery wall in a gold frame drawn in pixels, with their label, the plaque of the
+// drawing in play: the word, who drew it and the description they gave it (PlaqueAuthor), the
 // day the game ended and how many found it. The slideshow moves on by itself every 4 s and starts
 // again after the last, with buttons to go back, forward, pause and play.
 // Without animations (« couper les animations », prefers-reduced-motion) it keeps still: only the
@@ -15,6 +15,7 @@ import { useMotionReduced } from '../../../ui/motion';
 import { PixelImage } from '../../../ui/PixelImage';
 import { usePixelMuseum, type PixelMuseumItem } from '../api';
 import styles from '../games.module.css';
+import { PlaqueAuthor } from './PlaqueAuthor';
 
 /** How long a drawing stays on the wall before the next one, in ms. */
 export const SLIDE_MS = 4000;
@@ -56,11 +57,7 @@ function Exhibit({ item }: { item: PixelMuseumItem }) {
       </div>
       <figcaption className={styles.cartel}>
         <span className={styles.cartelWord}>{item.word}</span>
-        {item.description && <p className={styles.cartelDescription}>{item.description}</p>}
-        <span className={styles.cartelAuthor}>
-          <PixelImage image={item.author.avatar} size={32} />
-          {t('museum.by', { pseudo: item.author.pseudo })}
-        </span>
+        <PlaqueAuthor author={item.author} description={item.description} />
         <time className={styles.label} dateTime={item.finished_at}>
           {formatDate(item.finished_at, {
             day: 'numeric',

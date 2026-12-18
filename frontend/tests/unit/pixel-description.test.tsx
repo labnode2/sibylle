@@ -1,8 +1,8 @@
 // Pixel mystère: the description an author gives their drawing (card #113), a short caption,
 // optional. « Déposer un dessin » asks for it under the words, 280 characters at most, reminding
-// not to give the word, and sends it with the drawing. Everyone reads it from the start, under the
-// line « AUTEUR » under the drawing, and in the museum under the word; in the drawings waiting,
-// only its author does. Plain text: its line breaks stay, no HTML.
+// not to give the word, and sends it with the drawing. Everyone reads it from the start, on the
+// plaque « AUTEUR » under the drawing, under the pseudo, and in the museum under the word and the
+// pseudo, on the same plaque; in the drawings waiting, only its author does. Plain text: its line breaks stay, no HTML.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -220,7 +220,7 @@ describe('posting a drawing with a description', () => {
 });
 
 describe('reading the description', () => {
-  it('shows it under the line AUTEUR, under the drawing, to a player still looking', () => {
+  it('shows it on the plaque under the drawing, under the pseudo, to a player still looking', () => {
     server.status = ACTIVE;
     game();
     const author = screen.getByRole('region', { name: 'AUTEUR' });
@@ -246,14 +246,14 @@ describe('reading the description', () => {
     expect(author.querySelector('b, img')).toBeNull();
   });
 
-  it('shows it under the word of each drawing of the museum', () => {
+  it('shows it under the word of each drawing of the museum, under its author as on the plaque', () => {
     server.museum = [museumItem('Café', CAPTION), museumItem('Boule', null)];
     museum();
     const label = screen.getByText('Café').closest('figcaption')!;
     const text = within(label).getByText(/^Un petit noir au comptoir,/);
     expect(text.textContent).toBe(CAPTION);
-    expect(follows(within(label).getByText('Café'), text)).toBe(true);
-    expect(follows(text, within(label).getByText('par Inès'))).toBe(true);
+    expect(follows(within(label).getByText('Café'), within(label).getByText('Inès'))).toBe(true);
+    expect(follows(within(label).getByText('Inès'), text)).toBe(true);
   });
 
   it('shows in the museum nothing more for a drawing without one', async () => {
@@ -265,7 +265,7 @@ describe('reading the description', () => {
     expect(within(label).queryByText(/comptoir/)).toBeNull();
     expect([...label.children].map((child) => child.textContent)).toEqual([
       'Boule',
-      'par Inès',
+      'Inès',
       expect.any(String),
       'TROUVÉ PAR 2 PERSONNES',
     ]);

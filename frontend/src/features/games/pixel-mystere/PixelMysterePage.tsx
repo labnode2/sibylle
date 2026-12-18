@@ -3,7 +3,8 @@
 // drawing as far as it shows, who drew it right under it and the description they gave it, if
 // any (no secret, even in play: plain text, its line breaks kept), and beside it its number of
 // letters, spaces, hyphens and apostrophes, my guesses left today, who found and in what order,
-// the word at the end. A drawing under way counts down to its end, in red with a word
+// the word at the end. Who drew it and their description hang under the drawing on a plaque, as
+// in a museum (AuthorPlaque). A drawing under way counts down to its end, in red with a word
 // saying why once more than half of the newsroom found and the end came forward; once ended, it
 // says when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
 // drawing in play, having found or drawn it, switches above it between « Actuel », the drawing as
@@ -42,6 +43,7 @@ import styles from '../games.module.css';
 import { GainNow } from './GainNow';
 import { MuseumBuilding } from './MuseumBuilding';
 import { MysteryDrawing } from './MysteryDrawing';
+import { PlaqueAuthor } from './PlaqueAuthor';
 import { wordShape } from './wordShape';
 
 // « jeudi 10 décembre à 12:00 ».
@@ -169,24 +171,33 @@ function DescriptionField({
   );
 }
 
-/** The description of the drawing shown, as typed: plain text, its line breaks kept. Its author
- *  may change it while it is in play, in a field that takes its place. */
-function Description({ orgId, status }: { orgId: string; status: PixelStatus }) {
+/** Who drew the drawing shown, under it, on a plaque as in a museum, like the labels of the
+ *  museum: their avatar, their pseudo, then the description they gave it. Its author may change
+ *  it while it is in play, in a field under the plaque that takes its place. */
+function AuthorPlaque({ orgId, status }: { orgId: string; status: PixelStatus }) {
   const { t } = useTranslation('games');
   const [editing, setEditing] = useState(false);
-  if (editing)
-    return <DescriptionForm orgId={orgId} status={status} onDone={() => setEditing(false)} />;
   return (
-    <>
-      {status.description && <p className={styles.pixelDescription}>{status.description}</p>}
-      {status.mine && status.state === 'active' && (
-        <div>
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            {t('pixel.edit.description')}
-          </Button>
-        </div>
+    <section className={styles.section} aria-labelledby="pixel-author">
+      <h2 id="pixel-author" className="visually-hidden">
+        {t('pixel.author')}
+      </h2>
+      <div className={styles.plaque}>
+        <PlaqueAuthor author={status.author} description={editing ? null : status.description} />
+      </div>
+      {editing ? (
+        <DescriptionForm orgId={orgId} status={status} onDone={() => setEditing(false)} />
+      ) : (
+        status.mine &&
+        status.state === 'active' && (
+          <div>
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              {t('pixel.edit.description')}
+            </Button>
+          </div>
+        )
       )}
-    </>
+    </section>
   );
 }
 
@@ -278,16 +289,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             total,
           })}
         />
-        <section className={styles.section} aria-labelledby="pixel-author">
-          <h2 id="pixel-author" className={styles.sectionTitle}>
-            {t('pixel.author')}
-          </h2>
-          <p className={styles.authorLine}>
-            <PixelImage image={status.author.avatar} size={24} />
-            <span className={styles.name}>{status.author.pseudo}</span>
-          </p>
-          <Description orgId={orgId} status={status} />
-        </section>
+        <AuthorPlaque orgId={orgId} status={status} />
       </div>
       <div className={styles.pixelSide}>
         <p className={styles.label}>
