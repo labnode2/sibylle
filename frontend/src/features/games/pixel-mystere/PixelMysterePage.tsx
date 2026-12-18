@@ -24,6 +24,7 @@ import { formatDate, formatNumber } from '../../../i18n';
 import { useCelebration } from '../../../ui/Celebration';
 import { Button, Field, Icon, Segmented, uiStyles } from '../../../ui/components';
 import { Countdown, useNow } from '../../../ui/Countdown';
+import { MemberAvatar } from '../../../ui/FramedAvatar';
 import { PixelImage } from '../../../ui/PixelImage';
 import { toast } from '../../../ui/Toaster';
 import { useFormErrors } from '../../forms';
@@ -341,7 +342,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
               {status.finds.map((find) => (
                 <li key={find.member.id}>
                   <span className={styles.rank}>{find.rank}</span>
-                  <PixelImage image={find.member.avatar} size={24} />
+                  <MemberAvatar member={find.member} size={28} />
                   <span className={styles.name}>{find.member.pseudo}</span>
                 </li>
               ))}

@@ -43,12 +43,17 @@ export function FramedAvatar({
   animation,
   size,
   label,
+  compact = false,
 }: {
   image: PixelImageData;
   frame?: string | null;
   animation?: string | null;
   size: number;
   label?: string;
+  /** In a list or a ranking: the avatar keeps its place, `size` square, and a thinner frame is
+   *  drawn around it over the room it leaves, as the animations are, so that the avatars and
+   *  the pseudos of a list line up whether a member wears one or not. */
+  compact?: boolean;
 }) {
   const frameStyle = frame ? FRAMES[frame] : undefined;
   const animationStyle = animation ? ANIMATIONS[animation] : undefined;
@@ -63,8 +68,7 @@ export function FramedAvatar({
     pixels
   );
   const particle = animation ? PARTICLES[animation] : undefined;
-  if (!animationStyle) return framed;
-  return (
+  const worn = animationStyle ? (
     <span className={`${styles.animated} ${animationStyle}`}>
       {framed}
       {particle &&
@@ -72,5 +76,33 @@ export function FramedAvatar({
           <span key={index} className={particle} data-n={index} aria-hidden="true" />
         ))}
     </span>
+  ) : (
+    framed
+  );
+  if (!compact) return worn;
+  return (
+    <span className={styles.compact} style={{ width: size, height: size }}>
+      {worn}
+    </span>
+  );
+}
+
+/** A member's avatar in a list or a ranking, in the frame and with the animation of their press
+ *  card, chosen in « Ma collection ». */
+export function MemberAvatar({
+  member,
+  size,
+}: {
+  member: { avatar: PixelImageData; frame?: string | null; animation?: string | null };
+  size: number;
+}) {
+  return (
+    <FramedAvatar
+      image={member.avatar}
+      frame={member.frame}
+      animation={member.animation}
+      size={size}
+      compact
+    />
   );
 }

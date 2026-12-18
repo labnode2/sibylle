@@ -326,3 +326,41 @@
     opacity: 0;
   }
 }
+
+/* In a list or a ranking (FramedAvatar's `compact`): the avatar keeps its place in the line, and
+   its frame, thinner, spreads evenly over the room around it, as the animations do. A little room
+   on each side keeps the widest frame (the flowers', 8 px) clear of the rank and of the pseudo. */
+.compact {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-inline: 4px;
+}
+
+.compact .frame {
+  padding: 1px;
+}
+
+.compact .ink,
+.compact .indigo,
+.compact .dotted {
+  border-width: 2px;
+}
+
+/* The thinnest double line: two lines of 1 px. */
+.compact .double {
+  border-width: 3px;
+}
+
+.compact .gold {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 1px #5c3d05,
+    inset 0 0 0 1px #c99a18;
+}
+
+.compact .vine,
+.compact .floral {
+  padding: 0;
+}

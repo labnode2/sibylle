@@ -8,7 +8,7 @@ import { Link, useParams } from 'react-router';
 import { formatDate, formatNumber } from '../../i18n';
 import { Card, Laurel } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
-import { PixelImage } from '../../ui/PixelImage';
+import { MemberAvatar } from '../../ui/FramedAvatar';
 import { useCurrentSeason, useLeaderboard, type Metric, type Period } from './api';
 import styles from './leaderboard.module.css';
 
@@ -128,7 +128,7 @@ export function LeaderboardPage() {
                 >
                   <td className={styles.rank}>{row.rank}</td>
                   <th scope="row" className={styles.member}>
-                    <PixelImage image={row.member.avatar} size={32} />
+                    <MemberAvatar member={row.member} size={32} />
                     <Link to={`/o/${orgId}/membres/${row.member.id}`} className={styles.memberLink}>
                       {row.member.pseudo}
                     </Link>

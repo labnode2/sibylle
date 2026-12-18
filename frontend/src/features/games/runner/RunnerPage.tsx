@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../../i18n';
 import { Icon } from '../../../ui/components';
-import { PixelImage } from '../../../ui/PixelImage';
+import { MemberAvatar } from '../../../ui/FramedAvatar';
 import { useOrg } from '../../orgs/api';
 import { useGames } from '../api';
 import styles from '../games.module.css';
@@ -62,7 +62,7 @@ export function RunnerPage() {
                     aria-current={row.member.id === me ? 'true' : undefined}
                   >
                     <span className={styles.rank}>{row.rank}</span>
-                    <PixelImage image={row.member.avatar} size={24} />
+                    <MemberAvatar member={row.member} size={28} />
                     <span className={styles.name}>{row.member.pseudo}</span>
                     <span className={styles.score}>{formatNumber(row.score)}</span>
                   </li>

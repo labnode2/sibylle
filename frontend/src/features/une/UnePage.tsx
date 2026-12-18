@@ -30,7 +30,7 @@ import {
   Wallet,
 } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
-import { PixelImage } from '../../ui/PixelImage';
+import { MemberAvatar } from '../../ui/FramedAvatar';
 import { Shop } from '../../ui/Shop';
 import { BriefStory } from '../briefs/BriefStory';
 import { useGames } from '../games/api';
@@ -295,7 +295,7 @@ function Ranking({ orgId, front }: { orgId: string; front: FrontPage }) {
             aria-current={row.is_me ? 'true' : undefined}
           >
             <span className={styles.rank}>{row.rank}</span>
-            <PixelImage image={row.member.avatar} size={28} />
+            <MemberAvatar member={row.member} size={28} />
             <Link to={`/o/${orgId}/membres/${row.member.id}`} className={styles.topName}>
               {row.is_me ? t('you', { pseudo: row.member.pseudo }) : row.member.pseudo}
             </Link>

@@ -18,7 +18,7 @@ import { Link, useParams } from 'react-router';
 import { useCelebration } from '../../../ui/Celebration';
 import { ExternalLink, Icon } from '../../../ui/components';
 import { Flame, Streak, STREAK_SHOWN_FROM } from '../../../ui/Flame';
-import { PixelImage } from '../../../ui/PixelImage';
+import { MemberAvatar } from '../../../ui/FramedAvatar';
 import { useFormErrors } from '../../forms';
 import { useWordle, useWordleGuess, type WordleStatus } from '../api';
 import styles from '../games.module.css';
@@ -142,7 +142,7 @@ function Ranking({ rows }: { rows: RankingRow[] }) {
               aria-current={row.is_me ? 'true' : undefined}
             >
               <span className={styles.rank}>{row.rank}</span>
-              <PixelImage image={row.member.avatar} size={24} />
+              <MemberAvatar member={row.member} size={28} />
               <span className={wordle.player}>
                 {row.member.pseudo}
                 <Streak value={row.streak} label={t('wordle.streak', { days: row.streak })} />

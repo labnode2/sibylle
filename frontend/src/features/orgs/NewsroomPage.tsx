@@ -11,7 +11,7 @@ import { Link, useParams } from 'react-router';
 import type { Org } from '../../api/types';
 import { Chip, CountBadge, countedName, Icon } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
-import { FramedAvatar } from '../../ui/FramedAvatar';
+import { MemberAvatar } from '../../ui/FramedAvatar';
 import { PixelImage } from '../../ui/PixelImage';
 import { useMembers, useReports, type Role } from '../admin/api';
 import { useMe } from '../auth/api';
@@ -217,12 +217,7 @@ export function NewsroomPage() {
         <ul className={styles.directory}>
           {sorted.map((member) => (
             <li key={member.id} className={styles.line}>
-              <FramedAvatar
-                image={member.avatar}
-                frame={member.frame ?? null}
-                animation={member.animation ?? null}
-                size={32}
-              />
+              <MemberAvatar member={member} size={32} />
               <Link to={`/o/${orgId}/membres/${member.id}`} className={styles.member}>
                 {member.id === me ? t('newsroom.you', { pseudo: member.pseudo }) : member.pseudo}
               </Link>
