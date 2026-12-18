@@ -17,8 +17,9 @@ describe('MuseumBuilding', () => {
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).toHaveAttribute('viewBox', `0 0 ${BUILDING[0].length} ${BUILDING.length}`);
     expect(svg).toHaveAttribute('shape-rendering', 'crispEdges');
-    // Two screen pixels per pixel by default.
-    expect(svg).toHaveAttribute('width', String(2 * BUILDING[0].length));
+    // One screen pixel per pixel by default: 32 × 32 on screen.
+    expect(svg).toHaveAttribute('width', '32');
+    expect(svg).toHaveAttribute('height', '32');
     expect(svg?.querySelectorAll('rect').length).toBeGreaterThan(0);
   });
 

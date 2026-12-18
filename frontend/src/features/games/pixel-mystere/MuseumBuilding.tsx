@@ -1,9 +1,9 @@
 // Pixel mystère's museum as its way in shows it (card #110): the front of a classical temple in
-// colour, 32 × 32 pixels drawn two screen pixels each. An ochre pediment outlined in dark with a
-// light rose window, the cream band of its sign, four cream columns, mauve walls with two
-// arched windows on either side of an ochre double door, a low ochre wing with a window on each
-// side and two grey steps. Light comes from the left: the right side of each column and door leaf
-// is shaded.
+// colour, 32 × 32 pixels shown at 32 × 32 screen pixels, one each. An ochre pediment outlined in
+// dark with a light rose window, the cream band of its sign, four cream columns, mauve walls with
+// two arched windows on either side of an ochre double door, a low ochre wing with a window on
+// each side and two grey steps. Light comes from the left: the right side of each column and door
+// leaf is shaded.
 // No background: the link's own surface shows through.
 
 export const COLORS = {
@@ -82,7 +82,7 @@ const DRAWN = runs(BUILDING);
 
 /** The museum, `size` pixels wide: a multiple of 32 keeps it sharp. It says nothing to screen
  *  readers, the museum's name beside it does. */
-export function MuseumBuilding({ size = 2 * WIDTH }: { size?: number }) {
+export function MuseumBuilding({ size = WIDTH }: { size?: number }) {
   return (
     <svg
       width={size}

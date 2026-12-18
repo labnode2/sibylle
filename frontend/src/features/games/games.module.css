@@ -516,13 +516,13 @@
   resize: vertical;
 }
 
-/* Pixel mystère's museum. The way in, under the drawing and who found it: the building, right on
-   the link's surface with no paint behind it, its name, what is inside. */
+/* Pixel mystère's museum. The way in, under the drawing and who found it: the building at 32 × 32
+   px, right on the link's surface with no paint behind it, its name, what is inside. */
 .museumEntry {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 14px 6px 6px;
+  padding: 6px 14px 6px 10px;
   border: 2px solid var(--ink);
   box-shadow: 4px 4px 0 var(--shadow);
   background: var(--surface);
