@@ -16,4 +16,4 @@ images:
   - name: registry.labnode.ovh/sibylle/backend
     newTag: sha-e6b7a32
   - name: registry.labnode.ovh/sibylle/web
-    newTag: sha-d12f662
+    newTag: sha-ebe443d
