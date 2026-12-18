@@ -1,5 +1,7 @@
 // Pixel mystère's page once more than half of the newsroom found: the countdown turns red and a
-// line under it says why its end came forward; otherwise neither.
+// line under it says why its end came forward; otherwise neither. Beside the drawing, the time
+// left comes first, the gain over it, and the word's shape and the pixels shown after its end's
+// date (card #126).
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +85,20 @@ describe('PixelMysterePage', () => {
     expect(why.className).toMatch(/rushed/);
     // Right under the countdown, before the date of the end.
     expect(timer.nextElementSibling).toBe(why);
+  });
+
+  it('shows the time left first, then the word and the pixels shown', () => {
+    const timer = open(false);
+    const gain = screen.getByRole('status', { name: /^TROUVE MAINTENANT/ });
+    const end = screen.getByText(/^FIN LE .*, SAUF SI TOUT LE MONDE TROUVE AVANT$/);
+    const shape = screen.getByText(/^4\sLETTRES43\sPIXELS DÉVOILÉS SUR 256$/);
+    const follows = (a: Element, b: Element) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(gain, timer)).toBe(true);
+    expect(follows(timer, end)).toBe(true);
+    expect(follows(end, shape)).toBe(true);
+    // Nothing of the column above the gain and the countdown.
+    expect(gain.parentElement?.firstElementChild).toBe(gain);
   });
 
   it('keeps the usual countdown otherwise', () => {

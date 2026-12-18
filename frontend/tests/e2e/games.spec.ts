@@ -128,6 +128,10 @@ test('Pixel mystère: drawn, guessed in order, ended both ways', async ({ browse
     camiPage.getByRole('timer', { name: 'Temps restant avant la fin du dessin' }),
   ).toBeVisible();
   await expect(camiPage.getByText(/^FIN LE .+, SAUF SI TOUT LE MONDE TROUVE AVANT$/)).toBeVisible();
+  // The time left first, then the word's shape and the pixels shown under it (card #126).
+  const timer = await camiPage.getByRole('timer').boundingBox();
+  const shape = await camiPage.getByText(/4\sLETTRES.*PIXELS? DÉVOILÉS? SUR 256/).boundingBox();
+  expect(timer!.y + timer!.height).toBeLessThan(shape!.y);
   await camiPage.getByLabel('TA PROPOSITION').fill('thé');
   await camiPage.getByRole('button', { name: 'Proposer' }).click();
   await expect(notes(camiPage)).toContainText("« thé » : ce n'est pas ça.");

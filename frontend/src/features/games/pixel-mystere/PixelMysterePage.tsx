@@ -1,12 +1,13 @@
 // Pixel mystère, from top to bottom. Under the intro, a word saying so in a week the editor left
 // it out of (US12), when only the last drawing shows, with its word, once it ended. Then the
 // drawing as far as it shows, who drew it right under it and the description they gave it, if
-// any (no secret, even in play: plain text, its line breaks kept), and beside it its number of
-// letters, spaces, hyphens and apostrophes, my guesses left today, who found and in what order,
-// the word at the end. Who drew it and their description hang under the drawing on a plaque, as
-// in a museum (AuthorPlaque). A drawing under way counts down to its end, in red with a word
-// saying why once more than half of the newsroom found and the end came forward; once ended, it
-// says when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
+// any (no secret, even in play: plain text, its line breaks kept), and beside it, at the top, the
+// time left while it is under way, then its number of letters, spaces, hyphens and apostrophes
+// and the pixels shown (card #126), my guesses left today, who found and in what order, the word
+// at the end. Who drew it and their description hang under the drawing on a plaque, as in a
+// museum (AuthorPlaque). A drawing under way counts down to its end, in red with a word saying
+// why once more than half of the newsroom found and the end came forward; once ended, it says
+// when the next one starts. Finding the word plays the burst of a win. Whoever sees the whole
 // drawing in play, having found or drawn it, switches above it between « Actuel », the drawing as
 // the others see it, the first, and « Révélé ». Its author may change its description there, the
 // only thing that still changes once pixels show. Under the drawing and who found it, for
@@ -292,14 +293,8 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
         <AuthorPlaque orgId={orgId} status={status} />
       </div>
       <div className={styles.pixelSide}>
-        <p className={styles.label}>
-          {wordShape(t, status)}
-          <br />
-          {t('pixel.shown', {
-            shown: formatNumber(status.revealed_count),
-            total: formatNumber(total),
-          })}
-        </p>
+        {/* The time left first, with what finding now pays over it; then the word's shape and
+            the pixels shown (card #126). */}
         <GainNow status={status} />
         {status.state === 'active' && status.ends_at && (
           <>
@@ -312,6 +307,14 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
             </p>
           </>
         )}
+        <p className={styles.label}>
+          {wordShape(t, status)}
+          <br />
+          {t('pixel.shown', {
+            shown: formatNumber(status.revealed_count),
+            total: formatNumber(total),
+          })}
+        </p>
         {status.words && (
           <p className={styles.word}>
             {t('pixel.word', { count: status.words.length, word: status.words.join(' · ') })}
