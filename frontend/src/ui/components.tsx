@@ -149,7 +149,8 @@ export type SegmentOption<T extends string> = { value: T; label: ReactNode };
 
 /** Joined choices in a 2 px frame, the chosen one in ink (canvas G-Créer « TYPE »,
  *  G-Classement « LAURIERS / PRONOS GAGNÉS »). `tabs` draws them as underlined words.
- *  `disabled` greys them all; `describedBy` says why. */
+ *  `disabled` greys them all; `describedBy` says why. `stacked`: one under the other on a
+ *  computer, in a page's side column (« Articles »), side by side on a phone. */
 export function Segmented<T extends string>({
   label,
   options,
@@ -159,6 +160,7 @@ export function Segmented<T extends string>({
   mode = 'pressed',
   disabled = false,
   describedBy,
+  stacked = false,
 }: {
   label: string;
   options: SegmentOption<T>[];
@@ -168,10 +170,13 @@ export function Segmented<T extends string>({
   mode?: 'pressed' | 'radio';
   disabled?: boolean;
   describedBy?: string;
+  stacked?: boolean;
 }) {
   return (
     <div
-      className={variant === 'tabs' ? styles.tabs : styles.segmented}
+      className={
+        variant === 'tabs' ? styles.tabs : cx(styles.segmented, stacked && styles.segmentedStacked)
+      }
       role={mode === 'radio' ? 'radiogroup' : 'group'}
       aria-label={label}
       aria-describedby={describedBy}
@@ -192,6 +197,56 @@ export function Segmented<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** « ‹ » and « › », to go from one page of a list to the next (« Articles », la une's « En
+ *  bref »): greyed at either end; `badge` counts what waits on the next pages. */
+export function Pager({
+  label,
+  previousLabel,
+  nextLabel,
+  hasPrevious,
+  hasNext,
+  onPrevious,
+  onNext,
+  badge,
+  className,
+}: {
+  label: string;
+  previousLabel: string;
+  nextLabel: string;
+  hasPrevious: boolean;
+  hasNext: boolean;
+  onPrevious: () => void;
+  onNext: () => void;
+  badge?: { count: number; label: string };
+  className?: string;
+}) {
+  return (
+    <nav className={cx(styles.pager, className)} aria-label={label}>
+      <button
+        type="button"
+        className={styles.pagerButton}
+        aria-label={previousLabel}
+        title={previousLabel}
+        disabled={!hasPrevious}
+        onClick={onPrevious}
+      >
+        <Icon name="chevronLeft" size={12} />
+      </button>
+      <button
+        type="button"
+        className={styles.pagerButton}
+        aria-label={countedName(nextLabel, badge) ?? nextLabel}
+        title={nextLabel}
+        disabled={!hasNext}
+        onClick={onNext}
+      >
+        <Icon name="chevronRight" size={12} />
+        {badge && <CountBadge {...badge} />}
+      </button>
+    </nav>
   );
 }
 

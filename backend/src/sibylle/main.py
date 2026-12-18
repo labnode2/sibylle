@@ -13,6 +13,7 @@ from sibylle.api.request_log import RequestLogMiddleware
 from sibylle.api.routes import (
     auth,
     bets,
+    briefs,
     coins,
     collection,
     content,
@@ -106,6 +107,7 @@ def create_app() -> FastAPI:
         invitations,
         front_page,
         pronos,
+        briefs,
         discussion,
         bets,
         results,

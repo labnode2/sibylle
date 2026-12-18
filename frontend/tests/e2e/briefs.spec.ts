@@ -1,0 +1,94 @@
+// Briefs (« brèves »): the editor writes one from « Articles » (choosing « Brèves »), with an
+// image and the « En fond » presentation; published after the prono, it runs as la une's
+// headline for the readers, who read it whole on its page; deleted, it leaves la une and the list.
+import { expect, test } from '@playwright/test';
+
+import {
+  createNewsroom,
+  invitationPath,
+  joinWith,
+  newPerson,
+  notes,
+  orgIdOf,
+  publishProno,
+  resetClock,
+} from './helpers';
+
+test.beforeEach(resetClock);
+test.afterEach(resetClock);
+
+// A 1×1 PNG: the server re-encodes it as WebP.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('a brief on la une', async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const ines = await newPerson(browser, testInfo, 'Inès');
+  await createNewsroom(ines, 'Sophia Office', 'Inès');
+  const orgId = orgIdOf(ines);
+  const invitation = await invitationPath(ines);
+  const cami = await newPerson(browser, testInfo, 'Camille', invitation);
+  await joinWith(cami, 'Cami');
+  await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
+  await publishProno(ines, orgId, { question: 'Qui gagne le baby-foot ?' });
+
+  // Inès writes a brief from « Articles ».
+  await ines
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('link', { name: /^(LES )?ARTICLES(,|$)/ })
+    .click();
+  // « Articles » opens on the pronos: Inès chooses the briefs.
+  await expect(ines.getByRole('link', { name: 'Nouveau prono' })).toBeVisible();
+  await ines.getByRole('button', { name: 'Brèves' }).click();
+  await ines.getByRole('link', { name: 'Nouvelle brève' }).click();
+  await expect(ines.getByRole('heading', { name: 'Nouvelle brève' })).toBeVisible();
+  await ines.getByText('En fond', { exact: true }).click();
+  await expect(ines.getByRole('radio', { name: /En fond/ })).toBeChecked();
+  await ines.getByLabel('IMAGE (FACULTATIF)').setInputFiles({
+    name: 'machine.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  const preview = ines.getByRole('region', { name: 'APERÇU À LA UNE' });
+  await expect(preview.locator('img')).toHaveAttribute('src', /\/uploads\//);
+  await ines.getByLabel('TITRE', { exact: true }).fill('La machine à café est réparée');
+  await ines.getByLabel('SOUS-TITRE (FACULTATIF)').fill('Après trois semaines de panne');
+  await ines.getByLabel('TEXTE (FACULTATIF)').fill('Le premier café est offert.');
+  await expect(
+    preview.getByRole('heading', { name: 'La machine à café est réparée' }),
+  ).toBeVisible();
+  await ines.getByRole('button', { name: 'Publier la brève' }).click();
+  await expect(notes(ines)).toContainText('Brève publiée.');
+  await expect(
+    ines.getByRole('heading', { level: 1, name: 'La machine à café est réparée' }),
+  ).toBeVisible();
+
+  // Cami finds it as la une's headline, the prono after it, and reads it on its page.
+  await cami.goto(`/o/${orgId}`);
+  const headline = cami.getByRole('region', { name: 'À la une' });
+  await expect(headline).toContainText('À LA UNE · BRÈVE · PAR INÈS');
+  await expect(headline).toContainText('Après trois semaines de panne');
+  await expect(
+    cami.getByRole('link', { name: /Qui gagne le baby-foot/ }).filter({ visible: true }),
+  ).toBeVisible();
+  await headline.getByRole('link', { name: 'Lire la brève' }).click();
+  await expect(cami.getByText('Le premier café est offert.')).toBeVisible();
+  await expect(cami.getByRole('link', { name: 'Modifier' })).toHaveCount(0);
+  await expect(cami.getByRole('button', { name: 'Supprimer la brève' })).toHaveCount(0);
+
+  // Inès deletes it: it leaves the list and la une, where the prono runs again.
+  await ines.getByRole('button', { name: 'Supprimer la brève' }).click();
+  await ines.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(ines.getByText("Aucune brève pour l'instant.")).toBeVisible();
+  await expect(ines.getByRole('button', { name: 'Brèves' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await cami.goto(`/o/${orgId}`);
+  await expect(cami.getByRole('article', { name: 'À la une' })).toContainText(
+    'Qui gagne le baby-foot ?',
+  );
+  await expect(cami.getByText('La machine à café est réparée')).toHaveCount(0);
+});

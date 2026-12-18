@@ -272,7 +272,7 @@ function Puzzle({ orgId, status, on }: { orgId: string; status: PixelStatus; on:
     <div className={styles.pixel}>
       <div className={styles.pixelDrawing}>
         {status.masked != null && (
-          <div className={styles.pixelView}>
+          <div className={uiStyles.segmentedSwitch}>
             <Segmented
               label={t('pixel.view.label')}
               options={VIEWS.map((value) => ({ value, label: t(`pixel.view.${value}`) }))}

@@ -90,7 +90,7 @@ async def test_a_cancelled_prono_is_deleted(
         assert await listed(who.client, org.id) == [kept["id"]]
         assert await listed(who.client, org.id, "resolved", "cancelled") == []
     front = await cami.client.get(f"/api/orgs/{org.id}/front-page")
-    assert front.json()["headline"]["id"] == kept["id"] and prono["id"] not in front.text
+    assert front.json()["headline"]["prono"]["id"] == kept["id"] and prono["id"] not in front.text
     assert await on(cami, org.id) == {kept["id"]: ("open", 1)}
 
     # The ledger keeps every entry: the same history, the refund included, and the same balance.

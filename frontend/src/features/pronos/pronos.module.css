@@ -4,11 +4,66 @@
   gap: 18px;
 }
 
+/* The head of « Articles »: its title, then « Nouveau prono » or « Nouvelle brève ». */
 .top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px 24px;
+}
+
+/* Under it, the choice between pronos and briefs, then the pronos' filters and the list; on a
+   computer two columns, as la une and the press card: the choice at the left, a rule, the
+   filters and the list at the right. */
+.listColumns,
+.listSide,
+.listMain {
   display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .listColumns {
+    display: grid;
+    grid-template-columns: minmax(220px, 260px) minmax(0, 1fr);
+    /* Both as tall as the list: the rule runs down beside it. */
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .listSide {
+    padding-right: 32px;
+    border-right: 1px solid var(--ink);
+  }
+
+  .listMain {
+    padding-left: 32px;
+  }
+}
+
+/* Above the list: the pronos' filters, then « ‹ » and « › » at the right end, five at a time. */
+.listBar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 16px;
+}
+
+.pager {
+  margin-left: auto;
+}
+
+/* The notifications waiting on the pronos: in paper on the chosen choice's ink. */
+.kindBadge {
+  margin-left: 6px;
+}
+
+[aria-pressed='true'] > span > .kindBadge {
+  background: var(--on-ink);
+  color: var(--ink);
 }
 
 .back {
@@ -542,6 +597,57 @@
   padding: 14px;
   color: var(--ink);
   text-decoration: none;
+}
+
+/* The briefs of « Articles » by day: the day in the middle of a rule, then its briefs. */
+.days,
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.days {
+  gap: 24px;
+}
+
+.dayRule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font: 600 11px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.dayRule::before,
+.dayRule::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--ink);
+}
+
+/* A brief of « Articles »: its thumbnail at the left of its text. */
+.briefItem {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.briefThumb {
+  display: block;
+  width: 72px;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.briefItemText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 /* The kicker, and the notifications waiting on the prono at its right. */

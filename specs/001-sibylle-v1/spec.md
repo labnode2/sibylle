@@ -402,7 +402,8 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 
 **La une**
 
-- **FR-080**: La une DOIT afficher, dans l'ordre : le prono ouvert dont la clôture est la plus proche, les autres pronos ouverts, les pronos à désigner (pour les journalistes), les derniers résultats, le haut du classement, les jeux de la semaine, le mot de la rédaction en chef.
+- **FR-080**: La une DOIT afficher, dans l'ordre : les articles (pronos ouverts et brèves) du plus récemment publié au plus ancien, le premier en titre principal, les pronos à désigner (pour les journalistes), les derniers résultats, le haut du classement, les jeux de la semaine, le mot de la rédaction en chef. Un prono quitte la une à sa clôture ; une brève n'a pas de fin et en sort quand de plus récents la repoussent.
+- **FR-082**: Les journalistes et la rédaction en chef DOIVENT pouvoir publier, modifier et supprimer une brève (court article) : une image, un titre, un sous-titre et un texte (seul le titre est obligatoire), et une présentation parmi trois (image en tête, image à côté, image en fond). Les lecteur·rices les lisent sur la une et dans « Articles » (l'ancien onglet « Pronos »), qui les range sous le filtre « Brèves ».
 - **FR-081**: Chaque membre DOIT pouvoir réagir à un prono avec un jeu fixe de réactions rapides, et en discuter (FR-140 à FR-143).
 
 **Profil et collection**

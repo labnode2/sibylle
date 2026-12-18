@@ -86,7 +86,7 @@ test('a bet shows up live, then the prono closes', async ({ browser }, testInfo)
   await joinWith(cami, 'Cami');
   await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
   // Its name may end with the count of the notifications waiting.
-  await cami.getByRole('link', { name: /^(LES )?PRONOS(,|$)/ }).click();
+  await cami.getByRole('link', { name: /^(LES )?ARTICLES(,|$)/ }).click();
   await cami.getByRole('link', { name: /Qui gagnera le derby/ }).click();
   await cami.getByRole('button', { name: /OGC Nice/ }).click();
   // The stake typed in: the pot shown follows it.

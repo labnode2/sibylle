@@ -692,12 +692,82 @@ class LatestResult(BaseModel):
     my_payout: int | None
 
 
+# The briefs of la une (« brèves »)
+
+# Image above the text, beside it, or behind the title and the subtitle.
+BriefLayout = Literal["top", "side", "cover"]
+BriefTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+BriefSubtitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
+BriefText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+class BriefIn(BaseModel):
+    title: BriefTitle
+    subtitle: BriefSubtitle | None = None
+    description: BriefText | None = None
+    image_id: uuid.UUID | None = None
+    layout: BriefLayout = "top"
+
+
+class BriefPatch(BaseModel):
+    """Only what changes; null clears the subtitle, the text or the image."""
+
+    title: BriefTitle | None = None
+    subtitle: BriefSubtitle | None = None
+    description: BriefText | None = None
+    image_id: uuid.UUID | None = None
+    layout: BriefLayout | None = None
+
+
+class BriefOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    subtitle: str | None
+    # As typed: line breaks kept.
+    description: str | None
+    layout: BriefLayout
+    # The upload behind `image_url`, for the edit form.
+    image_id: uuid.UUID | None
+    image_url: str | None
+    created_by: MemberPublic
+    published_at: datetime
+    updated_at: datetime
+    # The newsroom (journalists and the editor) edits and deletes it.
+    can_edit: bool
+
+
+class BriefList(BaseModel):
+    items: list[BriefOut]
+    next_cursor: str | None
+
+
+class FrontPronoStory(BaseModel):
+    """An open prono among the stories of la une."""
+
+    type: Literal["prono"]
+    published_at: datetime
+    prono: FrontProno
+
+
+class FrontBriefStory(BaseModel):
+    """A brief among the stories of la une."""
+
+    type: Literal["brief"]
+    published_at: datetime
+    brief: BriefOut
+
+
+FrontStory = Annotated[FrontPronoStory | FrontBriefStory, Field(discriminator="type")]
+
+
 class FrontPage(BaseModel):
     """La une, its blocks in the spec's order."""
 
-    headline: FrontProno | None
-    open: list[FrontProno]
-    # Every open prono the member sees, the headline included.
+    # The open pronos and the briefs, the most recently published first: the first one runs as
+    # the headline, the next ones beside the games and in « En bref ».
+    headline: FrontStory | None
+    stories: list[FrontStory]
+    # Every open prono the member sees, on la une or not.
     open_count: int
     # Journalists and the editor only; None for a reader.
     to_designate: list[PronoSummary] | None

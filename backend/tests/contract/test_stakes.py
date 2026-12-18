@@ -124,8 +124,8 @@ async def test_the_shares_are_those_of_the_laurels_staked(
     assert shares(detail) == [("Nice", 1, 30, 75), ("Monaco", 1, 10, 25)]
     # La une's gauge draws the same split.
     page = (await cami.client.get(f"/api/orgs/{org.id}/front-page")).json()
-    assert page["headline"]["id"] == prono["id"]
-    assert shares(page["headline"]) == shares(detail)
+    assert page["headline"]["prono"]["id"] == prono["id"]
+    assert shares(page["headline"]["prono"]) == shares(detail)
 
 
 async def test_few_people_staking_much_outweigh_many_staking_little(

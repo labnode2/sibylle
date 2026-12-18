@@ -94,6 +94,12 @@
   border-bottom: 1px solid var(--ink);
 }
 
+/* A brief as the headline: the same room as a prono's. */
+.leadBrief {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--ink);
+}
+
 .leadTitle {
   font: 800 29px/1.04 var(--font-text);
   letter-spacing: -0.025em;
@@ -410,9 +416,18 @@
   margin-top: 16px;
 }
 
-.briefsTitle {
+/* « EN BREF », and « ‹ » « › » at the right end when there are more than five stories. */
+.briefsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
   padding-top: 10px;
   border-top: 2px solid var(--ink);
+}
+
+.briefsTitle {
   font: 700 12px/1 var(--font-mono);
   letter-spacing: 0.08em;
 }
@@ -450,6 +465,11 @@
 
   .lead {
     gap: 14px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .leadBrief {
     padding: 0;
     border-bottom: 0;
   }
@@ -530,5 +550,10 @@
 
   .briefs {
     margin-top: 0;
+  }
+
+  /* « En bref » four at a time: one row. */
+  .briefGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

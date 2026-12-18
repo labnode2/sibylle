@@ -1,0 +1,508 @@
+/* A brief in its three presentations (« En tête », « À côté », « En fond ») and four sizes (la
+   une's headline, a card of « En bref » or of the list, the small one beside the games, its own
+   page). Square edges and rules, as the rest of the gazette. */
+.story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kicker {
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--indigo);
+}
+
+.title {
+  margin: 0;
+  font: 700 17px/1.12 var(--font-text);
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.titleLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole story opens the brief; what is under the text stays clickable on its own. */
+.titleLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.linked:hover .title {
+  text-decoration: underline;
+}
+
+.titleLink:focus-visible {
+  outline: none;
+}
+
+.linked:has(.titleLink:focus-visible) {
+  outline: 2px solid var(--indigo);
+  outline-offset: 4px;
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-top: 4px;
+}
+
+.subtitle {
+  margin: 0;
+  font: 500 14px/1.35 var(--font-text);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* Outside its page, a few lines of the text, then an ellipsis. */
+.text {
+  margin: 0;
+  font: 400 14px/1.45 var(--font-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media {
+  overflow: hidden;
+  background: var(--grey);
+}
+
+/* « En tête »: the image above, in 16:9. */
+.top .media {
+  aspect-ratio: 16 / 9;
+}
+
+/* « À côté »: the image at the left of the text. */
+.side:not(.noImage) {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+.side .media {
+  aspect-ratio: 1;
+}
+
+/* « En fond »: the title and the subtitle on the image, darkened towards them; without an image,
+   on an ink plate. */
+.coverBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 190px;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.coverBox .image {
+  position: absolute;
+  inset: 0;
+}
+
+.overlay {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.coverBox:has(.image) {
+  color: #fff;
+}
+
+.coverBox:has(.image) .overlay {
+  padding-top: 48px;
+  background: linear-gradient(to top, rgb(10 11 25 / 0.88), rgb(10 11 25 / 0.55) 60%, transparent);
+}
+
+.coverBox .kicker,
+.coverBox .subtitle {
+  color: inherit;
+}
+
+.coverBox .kicker {
+  opacity: 0.85;
+}
+
+.coverBox .subtitle {
+  opacity: 0.92;
+}
+
+.noImage .coverBox {
+  min-height: 0;
+}
+
+/* A card (« En bref », four in a row on a computer): the thumbnail takes two fifths of its column,
+   so that a narrow column leaves its title room. */
+.card.side:not(.noImage) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+/* The small one beside the games: its title alone, a thumbnail beside it. */
+.mini {
+  gap: 8px;
+}
+
+.mini.side:not(.noImage) {
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.mini .coverBox {
+  min-height: 120px;
+}
+
+.mini .overlay {
+  padding: 10px;
+}
+
+.mini .coverBox:has(.image) .overlay {
+  padding-top: 32px;
+}
+
+/* La une's headline. */
+.lead {
+  gap: 14px;
+}
+
+.lead .title {
+  font: 800 29px/1.04 var(--font-text);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.lead .subtitle {
+  font: 400 18px/1.4 var(--font-text);
+}
+
+.lead .text {
+  font-size: 16px;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+.lead .body {
+  gap: 10px;
+}
+
+.lead.side:not(.noImage) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+
+.lead.side .media {
+  aspect-ratio: 4 / 5;
+}
+
+.lead .coverBox {
+  min-height: 300px;
+}
+
+.lead .overlay {
+  gap: 10px;
+  padding: 20px;
+}
+
+.lead .coverBox:has(.image) .overlay {
+  padding-top: 96px;
+}
+
+.lead .coverBox .subtitle {
+  font-size: 17px;
+}
+
+/* Its own page: the whole text. */
+.page {
+  gap: 16px;
+}
+
+.page .title {
+  font: 800 32px/1.04 var(--font-text);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.page .subtitle {
+  font: 400 19px/1.4 var(--font-text);
+}
+
+.page .text {
+  font-size: 17px;
+  line-height: 1.6;
+  display: block;
+  overflow: visible;
+  max-width: 38em;
+}
+
+.page .body {
+  gap: 12px;
+}
+
+.page.side:not(.noImage) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+}
+
+.page.side .media {
+  aspect-ratio: 4 / 5;
+}
+
+.page .coverBox {
+  min-height: 340px;
+}
+
+.page .overlay {
+  gap: 10px;
+  padding: 20px;
+}
+
+.page .coverBox:has(.image) .overlay {
+  padding-top: 120px;
+}
+
+@media (min-width: 1024px) {
+  .kicker {
+    font-size: 12px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .side:not(.noImage) {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .coverBox {
+    min-height: 220px;
+  }
+
+  .lead .title {
+    font-size: 52px;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  .lead .subtitle {
+    font-size: 20px;
+  }
+
+  .lead .text {
+    font-size: 17px;
+  }
+
+  .lead.side:not(.noImage) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .lead .coverBox {
+    min-height: 440px;
+  }
+
+  .lead .overlay {
+    padding: 28px;
+  }
+
+  .lead .coverBox .subtitle {
+    font-size: 20px;
+  }
+
+  .page .title {
+    font-size: 56px;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  .page .subtitle {
+    font-size: 22px;
+  }
+
+  .page .text {
+    font-size: 18px;
+  }
+
+  .page.side:not(.noImage) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 32px;
+  }
+
+  .page .coverBox {
+    min-height: 480px;
+  }
+
+  .page .overlay {
+    padding: 32px;
+  }
+}
+
+/* The form's choice of presentation: three cards, each with its drawing; the chosen one in ink. */
+.layouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.layoutChoice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 2px solid var(--rule);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.layoutChoice:hover {
+  border-color: var(--ink);
+}
+
+.layoutChoice:has(.layoutInput:checked) {
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.layoutChoice:has(.layoutInput:focus-visible) {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+/* The radio stays for the keyboard and screen readers; the card shows the choice. */
+.layoutInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.layoutName {
+  font: 700 14px/1.1 var(--font-text);
+}
+
+.layoutHint {
+  font: 500 10px/1.3 var(--font-mono);
+  color: var(--ink-2);
+}
+
+.sketch {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-width: 96px;
+}
+
+.sketchImage {
+  background: var(--mist);
+}
+
+.sketchLines {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.sketchLines span {
+  display: block;
+  height: 4px;
+  background: var(--ink);
+}
+
+.sketchLines span:first-child {
+  height: 6px;
+}
+
+.sketchLines span:last-child {
+  width: 60%;
+}
+
+.sketch_top {
+  grid-template-rows: 3fr 2fr;
+}
+
+.sketch_side {
+  grid-template-columns: 2fr 3fr;
+}
+
+.sketch_cover {
+  position: relative;
+  grid-template: 1fr / 1fr;
+}
+
+.sketch_cover > * {
+  grid-area: 1 / 1;
+}
+
+.sketch_cover .sketchLines {
+  justify-content: flex-end;
+  padding: 6px;
+}
+
+.sketch_cover .sketchLines span {
+  background: #fff;
+}
+
+.layoutChoice:has(.layoutInput:checked) .sketchImage {
+  background: var(--indigo);
+}
+
+/* The preview, as la une shows it. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0 4px;
+  border-top: 2px solid var(--ink);
+}
+
+.previewTitle {
+  margin: 0;
+  font: 700 12px/1 var(--font-mono);
+  letter-spacing: 0.08em;
+}
+
+/* Its page: the date under the brief, then « Modifier » and « Supprimer la brève ». */
+.pageMeta {
+  font: 500 12px/1.4 var(--font-mono);
+  letter-spacing: 0.03em;
+  color: var(--ink-2);
+}

@@ -36,6 +36,8 @@ import { MembersPage } from '../features/admin/MembersPage';
 import { OrgSettingsPage } from '../features/admin/OrgSettingsPage';
 import { ParametersPage } from '../features/admin/ParametersPage';
 import { ReportsPage } from '../features/admin/ReportsPage';
+import { BriefPage } from '../features/briefs/BriefPage';
+import { CreateBriefPage, EditBriefPage } from '../features/briefs/BriefFormPage';
 import { CollectionPage } from '../features/collection/CollectionPage';
 import { LeaderboardPage } from '../features/leaderboard/LeaderboardPage';
 import { CreatePronoPage, EditPronoPage } from '../features/pronos/CreatePronoPage';
@@ -190,6 +192,10 @@ export const routes: RouteObject[] = [
           { path: 'pronos/nouveau', element: <CreatePronoPage />, handle: { bare: true } },
           { path: 'pronos/:pronoId', element: <PronoPage /> },
           { path: 'pronos/:pronoId/modifier', element: <EditPronoPage />, handle: { bare: true } },
+          // The briefs of la une, listed with the pronos in « Articles ».
+          { path: 'breves/nouvelle', element: <CreateBriefPage />, handle: { bare: true } },
+          { path: 'breves/:briefId', element: <BriefPage /> },
+          { path: 'breves/:briefId/modifier', element: <EditBriefPage />, handle: { bare: true } },
           { path: 'classement', element: <LeaderboardPage /> },
           { path: 'profil', element: <PressCardPage /> },
           { path: 'profil/carte', element: <CardEditorPage /> },

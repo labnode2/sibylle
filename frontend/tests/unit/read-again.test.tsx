@@ -57,7 +57,7 @@ vi.mock('../../src/features/une/api', async (importOriginal) => ({
   useFrontPage: () => ({
     data: {
       headline: null,
-      open: [],
+      stories: [],
       open_count: 0,
       to_designate: null,
       latest_results: [],

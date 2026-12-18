@@ -42,7 +42,7 @@ test('la une, a proposal and a reaction', async ({ browser }, testInfo) => {
   await joinWith(cami, 'Cami');
   await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
 
-  // The prono closing first is the headline; the other one follows.
+  // The latest prono is the headline; the other one follows.
   await publishProno(ines, orgId, {
     question: 'Qui gagne le baby-foot ?',
     closes_at: new Date(Date.now() + 3 * DAY).toISOString(),
@@ -84,12 +84,18 @@ test('la une, a proposal and a reaction', async ({ browser }, testInfo) => {
   await expect(cami.getByRole('timer')).toBeVisible();
   await expect(cami.getByText('En attente', { exact: false })).toHaveCount(0);
 
-  // A reaction on the headline's page reaches Inès's screen; a second press takes it back.
+  // The proposal, published last, now runs as the headline; the coffee prono follows in
+  // « En bref ». A reaction on its page reaches Inès's screen; a second press takes it back.
   await openFollowing(ines, `/o/${orgId}/pronos/${coffee.id}`, `prono:${coffee.id}`);
   await cami.goto(`/o/${orgId}`);
+  await expect(
+    cami
+      .getByRole('article', { name: 'À la une' })
+      .getByRole('link', { name: 'Le pot de vendredi aura-t-il lieu ?' }),
+  ).toBeVisible();
   await cami
-    .getByRole('article', { name: 'À la une' })
-    .getByRole('link', { name: 'Je pronostique' })
+    .getByRole('link', { name: /Combien de cafés jeudi/ })
+    .first()
     .click();
   const camiReactions = cami.getByRole('group', { name: 'Réactions' });
   const inesReactions = ines.getByRole('group', { name: 'Réactions' });

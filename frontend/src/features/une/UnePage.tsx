@@ -1,14 +1,18 @@
 // La une (canvas B-Accueil on a phone, B-Web-Accueil on a computer). On a phone: the number and
 // date of the edition with my laurels, the newspaper's title, the edition and its readers, then
-// the prono closing first with its gauge, a brief beside the games, the month's ranking and the
-// other briefs. On a computer the title and the navigation come from the frame; the prono runs
-// large beside the ranking and the games, and « En bref » closes the page. The blocks keep the
-// spec's order (FR-080): pronos, what waits for a result (journalists), results, ranking, games,
-// then the editor's note. A week without a game (US12) has no games block at all. In a browser's
-// tab, « Installer l'appli » sits beside the newsroom's card, or below it when there is no room.
+// the latest story (an open prono with its gauge, or a brief in its presentation), the next one
+// beside the games, the month's ranking and the other stories. On a computer the title and the
+// navigation come from the frame; the headline runs large beside the ranking and the games, and
+// « En bref » closes the page. The blocks keep the spec's order (FR-080): stories, what waits for
+// a result (journalists), results, ranking, games, then the editor's note. A week without a game
+// (US12) has no games block at all. In a browser's tab, « Installer l'appli » sits beside the
+// newsroom's card, or below it when there is no room.
 // « Tuto », the book that opens the game's bases again, ends the newsroom card's line on a phone;
-// on a computer the frame puts it left of the navigation.
+// on a computer the frame puts it left of the navigation. « En bref » shows four at a time (a row on a computer), the
+// stories and the latest results together, the most recent first (published or settled); « ‹ »
+// and « › » beside its title go through the others.
 import type { TFunction } from 'i18next';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 
@@ -21,12 +25,14 @@ import {
   KeyPhrase,
   Laurel,
   Masthead,
+  Pager,
   SectionHead,
   Wallet,
 } from '../../ui/components';
 import { Streak } from '../../ui/Flame';
 import { PixelImage } from '../../ui/PixelImage';
 import { Shop } from '../../ui/Shop';
+import { BriefStory } from '../briefs/BriefStory';
 import { useGames } from '../games/api';
 import { WeeklyGames } from '../games/WeeklyGames';
 import { InstallButton } from '../install/InstallButton';
@@ -35,11 +41,24 @@ import { useOrg } from '../orgs/api';
 import type { PronoSummary } from '../pronos/api';
 import { ProposalsPanel } from '../pronos/ProposalsPanel';
 import { TutoButton } from '../welcome/ReadAgain';
-import { useFrontPage, type FrontPage, type FrontProno, type LatestResult } from './api';
+import {
+  useFrontPage,
+  type FrontPage,
+  type FrontProno,
+  type FrontStory,
+  type LatestResult,
+} from './api';
 import styles from './une.module.css';
 
 // On a phone, the ranking stops at the third line (and mine).
 const PHONE_TOP = 3;
+// « En bref »: so many at a time, stories and results together.
+const BRIEFS_PAGE = 4;
+
+/** A card of « En bref »: a story (a prono or a brief), or a latest result. */
+type BriefsItem =
+  | { key: string; at: number; story: FrontStory }
+  | { key: string; at: number; latest: LatestResult };
 
 const closing = (value: string) =>
   formatDate(value, {
@@ -107,9 +126,8 @@ function Poll({ prono }: { prono: FrontProno }) {
   );
 }
 
-function Headline({ orgId, front }: { orgId: string; front: FrontPage }) {
+function Headline({ orgId, front, prono }: { orgId: string; front: FrontPage; prono: FrontProno }) {
   const { t } = useTranslation('une');
-  const prono = front.headline!;
   const to = `/o/${orgId}/pronos/${prono.id}`;
   const deck =
     (prono.closes_at
@@ -171,7 +189,59 @@ function briefTag(t: TFunction<'une'>, prono: FrontProno): string {
     .join(' · ');
 }
 
-function Brief({ orgId, prono }: { orgId: string; prono: FrontProno }) {
+/** A brief written by the newsroom, as la une's headline: in its presentation, with its text. */
+function BriefHeadline({ orgId, story }: { orgId: string; story: BriefStoryOf }) {
+  const { t } = useTranslation('une');
+  const { brief } = story;
+  const to = `/o/${orgId}/breves/${brief.id}`;
+  return (
+    <section className={styles.leadBrief} aria-label={t('headline')}>
+      <BriefStory
+        brief={brief}
+        size="lead"
+        to={to}
+        state={{ from: 'une' }}
+        kicker={t('briefs:kickerUne', { author: brief.created_by.pseudo.toUpperCase() })}
+      >
+        <Link to={to} state={{ from: 'une' }} className={styles.allOpen}>
+          {t('briefs:read')}
+        </Link>
+        <Link to={`/o/${orgId}/pronos`} className={styles.allOpen}>
+          {t('allArticles')}
+        </Link>
+      </BriefStory>
+    </section>
+  );
+}
+
+type BriefStoryOf = Extract<FrontStory, { type: 'brief' }>;
+
+/** A story of « En bref » (or beside the games, `mini`): a prono's brief, or a brief. */
+function Story({
+  orgId,
+  story,
+  mini = false,
+}: {
+  orgId: string;
+  story: FrontStory;
+  mini?: boolean;
+}) {
+  const { t } = useTranslation('une');
+  if (story.type === 'prono') return <PronoBrief orgId={orgId} prono={story.prono} />;
+  const { brief } = story;
+  return (
+    <BriefStory
+      brief={brief}
+      size={mini ? 'mini' : 'card'}
+      heading="h3"
+      to={`/o/${orgId}/breves/${brief.id}`}
+      state={{ from: 'une' }}
+      kicker={t('briefs:kicker', { author: brief.created_by.pseudo.toUpperCase() })}
+    />
+  );
+}
+
+function PronoBrief({ orgId, prono }: { orgId: string; prono: FrontProno }) {
   const { t } = useTranslation('une');
   return (
     <Link to={`/o/${orgId}/pronos/${prono.id}`} state={{ from: 'une' }} className={styles.brief}>
@@ -281,11 +351,30 @@ export function UnePage() {
   const org = useOrg(orgId);
   const page = useFrontPage(orgId);
   const games = useGames(orgId);
+  const [briefsPage, setBriefsPage] = useState(0);
   if (!org.data) return <p role="status">{t('common:shell.loading')}</p>;
   const me = org.data.my_membership;
   const front = page.data;
   const newsroom = me.role !== 'reader';
-  const [first, ...others] = front?.open ?? [];
+  const stories = front?.stories ?? [];
+  const [first, ...others] = stories;
+  // « En bref »: the stories and the latest results, the most recent first, then the page asked
+  // for, or the last one when fewer are left.
+  const briefsItems: BriefsItem[] = [
+    ...stories.map((story) => ({
+      key: story.type === 'prono' ? story.prono.id : story.brief.id,
+      at: Date.parse(story.published_at),
+      story,
+    })),
+    ...(front?.latest_results ?? []).map((latest) => ({
+      key: `result-${latest.prono.id}`,
+      at: latest.resolved_at ? Date.parse(latest.resolved_at) : 0,
+      latest,
+    })),
+  ].sort((a, b) => b.at - a.at);
+  const lastBriefsPage = Math.max(0, Math.ceil(briefsItems.length / BRIEFS_PAGE) - 1);
+  const briefsShown = Math.min(briefsPage, lastBriefsPage);
+  const pageItems = briefsItems.slice(briefsShown * BRIEFS_PAGE, (briefsShown + 1) * BRIEFS_PAGE);
   // The games' place stays while they load; it goes once the week turns out to have none.
   const hasGames = !games.data || games.data.scheduled.length > 0;
 
@@ -310,8 +399,10 @@ export function UnePage() {
         <>
           <div className={styles.columns}>
             <div className={styles.main}>
-              {front.headline ? (
-                <Headline orgId={orgId} front={front} />
+              {front.headline?.type === 'prono' ? (
+                <Headline orgId={orgId} front={front} prono={front.headline.prono} />
+              ) : front.headline?.type === 'brief' ? (
+                <BriefHeadline orgId={orgId} story={front.headline} />
               ) : (
                 <Card shadow={0} className={styles.empty}>
                   <p>{t('noOpen')}</p>
@@ -321,14 +412,14 @@ export function UnePage() {
                 </Card>
               )}
 
-              {/* On a phone, the next prono beside the games. */}
+              {/* On a phone, the next story beside the games. */}
               {(first || hasGames) && (
                 <div
                   className={`only-mobile ${styles.pair} ${first && hasGames ? '' : styles.pairAlone}`}
                 >
                   {first && (
                     <div className={styles.pairBrief}>
-                      <Brief orgId={orgId} prono={first} />
+                      <Story orgId={orgId} story={first} mini />
                     </div>
                   )}
                   {hasGames && (
@@ -388,21 +479,35 @@ export function UnePage() {
               className={`${styles.briefs} ${others.length || front.latest_results.length ? '' : 'only-desktop'}`}
               aria-labelledby="une-briefs"
             >
-              <h2 id="une-briefs" className={styles.briefsTitle}>
-                {t('briefs')}
-              </h2>
-              <div className={styles.briefGrid}>
-                {first && (
-                  <div className="only-desktop">
-                    <Brief orgId={orgId} prono={first} />
-                  </div>
+              <div className={styles.briefsHead}>
+                <h2 id="une-briefs" className={styles.briefsTitle}>
+                  {t('briefs')}
+                </h2>
+                {briefsItems.length > BRIEFS_PAGE && (
+                  <Pager
+                    label={t('briefsPages')}
+                    previousLabel={t('common:pager.previous')}
+                    nextLabel={t('common:pager.next')}
+                    hasPrevious={briefsShown > 0}
+                    hasNext={briefsShown < lastBriefsPage}
+                    onPrevious={() => setBriefsPage(briefsShown - 1)}
+                    onNext={() => setBriefsPage(briefsShown + 1)}
+                  />
                 )}
-                {others.map((prono) => (
-                  <Brief key={prono.id} orgId={orgId} prono={prono} />
-                ))}
-                {front.latest_results.map((latest) => (
-                  <ResultBrief key={latest.prono.id} orgId={orgId} latest={latest} />
-                ))}
+              </div>
+              <div className={styles.briefGrid}>
+                {pageItems.map((item) =>
+                  'latest' in item ? (
+                    <ResultBrief key={item.key} orgId={orgId} latest={item.latest} />
+                  ) : item.story === first ? (
+                    // The first story is beside the games on a phone.
+                    <div key={item.key} className="only-desktop">
+                      <Story orgId={orgId} story={item.story} />
+                    </div>
+                  ) : (
+                    <Story key={item.key} orgId={orgId} story={item.story} />
+                  ),
+                )}
               </div>
             </section>
           )}

@@ -1,25 +1,35 @@
-// The newsroom's pronos, by state and section. New pronos and bets refresh the list live. The
-// notifications waiting for me (counted beside « Pronos ») show on the filters, then on each
-// prono, up to the one to open: on the sections of the chosen filter too, and on « Voir plus »
-// while they wait further down the list.
+// « Articles »: first the choice between the newsroom's pronos (by default) and its briefs, then
+// for the pronos their states and sections; « Nouveau prono » or « Nouvelle brève » follows the
+// choice. New pronos, briefs and bets refresh the list live. The notifications waiting for me
+// (counted beside « Articles ») show on « Pronos », on the filters, then on each prono, up to the
+// one to open: on the sections of the chosen filter too, and on « › » while they wait on the
+// next pages. Five at a time, « ‹ » and « › » beside the filters go from one page to the next.
+// The choice and the filter are in the address (`?type=breves`,
+// `?filtre=clos`), for the way back from a prono or a brief. On a computer, as la une and the
+// press card, two columns: the choice at the left, the pronos' filters and the list at the right.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
-import { formatDate, formatNumber } from '../../i18n';
+import { formatDate, formatNumber, parisDay } from '../../i18n';
 import {
-  Button,
   ButtonLink,
   Card,
   CountBadge,
   countedName,
   Icon,
   Laurel,
+  Pager,
+  Segmented,
+  uiStyles,
 } from '../../ui/components';
+import { useBriefList, type Brief } from '../briefs/api';
 import { useUnread, type UnreadProno } from '../notifications/api';
 import { useOrg } from '../orgs/api';
 import { usePronoList, useSections, type PronoSummary } from './api';
 import styles from './pronos.module.css';
+
+const PAGE_SIZE = 5;
 
 const FILTERS = {
   open: ['scheduled', 'open'],
@@ -28,6 +38,18 @@ const FILTERS = {
 } as const;
 
 type Filter = keyof typeof FILTERS;
+/** What « Articles » lists: the pronos, or the briefs. */
+type Kind = 'pronos' | 'briefs';
+
+// Their names in the address.
+const PARAMS: Record<Filter, string> = {
+  open: 'ouverts',
+  closed: 'clos',
+  resolved: 'resolus',
+};
+
+const filterOf = (param: string | null): Filter =>
+  (Object.keys(PARAMS) as Filter[]).find((filter) => PARAMS[filter] === param) ?? 'open';
 
 const total = (pronos: UnreadProno[]) => pronos.reduce((sum, prono) => sum + prono.unread, 0);
 
@@ -92,24 +114,123 @@ function PronoItem({
   );
 }
 
+/** « VENDREDI 18 DÉCEMBRE », with the year when it is not this one. */
+function dayName(value: string): string {
+  const thisYear = parisDay(new Date()).slice(0, 4) === parisDay(new Date(value)).slice(0, 4);
+  return formatDate(value, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(thisYear ? {} : { year: 'numeric' }),
+  }).toUpperCase();
+}
+
+/** The briefs of a page by day (Paris time): the day between two rules, then its briefs. */
+function BriefDays({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
+  const days: { day: string; briefs: Brief[] }[] = [];
+  for (const brief of briefs) {
+    const day = parisDay(new Date(brief.published_at));
+    const last = days.at(-1);
+    if (last?.day === day) last.briefs.push(brief);
+    else days.push({ day, briefs: [brief] });
+  }
+  return (
+    <div className={styles.days}>
+      {days.map((group) => {
+        const name = dayName(group.briefs[0]!.published_at);
+        return (
+          <section key={group.day} className={styles.day} aria-label={name}>
+            <h2 className={styles.dayRule}>{name}</h2>
+            <ul className={styles.list}>
+              {group.briefs.map((brief) => (
+                <BriefItem key={brief.id} orgId={orgId} brief={brief} />
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A brief in the list: its thumbnail, who wrote it and at what time (its day heads the
+ *  group), its title and its subtitle. */
+function BriefItem({ orgId, brief }: { orgId: string; brief: Brief }) {
+  const { t } = useTranslation('pronos');
+  return (
+    <li>
+      <Card as="article">
+        <Link
+          to={`/o/${orgId}/breves/${brief.id}`}
+          className={`${styles.item} ${brief.image_url ? styles.briefItem : ''}`}
+        >
+          {brief.image_url && (
+            <img src={brief.image_url} alt="" className={styles.briefThumb} loading="lazy" />
+          )}
+          <span className={styles.briefItemText}>
+            <span className={styles.kicker}>
+              {t('briefs:kicker', { author: brief.created_by.pseudo.toUpperCase() })} ·{' '}
+              {formatDate(brief.published_at, { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <span className={styles.itemTitle}>{brief.title}</span>
+            {brief.subtitle && <span className={styles.meta}>{brief.subtitle}</span>}
+          </span>
+        </Link>
+      </Card>
+    </li>
+  );
+}
+
 export function PronoListPage() {
   const { t } = useTranslation('pronos');
   const { orgId = '' } = useParams();
   const org = useOrg(orgId);
   const sections = useSections(orgId);
-  const [filter, setFilter] = useState<Filter>('open');
+  const [params, setParams] = useSearchParams();
+  const kind: Kind = params.get('type') === 'breves' ? 'briefs' : 'pronos';
+  const filter = filterOf(params.get('filtre'));
+  const choose = (next: { kind?: Kind; filter?: Filter }) => {
+    const query: Record<string, string> = {};
+    if ((next.kind ?? kind) === 'briefs') query.type = 'breves';
+    const state = next.filter ?? filter;
+    if (state !== 'open') query.filtre = PARAMS[state];
+    setParams(query, { replace: true });
+  };
+  const onBriefs = kind === 'briefs';
   const [section, setSection] = useState('');
-  const list = usePronoList(orgId, [...FILTERS[filter]], section || undefined);
-  const items = list.data?.pages.flatMap((page) => page.items) ?? [];
-  const proposing = org.data?.my_membership.role === 'reader';
+  const list = usePronoList(orgId, [...FILTERS[filter]], {
+    section: section || undefined,
+    enabled: !onBriefs,
+    limit: PAGE_SIZE,
+  });
+  const briefList = useBriefList(orgId, { enabled: onBriefs, limit: PAGE_SIZE });
+  const shown = onBriefs ? briefList : list;
+  // The page shown: the first one again whenever what is listed changes.
+  const listing = `${kind} ${filter} ${section}`;
+  const [paging, setPaging] = useState({ listing, page: 0 });
+  if (paging.listing !== listing) setPaging({ listing, page: 0 });
+  const loadedPages = shown.data?.pages.length ?? 0;
+  const page = paging.listing === listing ? Math.min(paging.page, Math.max(loadedPages - 1, 0)) : 0;
+  const items = list.data?.pages[page]?.items ?? [];
+  const briefs = briefList.data?.pages[page]?.items ?? [];
+  const hasNext = page + 1 < loadedPages || Boolean(shown.hasNextPage);
+  const goTo = (next: number) => setPaging({ listing, page: next });
+  const nextPage = () => {
+    if (page + 1 < loadedPages) goTo(page + 1);
+    else void shown.fetchNextPage().then(() => goTo(page + 1));
+  };
+  const role = org.data?.my_membership.role;
+  const proposing = role === 'reader';
   const waiting = useUnread(orgId).data?.pronos ?? [];
   const here = under(filter, waiting);
   const unreadBadge = (count: number) => ({
     count,
     label: t('common:tabs.unread', { count }),
   });
-  // Those of the chosen filter and section that the pages shown do not reach yet.
-  const loaded = new Set(items.map((prono) => prono.id));
+  // Those of the chosen filter and section that the pages up to this one do not reach.
+  const loaded = new Set(
+    (list.data?.pages.slice(0, page + 1) ?? []).flatMap((p) => p.items).map((prono) => prono.id),
+  );
   const further = unreadBadge(
     total(
       here.filter(
@@ -122,77 +243,123 @@ export function PronoListPage() {
     <div className={styles.page}>
       <div className={styles.top}>
         <h1 className={styles.question}>{t('list.title')}</h1>
-        {org.data && (
-          <ButtonLink to={`/o/${orgId}/pronos/nouveau`} variant="secondary">
-            <Icon name="plus" size={12} /> {t(proposing ? 'list.propose' : 'list.new')}
-          </ButtonLink>
-        )}
-      </div>
-      <div className={styles.filters} role="group" aria-label={t('list.filters')}>
-        {(Object.keys(FILTERS) as Filter[]).map((value) => {
-          const badge = unreadBadge(total(under(value, waiting)));
-          return (
-            <button
-              key={value}
-              type="button"
-              className={styles.filter}
-              aria-pressed={filter === value}
-              aria-label={countedName(t(`list.${value}`), badge)}
-              onClick={() => setFilter(value)}
-            >
-              {t(`list.${value}`)}
-              <CountBadge {...badge} className={styles.filterBadge} />
-            </button>
-          );
-        })}
-        {sections.data && sections.data.length > 1 && (
-          <select
-            className={styles.select}
-            aria-label={t('list.section')}
-            value={section}
-            onChange={(event) => setSection(event.target.value)}
-          >
-            <option value="">{t('list.allSections')}</option>
-            {sections.data.map((s) => {
-              const badge = unreadBadge(total(here.filter((prono) => prono.section_id === s.id)));
-              return (
-                <option key={s.id} value={s.id} aria-label={countedName(s.name, badge)}>
-                  {badge.count > 0
-                    ? t('list.sectionCount', { name: s.name, count: badge.count })
-                    : s.name}
-                </option>
-              );
-            })}
-          </select>
-        )}
-      </div>
-      {list.isPending ? (
-        <p role="status">{t('common:shell.loading')}</p>
-      ) : items.length === 0 ? (
-        <p className={styles.empty}>{t('list.empty')}</p>
-      ) : (
-        <ul className={styles.list}>
-          {items.map((prono) => (
-            <PronoItem
-              key={prono.id}
-              orgId={orgId}
-              prono={prono}
-              unread={waiting.find((w) => w.prono_id === prono.id)?.unread ?? 0}
-            />
+        {org.data &&
+          (!onBriefs ? (
+            <ButtonLink to={`/o/${orgId}/pronos/nouveau`} variant="secondary">
+              <Icon name="plus" size={12} /> {t(proposing ? 'list.propose' : 'list.new')}
+            </ButtonLink>
+          ) : (
+            !proposing && (
+              <ButtonLink to={`/o/${orgId}/breves/nouvelle`} variant="secondary">
+                <Icon name="plus" size={12} /> {t('list.newBrief')}
+              </ButtonLink>
+            )
           ))}
-        </ul>
-      )}
-      {list.hasNextPage && (
-        <Button
-          variant="secondary"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-          aria-label={countedName(t('list.more'), further)}
-        >
-          {t('list.more')}
-          <CountBadge {...further} />
-        </Button>
-      )}
+      </div>
+      <div className={styles.listColumns}>
+        <div className={styles.listSide}>
+          <div className={uiStyles.segmentedSwitch}>
+            <Segmented
+              stacked
+              label={t('list.kinds')}
+              value={kind}
+              onChange={(value) => choose({ kind: value })}
+              options={[
+                {
+                  value: 'pronos',
+                  label: (
+                    <>
+                      {t('list.pronos')}
+                      <CountBadge {...unreadBadge(total(waiting))} className={styles.kindBadge} />
+                    </>
+                  ),
+                },
+                { value: 'briefs', label: t('list.briefs') },
+              ]}
+            />
+          </div>
+        </div>
+        <div className={styles.listMain}>
+          <div className={styles.listBar}>
+            {!onBriefs && (
+              <div className={styles.filters} role="group" aria-label={t('list.filters')}>
+                {(Object.keys(FILTERS) as Filter[]).map((value) => {
+                  const badge = unreadBadge(total(under(value, waiting)));
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      className={styles.filter}
+                      aria-pressed={filter === value}
+                      aria-label={countedName(t(`list.${value}`), badge)}
+                      onClick={() => choose({ filter: value })}
+                    >
+                      {t(`list.${value}`)}
+                      <CountBadge {...badge} className={styles.filterBadge} />
+                    </button>
+                  );
+                })}
+                {sections.data && sections.data.length > 1 && (
+                  <select
+                    className={styles.select}
+                    aria-label={t('list.section')}
+                    value={section}
+                    onChange={(event) => setSection(event.target.value)}
+                  >
+                    <option value="">{t('list.allSections')}</option>
+                    {sections.data.map((s) => {
+                      const badge = unreadBadge(
+                        total(here.filter((prono) => prono.section_id === s.id)),
+                      );
+                      return (
+                        <option key={s.id} value={s.id} aria-label={countedName(s.name, badge)}>
+                          {badge.count > 0
+                            ? t('list.sectionCount', { name: s.name, count: badge.count })
+                            : s.name}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+            )}
+            <Pager
+              className={styles.pager}
+              label={t('list.pages')}
+              previousLabel={t('common:pager.previous')}
+              nextLabel={t('common:pager.next')}
+              hasPrevious={page > 0}
+              hasNext={hasNext && !shown.isFetchingNextPage}
+              onPrevious={() => goTo(page - 1)}
+              onNext={nextPage}
+              // The notifications wait on pronos, never on briefs.
+              badge={onBriefs ? undefined : further}
+            />
+          </div>
+          {shown.isPending ? (
+            <p role="status">{t('common:shell.loading')}</p>
+          ) : onBriefs ? (
+            briefs.length === 0 ? (
+              <p className={styles.empty}>{t('list.emptyBriefs')}</p>
+            ) : (
+              <BriefDays orgId={orgId} briefs={briefs} />
+            )
+          ) : items.length === 0 ? (
+            <p className={styles.empty}>{t('list.empty')}</p>
+          ) : (
+            <ul className={styles.list}>
+              {items.map((prono) => (
+                <PronoItem
+                  key={prono.id}
+                  orgId={orgId}
+                  prono={prono}
+                  unread={waiting.find((w) => w.prono_id === prono.id)?.unread ?? 0}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

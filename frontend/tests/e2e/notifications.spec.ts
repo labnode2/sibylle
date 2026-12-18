@@ -263,16 +263,16 @@ test('bubbles lead to a new prono without a reload, and go once it is opened', a
   const cami = await newPerson(browser, testInfo, 'Camille', await invitationPath(ines));
   await joinWith(cami, 'Cami');
   await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
-  // « Pronos », in the tab bar or in the navigation: no count yet, and no tab of their own.
+  // « Articles », in the tab bar or in the navigation: no count yet, and no tab of their own.
   const pronos = cami
     .getByRole('navigation', { name: 'Navigation principale' })
-    .getByRole('link', { name: /^(LES )?PRONOS(,|$)/ });
-  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+    .getByRole('link', { name: /^(LES )?ARTICLES(,|$)/ });
+  await expect(pronos).toHaveAccessibleName(/^(LES )?ARTICLES$/);
   await expect(cami.getByRole('link', { name: /notification/i })).toHaveCount(0);
 
-  // Inès publishes: Cami's « Pronos » counts it at once.
+  // Inès publishes: Cami's « Articles » counts it at once.
   await publishProno(ines, orgId, { question: 'Nice ou Monaco samedi ?' });
-  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS, 1 notification non lue$/);
+  await expect(pronos).toHaveAccessibleName(/^(LES )?ARTICLES, 1 notification non lue$/);
 
   // The bubbles lead to the filter, then to the prono.
   await pronos.click();
@@ -283,7 +283,7 @@ test('bubbles lead to a new prono without a reload, and go once it is opened', a
   await expect(cami.getByRole('heading', { name: 'Nice ou Monaco samedi' })).toBeVisible();
 
   // Opened: its bubbles go, here and back in the list.
-  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+  await expect(pronos).toHaveAccessibleName(/^(LES )?ARTICLES$/);
   await cami.goBack();
   await expect(cami.getByRole('button', { name: 'OUVERTS', exact: true })).toBeVisible();
   await expect(item).not.toHaveAccessibleName(/non lue/);
@@ -309,7 +309,7 @@ test("a newsroom's bubble leads down to its prono, and goes once it is opened", 
     });
   const menu = cami.getByRole('list', { name: 'Mes rédactions' });
   const nav = cami.getByRole('navigation', { name: 'Navigation principale' });
-  const pronos = nav.getByRole('link', { name: /^(LES )?PRONOS(,|$)/ });
+  const pronos = nav.getByRole('link', { name: /^(LES )?ARTICLES(,|$)/ });
   await expect(card('Antibes Matin')).not.toHaveAccessibleName(/notification/);
 
   // Inès publishes: Cami's card counts it at once, and its menu says in which newsroom.
@@ -321,16 +321,16 @@ test("a newsroom's bubble leads down to its prono, and goes once it is opened", 
   await expect(menu.getByRole('link', { name: 'Antibes Matin', exact: true })).toBeVisible();
   await menu.getByRole('link', { name: 'Sophia Office, 1 notification', exact: true }).click();
 
-  // There, « Pronos », then its filter, then the prono.
+  // There, « Articles », then its filter, then the prono.
   await expect(cami.getByRole('heading', { name: 'La une de Sophia Office' })).toBeVisible();
-  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS, 1 notification non lue$/);
+  await expect(pronos).toHaveAccessibleName(/^(LES )?ARTICLES, 1 notification non lue$/);
   await pronos.click();
   await cami.getByRole('button', { name: 'OUVERTS, 1 notification non lue' }).click();
   const item = cami.getByRole('link', { name: /Nice ou Monaco samedi/ });
   await expect(item).toHaveAccessibleName(/1 notification non lue/);
   await item.click();
   await expect(cami.getByRole('heading', { name: 'Nice ou Monaco samedi' })).toBeVisible();
-  await expect(pronos).toHaveAccessibleName(/^(LES )?PRONOS$/);
+  await expect(pronos).toHaveAccessibleName(/^(LES )?ARTICLES$/);
 
   // Opened: the newsroom's bubble goes too, in its menu and seen from the other newsroom.
   await nav.getByRole('link', { name: 'LA UNE', exact: true }).click();

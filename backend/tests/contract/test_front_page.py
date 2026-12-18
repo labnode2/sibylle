@@ -29,6 +29,13 @@ def questions(pronos: list[dict[str, Any]]) -> list[str]:
     return [p["question"] for p in pronos]
 
 
+def headlines(stories: list[dict[str, Any]]) -> list[str]:
+    """A prono's question or a brief's title, for each story of la une."""
+    return [
+        s["prono"]["question"] if s["type"] == "prono" else s["brief"]["title"] for s in stories
+    ]
+
+
 def in_hours(hours: float) -> str:
     return (clock.now() + timedelta(hours=hours)).isoformat()
 
@@ -89,21 +96,22 @@ async def test_the_front_page_in_order(
     assert resolved.status_code == 200, resolved.text
 
     page = await front(cami.client, org.id)
-    # The headline closes first; open-ended and scheduled pronos come after or not at all.
-    assert page["headline"]["question"] == "Combien de cafés jeudi ?"
-    assert questions(page["open"]) == [
-        "Qui gagne le baby-foot ?",
+    # The open pronos, the most recently published first; scheduled ones not before they open.
+    assert headlines([page["headline"], *page["stories"]]) == [
         "Quand la machine sera-t-elle réparée ?",
+        "Combien de cafés jeudi ?",
+        "Qui gagne le baby-foot ?",
     ]
     assert page["open_count"] == 3
     # Each one comes with its number and the split its gauge draws.
-    assert [p["number"] for p in (page["headline"], *page["open"])] == [2, 1, 3]
-    assert [(o["label"], o["share_pct"]) for o in page["headline"]["options"]] == [
+    stories = [s["prono"] for s in (page["headline"], *page["stories"])]
+    assert [p["number"] for p in stories] == [3, 2, 1]
+    assert [(o["label"], o["share_pct"]) for o in stories[1]["options"]] == [
         ("Nice", 0),
         ("Nul", 0),
         ("Monaco", 100),
     ]
-    assert page["open"][1]["options"] == [] and page["open"][1]["distribution"] == []
+    assert stories[0]["options"] == [] and stories[0]["distribution"] == []
     assert page["to_designate"] is None
     [result] = page["latest_results"]
     assert (result["prono"]["question"], result["result"]) == ("Nice ou Monaco ?", "Nice")
@@ -122,7 +130,7 @@ async def test_the_front_page_in_order(
     assert page["editor_note"] == "Pot de départ vendredi à 18 h."
     assert list(page) == [
         "headline",
-        "open",
+        "stories",
         "open_count",
         "to_designate",
         "latest_results",
@@ -185,7 +193,7 @@ async def test_an_empty_newsroom(make_org: MakeOrg, person: MakePerson) -> None:
     org = await make_org()
     cami = await person(org, "reader", "Cami")
     page = await front(cami.client, org.id)
-    assert (page["headline"], page["open"], page["latest_results"], page["editor_note"]) == (
+    assert (page["headline"], page["stories"], page["latest_results"], page["editor_note"]) == (
         None,
         [],
         [],

@@ -30,7 +30,13 @@ export function useSections(orgId: string) {
   });
 }
 
-export function usePronoList(orgId: string, states: string[], section?: string) {
+/** The newsroom's pronos in some states, the newest first, by pages of `limit` (the server's
+ *  page size without it); `enabled: false` waits. */
+export function usePronoList(
+  orgId: string,
+  states: string[],
+  { section, enabled = true, limit }: { section?: string; enabled?: boolean; limit?: number } = {},
+) {
   const client = useQueryClient();
   // New pronos, bets and state changes of the newsroom refresh the lists.
   useTopic(`org:${orgId}`, (event) => {
@@ -39,7 +45,8 @@ export function usePronoList(orgId: string, states: string[], section?: string) 
     }
   });
   return useInfiniteQuery({
-    queryKey: [...pronoListKey(orgId), states, section ?? null],
+    queryKey: [...pronoListKey(orgId), states, section ?? null, limit ?? null],
+    enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
       unwrap(
@@ -49,6 +56,7 @@ export function usePronoList(orgId: string, states: string[], section?: string) 
             query: {
               state: states,
               ...(section ? { section } : {}),
+              ...(limit ? { limit } : {}),
               ...(pageParam ? { cursor: pageParam } : {}),
             },
           },

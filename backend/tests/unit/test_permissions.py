@@ -22,6 +22,8 @@ MATRIX: dict[Action, set[Role]] = {
     # The same rights as relaunching: the bets stop before the planned closing.
     Action.CLOSE_PRONO: {JOURNALIST, EDITOR},
     Action.CREATE_PUZZLE: {JOURNALIST, EDITOR},
+    # The briefs of la une, written, edited and deleted by the newsroom.
+    Action.WRITE_BRIEF: {JOURNALIST, EDITOR},
     Action.MANAGE_MEMBERS: {EDITOR},
     Action.CUSTOMIZE_CARD: {EDITOR},
     Action.SET_LAURELS: {EDITOR},

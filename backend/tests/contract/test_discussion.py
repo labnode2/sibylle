@@ -58,7 +58,9 @@ async def count_of(client: httpx.AsyncClient, org_id: object, prono_id: str) -> 
     listed = (await client.get(f"/api/orgs/{org_id}/pronos", params={"state": "open"})).json()
     [summary] = [p for p in listed["items"] if p["id"] == prono_id]
     front = (await client.get(f"/api/orgs/{org_id}/front-page")).json()
-    [headline] = [p for p in [front["headline"], *front["open"]] if p and p["id"] == prono_id]
+    [headline] = [
+        s["prono"] for s in [front["headline"], *front["stories"]] if s["prono"]["id"] == prono_id
+    ]
     assert detail["message_count"] == summary["message_count"] == headline["message_count"]
     value: int = detail["message_count"]
     return value

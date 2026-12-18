@@ -75,6 +75,9 @@ class Prono(Base):
     state: Mapped[str] = mapped_column(Text)
     open_ended: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     opens_at: Mapped[datetime | None]
+    # When it opened to the bets the first time (published, validated or opened at its time): its
+    # place on la une, among the briefs. None until then.
+    published_at: Mapped[datetime | None]
     closes_at: Mapped[datetime | None]
     result_expected_at: Mapped[datetime | None]
     number_unit: Mapped[str | None] = mapped_column(Text)

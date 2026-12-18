@@ -2,6 +2,7 @@
 
 from sibylle.db.base import Base
 from sibylle.db.models.accounts import Account, AuthSession, SignInAttempt
+from sibylle.db.models.briefs import Brief
 from sibylle.db.models.coins import CoinEntry, WeeklyDeal
 from sibylle.db.models.collection import (
     CatalogItem,
@@ -50,6 +51,7 @@ __all__ = [
     "AuthSession",
     "Base",
     "Bet",
+    "Brief",
     "GameDefault",
     "GameWeek",
     "Invitation",

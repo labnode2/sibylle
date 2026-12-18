@@ -157,6 +157,8 @@ async def set_state(
     opens (scheduled or proposed until now) is news for the newsroom."""
     opening = state is State.OPEN and prono.state in (State.SCHEDULED, State.PROPOSED)
     prono.state = state.value
+    if opening and prono.published_at is None:
+        prono.published_at = clock.now()
     await record_event(session, prono, event, actor, data)
     await session.flush()
     # Those already notified about it: their bubbles may change with its state.
@@ -278,6 +280,8 @@ async def create_prono(session: AsyncSession, member: Membership, fields: dict[s
     prono.question = prono.question.strip()
     prono.description = _description(prono.description)
     prono.open_ended = bool(prono.open_ended)
+    if prono.state == State.OPEN:
+        prono.published_at = now
     session.add(prono)
     await session.flush()
     await _replace_options(session, prono, labels)
@@ -500,6 +504,7 @@ async def edit_prono(
         setattr(prono, name, value)
     if prono.state == State.SCHEDULED and not (prono.opens_at and prono.opens_at > clock.now()):
         prono.state = State.OPEN.value
+        prono.published_at = clock.now()
     if labels != current:
         await _replace_options(session, prono, labels)
     await record_event(session, prono, "edited", member, {"changes": history})

@@ -1,5 +1,5 @@
 // The notifications waiting for me lead from the menus to the prono: a bubble on the newsroom in
-// the lists of newsrooms, beside « Pronos » on the phone's tab bar and on the computer's
+// the lists of newsrooms, beside « Articles » on the phone's tab bar and on the computer's
 // navigation, then on the list's filters and sections, then on the prono itself (past « Voir
 // plus » while it is further down). No tab of their own; screen readers hear how many are unread.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -64,7 +64,7 @@ const PRONOS = [
 // The list's sections, and whether more pages wait below the one shown.
 const list = { sections: [SPORT], more: false };
 vi.mock('../../src/features/pronos/api', () => ({
-  usePronoList: (_orgId: string, states: string[], section?: string) => ({
+  usePronoList: (_orgId: string, states: string[], { section }: { section?: string } = {}) => ({
     isPending: false,
     hasNextPage: list.more,
     data: {
@@ -78,6 +78,10 @@ vi.mock('../../src/features/pronos/api', () => ({
     },
   }),
   useSections: () => ({ data: list.sections }),
+}));
+// « Articles » lists the briefs too, under their own filter.
+vi.mock('../../src/features/briefs/api', () => ({
+  useBriefList: () => ({ isPending: false, hasNextPage: false, data: { pages: [{ items: [] }] } }),
 }));
 
 afterEach(() => {
@@ -101,12 +105,12 @@ function showShell(count: number) {
   };
 }
 
-describe('the bubble beside « Pronos »', () => {
+describe('the bubble beside « Articles »', () => {
   it('counts the notifications waiting, on the phone and on the computer', () => {
     const { desktop, mobile } = showShell(3);
     for (const [nav, name] of [
-      [mobile, 'PRONOS'],
-      [desktop, 'LES PRONOS'],
+      [mobile, 'ARTICLES'],
+      [desktop, 'LES ARTICLES'],
     ] as const) {
       const link = nav.getByRole('link', { name: `${name}, 3 notifications non lues` });
       expect(link).toHaveAttribute('href', '/o/org/pronos');
@@ -116,15 +120,15 @@ describe('the bubble beside « Pronos »', () => {
 
   it('is absent when nothing waits', () => {
     const { desktop, mobile } = showShell(0);
-    expect(mobile.getByRole('link', { name: 'PRONOS' })).toBeInTheDocument();
-    expect(desktop.getByRole('link', { name: 'LES PRONOS' })).toBeInTheDocument();
+    expect(mobile.getByRole('link', { name: 'ARTICLES' })).toBeInTheDocument();
+    expect(desktop.getByRole('link', { name: 'LES ARTICLES' })).toBeInTheDocument();
     expect(screen.queryByText(/non lue/)).toBeNull();
   });
 
   it('says one notification in the singular', () => {
     const { mobile } = showShell(1);
     expect(
-      mobile.getByRole('link', { name: 'PRONOS, 1 notification non lue' }),
+      mobile.getByRole('link', { name: 'ARTICLES, 1 notification non lue' }),
     ).toBeInTheDocument();
   });
 
@@ -185,7 +189,7 @@ describe('the bubbles of the pronos list', () => {
     showList();
     expect(screen.getByRole('button', { name: 'OUVERTS' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Sport' })).toHaveTextContent(/^Sport$/);
-    expect(screen.getByRole('button', { name: 'Voir plus' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page suivante' })).toBeEnabled();
     expect(screen.queryByText(/non lue/)).toBeNull();
   });
 
@@ -220,7 +224,7 @@ describe('the bubbles of the pronos list', () => {
     expect(screen.getByRole('option', { name: 'Sport' })).toHaveTextContent(/^Sport$/);
   });
 
-  it('lead past « Voir plus » to the pronos further down the list', () => {
+  it('lead past « › » to the pronos on the next pages', () => {
     list.more = true;
     unread.current = {
       total: 3,
@@ -232,11 +236,11 @@ describe('the bubbles of the pronos list', () => {
     };
     showList();
     expect(
-      screen.getByRole('button', { name: 'Voir plus, 2 notifications non lues' }),
+      screen.getByRole('button', { name: 'Page suivante, 2 notifications non lues' }),
     ).toBeInTheDocument();
     // Under « Résolus », the one waiting is already shown.
     fireEvent.click(screen.getByRole('button', { name: 'RÉSOLUS, 1 notification non lue' }));
-    expect(screen.getByRole('button', { name: 'Voir plus' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page suivante' })).toBeEnabled();
   });
 });
 

@@ -637,6 +637,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/briefs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Briefs */
+        get: operations["list_briefs_api_orgs__org_id__briefs_get"];
+        put?: never;
+        /** Create Brief */
+        post: operations["create_brief_api_orgs__org_id__briefs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/briefs/{brief_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brief */
+        get: operations["get_brief_api_orgs__org_id__briefs__brief_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Brief */
+        delete: operations["delete_brief_api_orgs__org_id__briefs__brief_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Brief */
+        patch: operations["edit_brief_api_orgs__org_id__briefs__brief_id__patch"];
+        trace?: never;
+    };
     "/api/orgs/{org_id}/pronos/{prono_id}/messages": {
         parameters: {
             query?: never;
@@ -1514,6 +1551,82 @@ export interface components {
             /** File */
             file: string;
         };
+        /** BriefIn */
+        BriefIn: {
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Image Id */
+            image_id?: string | null;
+            /**
+             * Layout
+             * @default top
+             * @enum {string}
+             */
+            layout: "top" | "side" | "cover";
+        };
+        /** BriefList */
+        BriefList: {
+            /** Items */
+            items: components["schemas"]["BriefOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** BriefOut */
+        BriefOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Layout
+             * @enum {string}
+             */
+            layout: "top" | "side" | "cover";
+            /** Image Id */
+            image_id: string | null;
+            /** Image Url */
+            image_url: string | null;
+            created_by: components["schemas"]["MemberPublic"];
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /**
+         * BriefPatch
+         * @description Only what changes; null clears the subtitle, the text or the image.
+         */
+        BriefPatch: {
+            /** Title */
+            title?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Image Id */
+            image_id?: string | null;
+            /** Layout */
+            layout?: ("top" | "side" | "cover") | null;
+        };
         /**
          * BucketOut
          * @description A value, or a range of values, of a number or date prono: `count` bets in force, their
@@ -1615,13 +1728,31 @@ export interface components {
             wheel: boolean;
         };
         /**
+         * FrontBriefStory
+         * @description A brief among the stories of la une.
+         */
+        FrontBriefStory: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "brief";
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            brief: components["schemas"]["BriefOut"];
+        };
+        /**
          * FrontPage
          * @description La une, its blocks in the spec's order.
          */
         FrontPage: {
-            headline: components["schemas"]["FrontProno"] | null;
-            /** Open */
-            open: components["schemas"]["FrontProno"][];
+            /** Headline */
+            headline: (components["schemas"]["FrontPronoStory"] | components["schemas"]["FrontBriefStory"]) | null;
+            /** Stories */
+            stories: (components["schemas"]["FrontPronoStory"] | components["schemas"]["FrontBriefStory"])[];
             /** Open Count */
             open_count: number;
             /** To Designate */
@@ -1689,6 +1820,23 @@ export interface components {
             options: components["schemas"]["OptionOut"][];
             /** Distribution */
             distribution: components["schemas"]["BucketOut"][];
+        };
+        /**
+         * FrontPronoStory
+         * @description An open prono among the stories of la une.
+         */
+        FrontPronoStory: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "prono";
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            prono: components["schemas"]["FrontProno"];
         };
         /**
          * GameSchedule
@@ -5141,6 +5289,173 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_briefs_api_orgs__org_id__briefs_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_brief_api_orgs__org_id__briefs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_brief_api_orgs__org_id__briefs__brief_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_brief_api_orgs__org_id__briefs__brief_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_brief_api_orgs__org_id__briefs__brief_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -154,6 +154,51 @@
   background: var(--grey);
   color: var(--ink);
 }
+/* Stacked on a computer, in a side column: the choices one under the other. */
+@media (min-width: 1024px) {
+  .segmentedStacked {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .segmentedStacked .segment + .segment {
+    border-top: 1px solid var(--ink);
+    border-left: 0;
+  }
+  .segmentedStacked .segment + .segment:disabled {
+    border-top-color: var(--rule);
+  }
+}
+
+/* A choice between two views standing on its own, around a Segmented: Pixel mystère's drawing
+   (« Actuel / Révélé »), « Articles » (« Pronos / Brèves »). */
+.segmentedSwitch {
+  width: 100%;
+  max-width: 320px;
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+/* « ‹ » and « › » of a list's pages, in the filters' 1 px boxes; greyed at either end. */
+.pager {
+  display: flex;
+  gap: 8px;
+}
+.pagerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pagerButton:disabled {
+  border-color: var(--rule);
+  color: var(--rule);
+  cursor: default;
+}
 
 /* The same as underlined words: periods of the ranking. */
 .tabs {

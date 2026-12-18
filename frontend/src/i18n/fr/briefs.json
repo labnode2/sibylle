@@ -1,0 +1,54 @@
+{
+  "kicker": "BRÈVE · PAR {{author}}",
+  "kickerUne": "À LA UNE · BRÈVE · PAR {{author}}",
+  "image": "Illustration de la brève",
+  "read": "Lire la brève",
+  "published": "Publiée le {{date}}",
+  "layout": {
+    "top": "En tête",
+    "side": "À côté",
+    "cover": "En fond",
+    "topHint": "L'image au-dessus du texte",
+    "sideHint": "L'image à gauche du texte",
+    "coverHint": "Le titre posé sur l'image"
+  },
+  "form": {
+    "title": "Nouvelle brève",
+    "titleEdit": "Modifier la brève",
+    "close": "Annuler et revenir aux articles",
+    "closeEdit": "Annuler et revenir à la brève",
+    "layout": "PRÉSENTATION",
+    "image": "IMAGE (FACULTATIF)",
+    "imageHint": "JPEG, PNG ou WebP · 5 Mo au plus",
+    "imageRemove": "Retirer l'image",
+    "uploading": "Envoi de l'image…",
+    "headline": "TITRE",
+    "headlinePlaceholder": "La machine à café du 3e est réparée",
+    "subtitle": "SOUS-TITRE (FACULTATIF)",
+    "subtitlePlaceholder": "Après trois semaines de panne, le premier café est offert",
+    "description": "TEXTE (FACULTATIF)",
+    "descriptionPlaceholder": "Ce qui s'est passé, en quelques lignes.",
+    "counter": "{{length}}/{{max}}",
+    "preview": "APERÇU À LA UNE",
+    "previewTitle": "Le titre de ta brève",
+    "submit": "Publier la brève",
+    "submitEdit": "Enregistrer",
+    "foot": "La brève prend la tête de la une, puis descend à mesure que d'autres articles paraissent. Elle reste dans « Articles »."
+  },
+  "detail": {
+    "back": "LA UNE",
+    "backList": "ARTICLES",
+    "backPrevious": "RETOUR",
+    "edit": "Modifier",
+    "delete": "Supprimer la brève",
+    "deleteConfirm": "Supprimer cette brève ? Elle quitte la une et les articles pour toute la rédaction.",
+    "deleteBack": "Garder",
+    "deleteSubmit": "Supprimer",
+    "notFound": "Cette brève n'existe plus."
+  },
+  "toast": {
+    "published": "Brève publiée.",
+    "edited": "Brève modifiée.",
+    "deleted": "Brève supprimée."
+  }
+}

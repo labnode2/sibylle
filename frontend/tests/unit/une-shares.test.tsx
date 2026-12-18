@@ -76,12 +76,18 @@ function prono(id: string, question: string, over: Partial<FrontProno>): FrontPr
   } as FrontProno;
 }
 
+const story = (prono: FrontProno) => ({
+  type: 'prono' as const,
+  published_at: '2026-12-18T09:00:00Z',
+  prono,
+});
+
 /** La une with its headline, then the other open pronos: the first one beside the games on a
  *  phone (and in the briefs on a computer), the others in the briefs. */
 function show(headline: FrontProno, open: FrontProno[]) {
   front.page = {
-    headline,
-    open,
+    headline: story(headline),
+    stories: open.map(story),
     open_count: open.length + 1,
     to_designate: null,
     latest_results: [],

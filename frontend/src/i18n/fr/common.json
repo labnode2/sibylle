@@ -44,11 +44,15 @@
     "settings": "Réglages",
     "logout": "Déconnexion"
   },
+  "pager": {
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
   "tabs": {
     "label": "Navigation principale",
     "une": "LA UNE",
-    "pronos": "PRONOS",
-    "pronosLong": "LES PRONOS",
+    "pronos": "ARTICLES",
+    "pronosLong": "LES ARTICLES",
     "newsroom": "RÉDACTION",
     "newsroomLong": "LA RÉDACTION",
     "profile": "PROFIL",
