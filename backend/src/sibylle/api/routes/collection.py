@@ -15,7 +15,7 @@ from sibylle.api.schemas import (
     RedeemIn,
     RedeemOut,
 )
-from sibylle.services import collection, deals
+from sibylle.services import collection, deals, wheel
 
 router = APIRouter(prefix="/orgs/{org_id}", tags=["collection"])
 
@@ -23,16 +23,21 @@ router = APIRouter(prefix="/orgs/{org_id}", tags=["collection"])
 @router.get("/catalog")
 async def get_catalog(org_id: uuid.UUID, member: CurrentMember, session: Db) -> list[CatalogEntry]:
     deal = await deals.this_week(session, member.org_id)
+    coupons = await wheel.unused_coupons(session, member.id)
     entries = []
     for item, owned in await collection.catalog(session, member):
-        sale = deal if deals.on_sale(item, deal) else None
+        price, coupon = wheel.offer(item, deal, coupons) if not owned else (None, None)
+        sale = deal if deals.on_sale(item, deal) and coupon is None else None
         entries.append(
             CatalogEntry(
                 item=CatalogItemOut.model_validate(item),
-                price=deals.price_of(item, deal),
-                regular_price=item.price if sale else None,
-                discount_pct=sale.discount_pct if sale else None,
+                price=price if coupon else deals.price_of(item, deal),
+                regular_price=item.price if sale or coupon else None,
+                discount_pct=(
+                    coupon.discount_pct if coupon else sale.discount_pct if sale else None
+                ),
                 discount_until=deals.ends_at() if sale else None,
+                coupon=coupon is not None,
                 owned=owned,
             )
         )

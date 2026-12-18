@@ -110,6 +110,9 @@ def database_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
             PUBLIC_ORIGIN=ORIGIN,
             SIBYLLE_CLOCK="system",
             UPLOAD_DIR=str(tmp_path_factory.mktemp("uploads")),
+            # Every feature hidden, whatever deploy/features.env says: a test that needs one
+            # turns it on (tests/contract/test_wheel.py).
+            FEATURE_WHEEL="false",
         )
         get_settings.cache_clear()
         upgrade(url)

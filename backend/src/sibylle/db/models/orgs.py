@@ -61,6 +61,8 @@ class Membership(Base):
         CheckConstraint("role IN ('reader', 'journalist', 'editor')", name="role"),
         CheckConstraint("status IN ('active', 'left', 'anonymized')", name="status"),
         CheckConstraint("coins >= 0", name="coins"),
+        CheckConstraint("wheel_spins >= 0", name="wheel_spins"),
+        CheckConstraint("wordle_doubles >= 0", name="wordle_doubles"),
         CheckConstraint("char_length(pseudo) BETWEEN 2 AND 24", name="pseudo_length"),
         # A pseudo is unique in its newsroom, whatever its case, among active and departed members.
         Index(
@@ -106,6 +108,10 @@ class Membership(Base):
     # Cache of coin_entries, and the last Monday whose conversion the member was told about.
     coins: Mapped[int] = mapped_column(default=0, server_default="0")
     coins_seen_week: Mapped[date | None]
+    # La roue de la fortune (domain/wheel.py): the spins kept for later, besides the day's free
+    # one, and the Wordle wins still to pay twice.
+    wheel_spins: Mapped[int] = mapped_column(default=0, server_default="0")
+    wordle_doubles: Mapped[int] = mapped_column(default=0, server_default="0")
     joined_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
     charter_accepted_at: Mapped[datetime | None]
     left_at: Mapped[datetime | None]

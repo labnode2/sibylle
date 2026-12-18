@@ -26,6 +26,7 @@ const playing: WordleStatus = {
   hint: null,
   laurels: null,
   streak_bonus: null,
+  doubled: false,
   solution: null,
   streak: { current: 0, joker: false },
   ranking: [],

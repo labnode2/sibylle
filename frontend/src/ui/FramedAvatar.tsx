@@ -1,7 +1,8 @@
 // An avatar in the frame its member chose in the collection (`frame-ink`, `frame-indigo`,
 // `frame-double`, `frame-dotted`, `frame-vine`, `frame-flowers`, `frame-gold`), or none, and
 // with the animation they chose around it (`animation-sun`, `animation-shine`,
-// `animation-sparkles`, `animation-flowers`), or none. Without animations (.reduce-motion,
+// `animation-sparkles`, `animation-flowers`, and `animation-paparazzi`, which only la roue de la
+// fortune's Scoop gives), or none. Without animations (.reduce-motion,
 // prefers-reduced-motion), the animation stands still.
 import type { CSSProperties } from 'react';
 
@@ -23,13 +24,16 @@ const ANIMATIONS: Record<string, string | undefined> = {
   'animation-shine': styles.shine,
   'animation-sparkles': styles.sparkles,
   'animation-flowers': styles.blossom,
+  'animation-paparazzi': styles.paparazzi,
 };
 
 /** The things drawn around the avatar by some animations, four each, each moving in turn: the
- *  sparks of `animation-sparkles`, the flowers of `animation-flowers`. */
+ *  sparks of `animation-sparkles`, the flowers of `animation-flowers`, the camera flashes of
+ *  `animation-paparazzi`. */
 const PARTICLES: Record<string, string | undefined> = {
   'animation-sparkles': styles.spark,
   'animation-flowers': styles.bloom,
+  'animation-paparazzi': styles.flash,
 };
 const PARTICLE_COUNT = 4;
 

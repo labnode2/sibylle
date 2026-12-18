@@ -88,7 +88,10 @@ function Won({ game }: { game: WordleStatus }) {
   const { t } = useTranslation('games');
   const count = game.tries.length;
   if (count > MAX_TRIES) return <>{t('wordle.wonLastChance')}</>;
-  const gain = t('wordle.gain', { count: game.laurels ?? 0 });
+  // A « Wordle doublé » of la roue de la fortune paid the tries' laurels twice.
+  const gain = game.doubled
+    ? t('wordle.gainDoubled', { count: (game.laurels ?? 0) * 2 })
+    : t('wordle.gain', { count: game.laurels ?? 0 });
   const bonus = game.streak_bonus ?? 0;
   return (
     <>

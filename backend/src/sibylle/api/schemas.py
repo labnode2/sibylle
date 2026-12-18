@@ -118,6 +118,13 @@ class MembershipEntry(BaseModel):
     sole_editor: bool = False
 
 
+class Features(BaseModel):
+    """The features this machine shows (FEATURE_<NAME>, config.py): a hidden one is left out of
+    the interface, and its routes answer 404."""
+
+    wheel: bool
+
+
 class Me(BaseModel):
     id: uuid.UUID
     email: str
@@ -271,9 +278,10 @@ class OrgIn(BaseModel):
 
 
 class ShowcaseRef(BaseModel):
-    """An object of the member's collection, or one of their engraved trophies."""
+    """An object of the member's collection, one of their engraved trophies, or one of the gold
+    plaques of their Scoops (its spin's id)."""
 
-    kind: Literal["item", "trophy"]
+    kind: Literal["item", "trophy", "plaque"]
     id: uuid.UUID
 
 
@@ -801,6 +809,8 @@ class CatalogEntry(BaseModel):
     regular_price: int | None = None
     discount_pct: int | None = None
     discount_until: datetime | None = None
+    # The share off is a coupon of la roue de la fortune, not the deal: no end date then.
+    coupon: bool = False
     owned: bool
 
 
@@ -811,7 +821,7 @@ class PurchaseIn(BaseModel):
 
 class OwnedItemOut(BaseModel):
     item: CatalogItemOut
-    source: Literal["purchase", "secret_code"]
+    source: Literal["purchase", "secret_code", "wheel"]
     acquired_at: datetime
 
 
@@ -847,6 +857,15 @@ class SeasonRef(BaseModel):
     name: Literal["spring", "summer", "autumn", "winter"]
 
 
+class WheelPlaque(BaseModel):
+    """A gold plaque of the Scoop: its number in the newsroom and its day. `id`: its spin's, which
+    the press card's showcase refers to."""
+
+    id: uuid.UUID
+    number: int
+    day: date
+
+
 class TrophyOut(BaseModel):
     id: uuid.UUID
     season: SeasonRef
@@ -869,9 +888,10 @@ class PressStats(BaseModel):
 
 
 class ShowcaseOut(BaseModel):
-    kind: Literal["item", "trophy"]
+    kind: Literal["item", "trophy", "plaque"]
     item: CatalogItemOut | None = None
     trophy: TrophyOut | None = None
+    plaque: WheelPlaque | None = None
 
     @classmethod
     def of(cls, entry: dict[str, Any]) -> Self:
@@ -879,6 +899,7 @@ class ShowcaseOut(BaseModel):
             kind=entry["kind"],
             item=CatalogItemOut.model_validate(entry["item"]) if "item" in entry else None,
             trophy=TrophyOut.model_validate(entry["trophy"]) if "trophy" in entry else None,
+            plaque=WheelPlaque.model_validate(entry["plaque"]) if "plaque" in entry else None,
         )
 
 
@@ -888,8 +909,10 @@ class PressCard(MemberPublic):
     card_number: str
     stats: PressStats
     trophies: list[TrophyOut]
+    # The gold plaques of la roue de la fortune's Scoop.
+    plaques: list[WheelPlaque] = []
     collection: list[OwnedItemOut]
-    # Up to three objects or trophies the member chose to show.
+    # Up to three objects, trophies or gold plaques the member chose to show.
     showcase: list[ShowcaseOut]
 
 
@@ -1137,6 +1160,8 @@ class WordleStatus(BaseModel):
     hint: str | None
     laurels: int | None
     streak_bonus: int | None
+    # Won with a « Wordle doublé » of la roue de la fortune: `laurels` paid twice.
+    doubled: bool = False
     solution: str | None
     streak: WordleStreakOut
     ranking: list[WordleRankingRow]
@@ -1146,14 +1171,134 @@ class WordleGuessIn(BaseModel):
     word: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 
 
+WheelSlice = Literal[
+    "laurel",
+    "respin",
+    "wordle_double",
+    "headline",
+    "coins",
+    "color_coupon",
+    "chest",
+]
+WheelPrize = Literal["volley", "frame_coupon", "animation_coupon", "scoop"]
+WheelOutcome = Literal[
+    "laurel",
+    "respin",
+    "wordle_double",
+    "headline",
+    "coins",
+    "color_coupon",
+    "chest:volley",
+    "chest:frame_coupon",
+    "chest:animation_coupon",
+    "chest:scoop",
+]
+
+
+class WheelForce(BaseModel):
+    """In development only (not_found anywhere else): the outcome every spin gets, chosen on the
+    wheel's page, until it is set back to null and chance."""
+
+    outcome: WheelOutcome | None
+
+
+class WheelSummary(BaseModel):
+    """La roue de la fortune on la une: the day's free spin still there (Paris), and the spins
+    kept for later (« Deuxième édition », the chest's « Rafale », a Scoop's round on the house)."""
+
+    free_spin: bool
+    spins: int
+
+
+class WheelSectorOut(BaseModel):
+    """A sector of the wheel, clockwise from the pointer, as wide as its weight (per mille): one
+    per slice. `drawn`: how many times the newsroom's spins stopped on it, `drawn_mine` of them
+    the member's."""
+
+    slice: WheelSlice
+    weight: int
+    drawn: int
+    drawn_mine: int
+
+
+class WheelChestOut(BaseModel):
+    """A prize of the chest and its weight, out of the chest's total; how many times the
+    newsroom's chests gave it, and the member's."""
+
+    prize: WheelPrize
+    weight: int
+    drawn: int
+    drawn_mine: int
+
+
+class WheelHolder(BaseModel):
+    """The member who holds the paparazzi flash: one in the newsroom at a time, the last to find
+    the Scoop."""
+
+    member_id: uuid.UUID
+    pseudo: str
+
+
+class WheelCouponOut(BaseModel):
+    """A share off one object of a kind, kept until a purchase uses it (never with the deal of
+    the week: the better of the two)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    kind: Literal["color", "frame", "animation"]
+    discount_pct: int
+    created_at: datetime
+
+
+class WheelStatus(WheelSummary):
+    next_free_at: datetime
+    # Wordle wins still to pay twice.
+    wordle_doubles: int
+    sectors: list[WheelSectorOut]
+    chest: list[WheelChestOut]
+    coupons: list[WheelCouponOut]
+    plaques: list[WheelPlaque]
+    flash_holder: WheelHolder | None
+
+
+class WheelReward(BaseModel):
+    """What a spin gave: laurels, coins (also a coupon's, when the member owns its kind whole:
+    `fallback`, and the Scoop's), spins kept, a Wordle to double, a coupon, a Scoop and the
+    spins it gave every active member of the newsroom (`round_spins`)."""
+
+    laurels: int = 0
+    coins: int = 0
+    spins: int = 0
+    wordle_double: bool = False
+    coupon: WheelCouponOut | None = None
+    fallback: bool = False
+    scoop: WheelPlaque | None = None
+    round_spins: int = 0
+
+
+class WheelSpinOut(BaseModel):
+    """A spin: the sector the wheel stops on, the chest's prize when it stopped on the chest,
+    what it gave, and the wheel afterwards."""
+
+    sector: int
+    slice: WheelSlice
+    prize: WheelPrize | None
+    reward: WheelReward
+    status: WheelStatus
+
+
 class Games(BaseModel):
     """The current week's games (`scheduled`), and each one's state: `runner` is null when the
-    race is not on; out of the week's games, `pixel` is only the last drawing once finished."""
+    race is not on; out of the week's games, `pixel` is only the last drawing once finished.
+    Wordle is there every day, and so is la roue de la fortune, null while FEATURE_WHEEL hides
+    it."""
 
     scheduled: list[Game]
     runner: RunnerStatus | None
     pixel: PixelStatus | None
     wordle: WordleStatus
+    wheel: WheelSummary | None
 
 
 class GamesIn(BaseModel):

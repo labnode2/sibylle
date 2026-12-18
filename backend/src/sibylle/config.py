@@ -1,4 +1,5 @@
-"""Settings read from the environment (and from deploy/.env when the server runs from backend/)."""
+"""Settings read from the environment (and from deploy/.env and deploy/features.env when the
+server runs from backend/)."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -11,7 +12,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=("../deploy/.env", ".env"), env_file_encoding="utf-8", extra="ignore"
+        env_file=("../deploy/.env", "../deploy/features.env", ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
     )
 
     environment: Literal["development", "test", "production"] = "development"
@@ -47,8 +50,17 @@ class Settings(BaseSettings):
 
     sibylle_clock: Literal["system", "fake"] = "system"
     sibylle_fake_clock_file: Path = Path("./.fake-clock")
+    # The outcomes the next spins of la roue de la fortune must give, one per line, out of
+    # production only (`sibylle wheel force`): to try the chest or the Scoop without waiting.
+    wheel_force_file: Path = Path("./.wheel-force")
 
     log_level: str = "INFO"
+
+    # The features a machine shows (FEATURE_<NAME>=true): deploy/features.env on a PC,
+    # deploy/k8s/features.env in production. Hidden by default, so that a feature merged on main
+    # stays out of production until that file shows it. Hidden, its routes answer 404 and the
+    # interface leaves it out (GET /features).
+    feature_wheel: bool = False
 
     @field_validator("oidc_issuer", "keycloak_internal_url")
     @classmethod

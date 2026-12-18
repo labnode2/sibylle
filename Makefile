@@ -38,7 +38,7 @@ setup: env install db migrate seed ## Tout installer et préparer la base (premi
 # ajoutés avec leurs valeurs de développement ; jamais dans un deploy/.env de production.
 OIDC_SETTINGS = OIDC_ISSUER KEYCLOAK_INTERNAL_URL OIDC_CLIENT_ID OIDC_CLIENT_SECRET
 
-env: deploy/.env ## Crée deploy/.env pour le développement, ou y ajoute les réglages qui manquent
+env: deploy/.env deploy/features.env ## Crée deploy/.env et deploy/features.env pour le développement, ou y ajoute les réglages qui manquent
 	@if ! grep -q '^ENVIRONMENT=production' deploy/.env; then \
 		for key in $(OIDC_SETTINGS); do \
 			grep -q "^$$key=" deploy/.env && continue; \
@@ -53,6 +53,11 @@ deploy/.env:
 		-e 's/<mot de passe>/sibylle/' \
 		deploy/.env.example > $@
 	@echo "deploy/.env créé (valeurs de développement)."
+
+# Les features montrées sur ce PC (celles de la production : deploy/k8s/features.env).
+deploy/features.env:
+	cp deploy/features.env.example $@
+	@echo "deploy/features.env créé (features de développement)."
 
 install: ## Installe les dépendances du serveur et de l'interface
 	cd backend && uv sync

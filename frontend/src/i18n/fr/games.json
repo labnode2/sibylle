@@ -15,7 +15,14 @@
     "wordle": "Wordle",
     "wordleLine_playing": "UN MOT PAR JOUR · 6 ESSAIS",
     "wordleLine_won": "REVIENS DEMAIN",
-    "wordleLine_lost": "PERDU AUJOURD'HUI · REVIENS DEMAIN"
+    "wordleLine_lost": "PERDU AUJOURD'HUI · REVIENS DEMAIN",
+    "wheel": "Roue de la fortune",
+    "wheelLine_free": "UN TOUR GRATUIT AUJOURD'HUI",
+    "wheelLine_freeKept_one": "TOUR GRATUIT + {{count}} EN RÉSERVE",
+    "wheelLine_freeKept_other": "TOUR GRATUIT + {{count}} EN RÉSERVE",
+    "wheelLine_kept_one": "{{count}} TOUR EN RÉSERVE",
+    "wheelLine_kept_other": "{{count}} TOURS EN RÉSERVE",
+    "wheelLine_none": "REVIENS DEMAIN"
   },
   "runner": {
     "back": "Retour à la une",
@@ -194,6 +201,111 @@
       "head": "Wordle Sibylle #{{number}} {{score}}/6",
       "copy": "Copier le résultat",
       "copied": "Résultat copié : colle-le où tu veux."
-    }
+    },
+    "gainDoubled_one": "+{{count}} laurier (×2 de la roue)",
+    "gainDoubled_other": "+{{count}} lauriers (×2 de la roue)"
+  },
+  "wheel": {
+    "back": "Retour à la une",
+    "title": "Roue de la fortune",
+    "intro": "Un tour gratuit par jour, et chaque tour gagne : des lauriers, des tours en plus, des pièces, des bons de réduction… et peut-être le Coffre, où dort le Scoop.",
+    "wheelLabel": "La roue de la fortune",
+    "spin": "Tourner la roue",
+    "turning": "La roue tourne…",
+    "chestOpening": "Le Coffre ! Clique dessus pour l'ouvrir.",
+    "free": "Tour gratuit du jour",
+    "freeAndKept_one": "Tour gratuit du jour, et {{count}} tour en réserve",
+    "freeAndKept_other": "Tour gratuit du jour, et {{count}} tours en réserve",
+    "kept_one": "{{count}} tour en réserve",
+    "kept_other": "{{count}} tours en réserve",
+    "none": "Plus de tour pour aujourd'hui. Prochain tour gratuit dans {{left}}.",
+    "outcome": {
+      "laurel": "Brève : +1 laurier",
+      "respin": "Deuxième édition : un tour de plus !",
+      "wordle_double": "Wordle doublé !",
+      "headline": "Manchette : +10 lauriers",
+      "coins": "Pige : +100 pièces",
+      "color_coupon": "Bon de −50 % sur une couleur",
+      "volley": "Rafale : 10 tours de roue !",
+      "frame_coupon": "Bon de −30 % sur un cadre",
+      "animation_coupon": "Bon de −40 % sur une animation",
+      "scoop": "LE SCOOP !"
+    },
+    "detail": {
+      "laurel": "Ajouté à tes lauriers verts.",
+      "respin": "Il t'attend ici, à jouer quand tu veux.",
+      "wordle_double": "Ton prochain Wordle trouvé rapporte deux fois ses lauriers.",
+      "headline": "Ajoutés à tes lauriers verts.",
+      "coins": "À dépenser dans la collection.",
+      "color_coupon": "Il t'attend dans la collection, sans date limite.",
+      "volley": "Ils t'attendent ici, à jouer quand tu veux.",
+      "frame_coupon": "Pour n'importe quel cadre sauf le cadre doré, sans date limite.",
+      "animation_coupon": "Il t'attend dans la collection, sans date limite.",
+      "fallback": "Tu as déjà tous ces objets : +{{coins}} pièces à la place.",
+      "scoop_one": "Plaque d'or n°{{number}}, {{coins}} pièces, le flash des paparazzis pour ton avatar, et {{count}} tour offert à toute la rédaction.",
+      "scoop_other": "Plaque d'or n°{{number}}, {{coins}} pièces, le flash des paparazzis pour ton avatar, et {{count}} tours offerts à toute la rédaction."
+    },
+    "useCoupons": "Utiliser mes bons dans la collection",
+    "plaque": "Scoop n°{{number}}",
+    "plaqueLabel": "Plaque d'or du Scoop n°{{number}}, le {{day}}",
+    "slice": {
+      "laurel": "Brève : +1 laurier",
+      "respin": "Deuxième édition : un tour de plus",
+      "wordle_double": "Wordle doublé",
+      "headline": "Manchette : +10 lauriers",
+      "coins": "Pige : +100 pièces",
+      "color_coupon": "Bon de −50 % sur une couleur",
+      "chest": "Le Coffre"
+    },
+    "prize": {
+      "volley": "Rafale : 10 tours de roue",
+      "frame_coupon": "Bon de −30 % sur un cadre (sauf le cadre doré)",
+      "animation_coupon": "Bon de −40 % sur une animation",
+      "scoop": "Le Scoop : plaque d'or, 2 000 pièces, flash des paparazzis, tournée générale"
+    },
+    "rules": "Un tour gratuit par jour, rendu à minuit. Les tours gagnés se gardent sans limite, comme les bons de réduction, qui ne s'ajoutent pas à la promo de la semaine : c'est la meilleure réduction qui compte.",
+    "about": {
+      "laurel": "Un laurier vert, ajouté tout de suite à ton solde : de quoi miser sur les pronos.",
+      "respin": "Un tour de roue de plus, gardé en réserve sans limite de temps : tu le joues quand tu veux, tout de suite ou plus tard.",
+      "wordle_double": "Ton prochain Wordle trouvé te rapporte une deuxième fois les lauriers de tes essais (la chaîne de victoires, elle, ne double pas). Les Wordle doublés s'additionnent : chacun double une victoire.",
+      "headline": "Dix lauriers verts d'un coup, ajoutés tout de suite à ton solde : de quoi miser sur les pronos.",
+      "coins": "Cent pièces, à dépenser dans la collection : couleurs, cadres et animations.",
+      "color_coupon": "−50 % sur la couleur de ton choix dans la collection, pour un seul achat. Le bon se garde sans date limite et ne s'ajoute pas à la promo de la semaine : c'est la meilleure réduction qui compte. Si tu as déjà toutes les couleurs en vente, il devient 100 pièces.",
+      "chest": "Quand la roue s'arrête sur le Coffre, il tremble jusqu'à ce que tu cliques dessus, puis il s'ouvre sur l'un de ses quatre lots : une Rafale, un bon pour un cadre, un bon pour une animation… ou, une fois sur seize, le Scoop.",
+      "volley": "Dix tours de roue d'un coup, gardés en réserve sans limite de temps : tu les joues quand tu veux.",
+      "frame_coupon": "−30 % sur le cadre de ton choix, sauf le cadre doré, pour un seul achat. Le bon se garde sans date limite et ne s'ajoute pas à la promo de la semaine : c'est la meilleure réduction qui compte. Si tu as déjà tous les cadres en vente (hors cadre doré), il devient 100 pièces.",
+      "animation_coupon": "−40 % sur l'animation de ton choix, pour un seul achat. Le bon se garde sans date limite et ne s'ajoute pas à la promo de la semaine : c'est la meilleure réduction qui compte. Si tu as déjà toutes les animations en vente, il devient 100 pièces.",
+      "scoop": "Le gros lot, une fois tous les 500 tours en moyenne. Une plaque d'or gravée de son numéro dans la rédaction et du jour, à mettre en vitrine sur ta carte de presse ; 2 000 pièces ; et une tournée générale : un tour offert à chaque membre de la rédaction. Et surtout le flash des paparazzis, une animation d'avatar jamais vendue qui n'appartient qu'à une seule personne à la fois : le prochain Scoop de la rédaction la reprend à celui qui l'a, même s'il la porte !"
+    },
+    "info": {
+      "kicker": "LES LOTS",
+      "kickerChest": "DANS LE COFFRE",
+      "chance": "Chance à chaque tour",
+      "inChest": "Dans le Coffre",
+      "outOf": "{{weight}} sur {{total}}",
+      "drawn": "Tiré dans la rédaction",
+      "drawnMine": "Tiré par toi",
+      "times_one": "{{formatted}} fois",
+      "times_other": "{{formatted}} fois",
+      "holder": "Le flash est à",
+      "nobody": "personne, pour l'instant",
+      "you": "toi"
+    },
+    "dev": {
+      "label": "Dev : chaque tour donne",
+      "random": "Au hasard",
+      "chest": "Le Coffre : {{prize}}"
+    },
+    "popup": {
+      "kicker": "ROUE DE LA FORTUNE",
+      "chest": "LE COFFRE",
+      "again": "Tourner encore",
+      "close": "Fermer"
+    },
+    "held_one": "{{count}} en réserve",
+    "held_other": "{{count}} en réserve",
+    "lots": "LES LOTS",
+    "chestOpen": "Ouvrir le Coffre",
+    "chestHint": "Clique sur le Coffre pour l'ouvrir"
   }
 }

@@ -188,6 +188,40 @@ def _secret_code_add(args: argparse.Namespace) -> None:
     asyncio.run(run())
 
 
+def _wheel_force(args: argparse.Namespace) -> None:
+    from sibylle.config import get_settings
+    from sibylle.domain.wheel import parse_outcome
+
+    settings = get_settings()
+    if settings.environment != "development":
+        sys.exit("sibylle wheel force ne sert qu'en développement")
+    path = settings.wheel_force_file
+    if args.off:
+        path.unlink(missing_ok=True)
+        print("tirages forcés effacés")
+        return
+    if args.always:
+        if len(args.outcomes) != 1:
+            sys.exit("--always prend un seul tirage")
+        try:
+            parse_outcome(args.outcomes[0])
+        except ValueError, StopIteration:
+            sys.exit(f"tirage inconnu : {args.outcomes[0]!r}")
+        path.write_text(f"*{args.outcomes[0]}\n", encoding="utf-8")
+        print(f"{path.resolve()} : {args.outcomes[0]} à chaque tour")
+        return
+    for outcome in args.outcomes:
+        try:
+            parse_outcome(outcome)
+        except ValueError, StopIteration:
+            sys.exit(f"tirage inconnu : {outcome!r}")
+    if args.outcomes:
+        with path.open("a", encoding="utf-8") as file:
+            file.writelines(f"{outcome}\n" for outcome in args.outcomes)
+    queued = path.read_text(encoding="utf-8").split() if path.exists() else []
+    print(f"{path.resolve()} : {' '.join(queued) or '(aucun)'}")
+
+
 def _orgs_deleted(_: argparse.Namespace) -> None:
     from sibylle.db.session import dispose_engine, transaction
     from sibylle.services.orgs import deleted_orgs
@@ -318,6 +352,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     close_parser.add_argument("--org", type=uuid.UUID, help="identifiant d'une rédaction")
 
+    wheel_parser = commands.add_parser("wheel", help="roue de la fortune")
+    wheel_commands = wheel_parser.add_subparsers(dest="wheel_command", required=True)
+    force_parser = wheel_commands.add_parser(
+        "force",
+        help="en développement : impose les prochains tirages, dans l'ordre (laurel, respin,"
+        " wordle_double, headline, coins, color_coupon, chest:volley,"
+        " chest:frame_coupon, chest:animation_coupon, chest:scoop)",
+    )
+    force_parser.add_argument("outcomes", nargs="*")
+    force_parser.add_argument("--off", action="store_true", help="efface les tirages imposés")
+    force_parser.add_argument(
+        "--always", action="store_true", help="impose ce tirage à chaque tour, jusqu'à --off"
+    )
+
     code_parser = commands.add_parser("secret-code", help="codes secrets de la collection")
     code_commands = code_parser.add_subparsers(dest="secret-code_command", required=True)
     add_parser = code_commands.add_parser(
@@ -359,6 +407,7 @@ _HANDLERS: dict[tuple[str, str | None], Callable[[argparse.Namespace], None]] = 
     ("games", "reveal-pixel"): _games_reveal_pixel,
     ("seasons", "close"): _seasons_close,
     ("secret-code", "add"): _secret_code_add,
+    ("wheel", "force"): _wheel_force,
     ("orgs", "deleted"): _orgs_deleted,
     ("orgs", "restore"): _orgs_restore,
     ("seed-demo", None): _seed_demo,

@@ -9,6 +9,8 @@
 // came forward. Whoever found it or drew it sees it here as the newsroom does, masked and without
 // its word (the server sends no more); a finder gets a blue « RÉSOLU » tag, and so does whoever
 // found today's Wordle, whose line then only says « REVIENS DEMAIN » (the tag says it was found).
+// La roue de la fortune is there every day too, unless the server hides it (FEATURE_WHEEL): the
+// day's free spin, the spins kept, or tomorrow.
 import type { TFunction } from 'i18next';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +23,7 @@ import { CrystalBall } from '../../ui/CrystalBall';
 import { useGames, type Games } from './api';
 import styles from './games.module.css';
 import { gainAt } from './pixel-mystere/gain';
+import { WheelThumb } from './wheel/WheelArt';
 import { MysteryDrawing } from './pixel-mystere/MysteryDrawing';
 import { wordShape } from './pixel-mystere/wordShape';
 
@@ -45,7 +48,16 @@ export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 4
   const games = useGames(orgId);
   const now = useNow(60_000);
   if (!games.data) return null;
-  const { runner, pixel, scheduled, wordle } = games.data;
+  const { runner, pixel, scheduled, wordle, wheel } = games.data;
+  const wheelLine = !wheel
+    ? null
+    : wheel.free_spin
+      ? wheel.spins > 0
+        ? t('box.wheelLine_freeKept', { count: wheel.spins })
+        : t('box.wheelLine_free')
+      : wheel.spins > 0
+        ? t('box.wheelLine_kept', { count: wheel.spins })
+        : t('box.wheelLine_none');
   const thumb = { width: size, height: size };
   const gain = pixel?.state === 'active' ? gainAt(pixel, now) : null;
 
@@ -124,6 +136,19 @@ export function WeeklyGames({ orgId, size = 32 }: { orgId: string; size?: 32 | 4
           </span>
         </Link>
       </li>
+      {wheel && (
+        <li>
+          <Link to={`/o/${orgId}/jeux/roue`} className={styles.gameLink}>
+            <span className={styles.gameThumb} style={thumb}>
+              <WheelThumb size={size} />
+            </span>
+            <span className={styles.gameText}>
+              <span className={styles.gameTitle}>{t('box.wheel')}</span>
+              <span className={styles.gameLine}>{wheelLine}</span>
+            </span>
+          </Link>
+        </li>
+      )}
     </ul>
   );
 }

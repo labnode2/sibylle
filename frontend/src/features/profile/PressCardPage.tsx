@@ -16,6 +16,7 @@ import { FramedAvatar } from '../../ui/FramedAvatar';
 import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { useLogoutConfirm } from '../auth/LogoutDialog';
 import { ItemPreview } from '../collection/ItemPreview';
+import { ScoopPlaque, ScoopPlaques } from '../games/wheel/ScoopPlaque';
 import { useOrg } from '../orgs/api';
 import { usePressCard, type CardFace, type PressCard } from './api';
 import { LedgerList } from './LedgerList';
@@ -24,7 +25,7 @@ import { PublicCardSetting } from './PublicCardSetting';
 
 type Trophy = PressCard['trophies'][number];
 
-function useTrophyName() {
+export function useTrophyName() {
   const { t } = useTranslation('profile');
   return (trophy: Trophy) =>
     t('trophies.season', { season: t(`seasons.${trophy.season.name}`), year: trophy.season.year });
@@ -52,7 +53,8 @@ export function Stats({ stats }: { stats: PressCard['stats'] }) {
   );
 }
 
-/** « Mis en avant »: up to three objects or engraved trophies, chosen by the member. */
+/** « Mis en avant »: up to three objects, engraved trophies or gold plaques, chosen by the
+ *  member. */
 function Showcase({ card }: { card: CardFace }) {
   const { t } = useTranslation('profile');
   const trophyName = useTrophyName();
@@ -63,18 +65,22 @@ function Showcase({ card }: { card: CardFace }) {
       <ul className={styles.showcaseList} aria-label={t('showcase.title')}>
         {card.showcase.map((entry, index) => (
           <li
-            key={entry.trophy?.id ?? entry.item?.id ?? index}
+            key={entry.trophy?.id ?? entry.item?.id ?? entry.plaque?.id ?? index}
             className={`${styles.showcaseItem} ${entry.trophy?.podium ? styles.podium : ''}`}
           >
             {entry.trophy ? (
               <CrystalBall variant={entry.trophy.season.name as Variant} size={48} loops={0} />
+            ) : entry.plaque ? (
+              <ScoopPlaque plaque={entry.plaque} small />
             ) : (
               entry.item && <ItemPreview item={entry.item} avatar={card.avatar} size={48} />
             )}
             <span className={styles.showcaseName}>
               {entry.trophy
                 ? trophyName(entry.trophy)
-                : entry.item && t(`catalog.${entry.item.key}`)}
+                : entry.plaque
+                  ? t('plaques.name', { number: entry.plaque.number })
+                  : entry.item && t(`catalog.${entry.item.key}`)}
             </span>
           </li>
         ))}
@@ -147,8 +153,8 @@ export function Identity({
   );
 }
 
-/** « Boules collectionnées »: an engraved ball for each season played (the podium's framed in
- *  gold), then the balls of the secret codes. They are not sold. */
+/** « Boules collectionnées »: an engraved ball for each season played, the podium's framed in
+ *  gold. They are not sold; the balls of the secret codes are among the « Objets ». */
 function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
   const { t } = useTranslation('profile');
   const trophyName = useTrophyName();
@@ -163,15 +169,6 @@ function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
       })}`,
       podium: trophy.podium,
     })),
-    ...card.collection
-      .filter((owned) => owned.item.kind === 'ball')
-      .map((owned) => ({
-        key: owned.item.id,
-        variant: String(owned.item.data.variant) as Variant,
-        short: t(`ballShort.${owned.item.key}`),
-        name: t(`catalog.${owned.item.key}`),
-        podium: false,
-      })),
   ];
   return (
     <section className={`${styles.section} ${styles.ballsSection}`} aria-labelledby="card-balls">
@@ -202,6 +199,48 @@ function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
         </ul>
       )}
       {mine && balls.length > 0 && <p className={styles.meta}>{t('balls.how')}</p>}
+    </section>
+  );
+}
+
+/** « Objets »: what is never sold, the balls of the secret codes and the gold plaques of la roue
+ *  de la fortune's Scoop. */
+function Things({ card, mine }: { card: PressCard; mine: boolean }) {
+  const { t } = useTranslation('profile');
+  const balls = card.collection.filter((owned) => owned.item.kind === 'ball');
+  const plaques = card.plaques ?? [];
+  if (balls.length === 0 && plaques.length === 0) return null;
+  return (
+    <section className={styles.section} aria-labelledby="card-things">
+      <div className={styles.sectionHead}>
+        <h2 id="card-things" className={styles.intertitle}>
+          {t('things.title')}
+        </h2>
+        <span className={styles.label}>{formatNumber(balls.length + plaques.length)}</span>
+      </div>
+      {balls.length > 0 && (
+        <ul className={styles.balls}>
+          {balls.map((owned) => {
+            const variant = String(owned.item.data.variant) as Variant;
+            return (
+              <li key={owned.item.id} className={styles.ball}>
+                <span className="only-mobile">
+                  <CrystalBall variant={variant} size={32} loops={0} />
+                </span>
+                <span className="only-desktop">
+                  <CrystalBall variant={variant} size={48} loops={0} />
+                </span>
+                <span className={styles.ballName} aria-hidden="true">
+                  {t(`ballShort.${owned.item.key}`)}
+                </span>
+                <span className="visually-hidden">{t(`catalog.${owned.item.key}`)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {plaques.length > 0 && <ScoopPlaques plaques={plaques} />}
+      {mine && <p className={styles.meta}>{t('things.how')}</p>}
     </section>
   );
 }
@@ -278,6 +317,7 @@ export function PressCardPage() {
 
         <div className={styles.right}>
           <Balls card={data} mine={mine} />
+          <Things card={data} mine={mine} />
 
           <div className={styles.tail}>
             {objects.length > 0 && (

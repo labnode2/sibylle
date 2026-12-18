@@ -59,6 +59,7 @@ const before: WordleStatus = {
   hint: null,
   laurels: null,
   streak_bonus: null,
+  doubled: false,
   solution: null,
   streak: { current: 5, joker: true },
   ranking: [
@@ -79,6 +80,7 @@ function won(count: number, laurels: number, bonus: number, chain: number): Word
     tries_left: 6 - count,
     laurels,
     streak_bonus: bonus,
+    doubled: false,
     solution: 'matin',
     streak: { current: chain, joker: true },
   };

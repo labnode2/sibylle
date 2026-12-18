@@ -27,6 +27,10 @@ Pour ouvrir l'appli depuis un téléphone du même réseau : `make dev UI_HOST=1
 PC), ou `UI_HOST=192.168.71.12` dans `deploy/.env`, puis http://192.168.71.12:5173, y compris sur
 le PC lui-même. Le pare-feu du PC doit laisser passer le port 5173.
 
+Les features en cours (la roue de la fortune…) se montrent ou se cachent dans
+`deploy/features.env`, que `make setup` crée depuis `deploy/features.env.example` ; relancer le
+serveur après un changement. Celles de la production sont dans `deploy/k8s/features.env`.
+
 Les fois suivantes, `make dev` suffit ; après avoir récupéré de nouvelles migrations, lancer
 `make migrate`. `make stop` arrête la base et Mailpit sans perdre les données. `make` seul liste
 toutes les commandes.

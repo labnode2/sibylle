@@ -37,7 +37,7 @@ class OwnedItem(Base):
     __tablename__ = "owned_items"
     __table_args__ = (
         UniqueConstraint("membership_id", "item_id"),
-        CheckConstraint("source IN ('purchase', 'secret_code')", name="source"),
+        CheckConstraint("source IN ('purchase', 'secret_code', 'wheel')", name="source"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)

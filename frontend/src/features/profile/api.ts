@@ -27,7 +27,7 @@ export type MemberPatch = components['schemas']['MemberPatch'];
 
 export const pressCardKey = (orgId: string, memberId: string) =>
   ['press-card', orgId, memberId] as const;
-const catalogKey = (orgId: string) => ['catalog', orgId] as const;
+export const catalogKey = (orgId: string) => ['catalog', orgId] as const;
 const ledgerKey = (orgId: string) => ['ledger', orgId] as const;
 
 export function usePressCard(orgId: string, memberId: string | undefined) {

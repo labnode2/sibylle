@@ -19,6 +19,7 @@ test-results/
 # Secrets and local settings
 .env
 deploy/.env
+deploy/features.env
 !*.env.example
 # OpenTofu (keycloak/terraform): its providers, and its state, which holds the client's secret and
 # the SMTP key
@@ -28,6 +29,7 @@ keycloak/terraform/terraform.tfstate*
 # Local data
 data/
 .fake-clock
+.wheel-force
 
 # Editors and systems
 .vscode/
