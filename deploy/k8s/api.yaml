@@ -44,6 +44,8 @@ spec:
           envFrom:
             - secretRef:
                 name: sibylle-env        # deploy/.env
+            - configMapRef:
+                name: sibylle-features   # features.env
           env:
             # The database is the db Service's, not the one in deploy/.env (localhost in development).
             - name: DATABASE_URL

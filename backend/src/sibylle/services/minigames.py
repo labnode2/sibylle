@@ -36,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
 from sibylle.api.errors import AppError
+from sibylle.config import get_settings
 from sibylle.db.models import (
     LedgerEntry,
     Membership,
@@ -121,7 +122,7 @@ async def games(session: AsyncSession, member: Membership) -> dict[str, Any]:
         "runner": await runner_status(session, member) if "runner" in scheduled else None,
         "pixel": await pixel_status(session, member, on="pixel" in scheduled, home=True),
         "wordle": await wordle_status(session, member),
-        "wheel": await wheel.summary(session, member),
+        "wheel": await wheel.summary(session, member) if get_settings().feature_wheel else None,
     }
 
 

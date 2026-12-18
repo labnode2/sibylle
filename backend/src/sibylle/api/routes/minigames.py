@@ -31,6 +31,7 @@ from sibylle.api.schemas import (
     WordleLevelIn,
     WordleStatus,
 )
+from sibylle.config import get_settings
 from sibylle.db.models import Membership
 from sibylle.domain.permissions import Action
 from sibylle.services import game_schedule, minigames, wheel
@@ -38,6 +39,15 @@ from sibylle.services import game_schedule, minigames, wheel
 router = APIRouter(prefix="/orgs/{org_id}/games", tags=["games"])
 
 Planner = Annotated[Membership, Depends(require(Action.SCHEDULE_GAMES))]
+
+
+def _wheel_shown() -> None:
+    """La roue de la fortune answers 404 while FEATURE_WHEEL hides it (config.py)."""
+    if not get_settings().feature_wheel:
+        raise AppError("not_found")
+
+
+WheelShown = Depends(_wheel_shown)
 
 
 @router.get("")
@@ -170,23 +180,23 @@ async def put_wordle_level(
     return await _schedule(session, editor)
 
 
-@router.get("/wheel")
+@router.get("/wheel", dependencies=[WheelShown])
 async def get_wheel(org_id: uuid.UUID, member: CurrentMember, session: Db) -> WheelStatus:
     return WheelStatus.model_validate(await wheel.status(session, member))
 
 
-@router.post("/wheel/spins", status_code=201)
+@router.post("/wheel/spins", status_code=201, dependencies=[WheelShown])
 async def spin_wheel(org_id: uuid.UUID, member: CurrentMember, session: Db) -> WheelSpinOut:
     return WheelSpinOut.model_validate(await wheel.spin(session, member))
 
 
 # In development only: what every spin gives, chosen on the wheel's page.
-@router.get("/wheel/force")
+@router.get("/wheel/force", dependencies=[WheelShown])
 async def get_wheel_force(org_id: uuid.UUID, member: CurrentMember) -> WheelForce:
     return WheelForce.model_validate({"outcome": wheel.forced_always()})
 
 
-@router.put("/wheel/force")
+@router.put("/wheel/force", dependencies=[WheelShown])
 async def put_wheel_force(org_id: uuid.UUID, body: WheelForce, member: CurrentMember) -> WheelForce:
     wheel.force_always(body.outcome)
     return WheelForce.model_validate({"outcome": wheel.forced_always()})

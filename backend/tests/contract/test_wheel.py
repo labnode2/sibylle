@@ -1,7 +1,7 @@
 """La roue de la fortune over HTTP (domain/wheel.py): one free spin a day and the spins kept, what
 each sector and the chest give, the coupons a purchase uses, the Wordle won twice, and the
 Scoop: its numbered plaque, the paparazzi flash (one member of the newsroom at a time), coins
-and a round on the house for the newsroom."""
+and a round on the house for the newsroom; and the wheel hidden by FEATURE_WHEEL."""
 
 from collections.abc import Iterator
 from datetime import datetime
@@ -16,6 +16,7 @@ from tests.contract.helpers import give_coins
 from tests.contract.test_wordle import balance, guess, the_word, wrong_words
 
 from sibylle import clock
+from sibylle.config import get_settings
 from sibylle.db.models import CatalogItem, LedgerEntry, Membership, OwnedItem, WheelCoupon
 from sibylle.db.session import transaction
 from sibylle.domain.seasons import PARIS
@@ -26,6 +27,19 @@ pytestmark = pytest.mark.contract
 
 MORNING = datetime(2026, 11, 16, 9, 0, tzinfo=PARIS)
 NEXT_MORNING = datetime(2026, 11, 17, 9, 0, tzinfo=PARIS)
+
+
+def show_wheel(monkeypatch: pytest.MonkeyPatch, shown: bool) -> None:
+    monkeypatch.setenv("FEATURE_WHEEL", "true" if shown else "false")
+    get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _wheel_shown(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The wheel is on for these tests, as a features file shows it."""
+    show_wheel(monkeypatch, True)
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture
@@ -74,6 +88,27 @@ async def catalog(person: Person, org_id: object) -> dict[str, dict[str, Any]]:
     response = await person.client.get(f"/api/orgs/{org_id}/catalog")
     assert response.status_code == 200, response.text
     return {entry["item"]["key"]: entry for entry in response.json()}
+
+
+async def test_hidden_until_its_features_file_shows_it(
+    make_org: MakeOrg, person: MakePerson, monkeypatch: pytest.MonkeyPatch, rigged: list[str]
+) -> None:
+    org = await make_org()
+    cami = await person(org, "reader", "Cami")
+    assert (await cami.client.get("/api/features")).json() == {"wheel": True}
+
+    show_wheel(monkeypatch, False)
+    assert (await cami.client.get("/api/features")).json() == {"wheel": False}
+    for response in (
+        await cami.client.get(url(org.id)),
+        await spin(cami, org.id),
+        await cami.client.get(url(org.id, "/force")),
+    ):
+        assert response.status_code == 404, response.text
+        assert response.json()["error"]["code"] == "not_found"
+    games = (await cami.client.get(f"/api/orgs/{org.id}/games")).json()
+    assert games["wheel"] is None
+    assert (await member(cami)).wheel_spins == 0
 
 
 async def test_one_free_spin_a_day_then_the_spins_kept(

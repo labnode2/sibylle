@@ -17,6 +17,7 @@ from sibylle.api.routes import (
     collection,
     content,
     discussion,
+    features,
     front_page,
     health,
     invitations,
@@ -116,6 +117,7 @@ def create_app() -> FastAPI:
         profile,
         public,
         uploads,
+        features,
     ):
         app.include_router(module.router, prefix="/api")
     app.include_router(notifications.org_router, prefix="/api")

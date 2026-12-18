@@ -1334,6 +1334,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Features */
+        get: operations["get_features_api_features_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{org_id}/notifications": {
         parameters: {
             query?: never;
@@ -1589,6 +1606,15 @@ export interface components {
             role: "reader" | "journalist" | "editor";
         };
         /**
+         * Features
+         * @description The features this machine shows (FEATURE_<NAME>, config.py): a hidden one is left out of
+         *     the interface, and its routes answer 404.
+         */
+        Features: {
+            /** Wheel */
+            wheel: boolean;
+        };
+        /**
          * FrontPage
          * @description La une, its blocks in the spec's order.
          */
@@ -1697,7 +1723,8 @@ export interface components {
          * Games
          * @description The current week's games (`scheduled`), and each one's state: `runner` is null when the
          *     race is not on; out of the week's games, `pixel` is only the last drawing once finished.
-         *     Wordle and la roue de la fortune are there every day.
+         *     Wordle is there every day, and so is la roue de la fortune, null while FEATURE_WHEEL hides
+         *     it.
          */
         Games: {
             /** Scheduled */
@@ -1705,7 +1732,7 @@ export interface components {
             runner: components["schemas"]["RunnerStatus"] | null;
             pixel: components["schemas"]["PixelStatus"] | null;
             wordle: components["schemas"]["WordleStatus"];
-            wheel: components["schemas"]["WheelSummary"];
+            wheel: components["schemas"]["WheelSummary"] | null;
         };
         /**
          * GamesIn
@@ -6626,6 +6653,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_features_api_features_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Features"];
                 };
             };
         };

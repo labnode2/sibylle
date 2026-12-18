@@ -148,6 +148,25 @@ kubectl -n sibylle rollout restart deploy/api deploy/worker
 `sealedsecret-registry.yaml` is the account that the cluster pulls the images with, apart from the
 CI's: one can be removed without touching the other.
 
+## Features
+
+A feature still in the works can be on `main` and stay hidden in production:
+`deploy/k8s/features.env` says which ones production shows (`FEATURE_WHEEL=true` shows la roue de
+la fortune). A hidden feature's routes answer 404, and the interface leaves it out: it asks the API
+which ones are shown (`GET /api/features`). Unlike the settings, the file is in clear in Git, and
+needs no sealing: change it, commit and push. Kustomize makes it the ConfigMap `sibylle-features`
+under a new name at each change, so once Argo CD has applied the commit, the api and the worker
+restart with it by themselves (the API is away for about half a minute). To check:
+
+```bash
+curl -s https://sibylle.cc/api/features
+```
+
+A new feature takes a `feature_<name>` setting in `backend/src/sibylle/config.py` (hidden by
+default), its field in `Features` (`backend/src/sibylle/api/schemas.py`), a line in
+`deploy/k8s/features.env`, and one in `deploy/features.env.example` for the development PCs, each
+of which has its own `deploy/features.env` (`make env` creates it).
+
 ## Cloudflare and the certificate
 
 In Cloudflare's dashboard, for `sibylle.cc`:

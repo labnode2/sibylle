@@ -3,7 +3,8 @@
 // can still find it reads what finding it now would pay right after its time left, with a gold
 // laurel; that time is red once the end came forward. The word's line counts its spaces, hyphens
 // and apostrophes besides its letters. Today's Wordle, once found, has the same blue tag and its
-// line drops « TROUVÉ AUJOURD'HUI », which the tag already says.
+// line drops « TROUVÉ AUJOURD'HUI », which the tag already says. La roue de la fortune is there
+// every day, unless the server hides it (FEATURE_WHEEL).
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -185,6 +186,19 @@ describe('WeeklyGames', () => {
     cleanup();
     show({ ...base, wordle: { ...base.wordle, state: 'won', laurels: 4 } });
     expect(screen.getByRole('link', { name: /Wordle/ })).toHaveTextContent('REVIENS DEMAIN');
+  });
+
+  it('shows la roue de la fortune every day, unless the server hides it', () => {
+    const base = pixel({});
+    show({ ...base, scheduled: [], pixel: null });
+    expect(screen.getByRole('link', { name: /Roue de la fortune/ })).toHaveAttribute(
+      'href',
+      '/o/org/jeux/roue',
+    );
+    cleanup();
+    show({ ...base, wheel: null });
+    expect(screen.queryByRole('link', { name: /Roue de la fortune/ })).toBeNull();
+    expect(screen.getByRole('link', { name: /Wordle/ })).toBeVisible();
   });
 
   it('tags the Wordle found today « RÉSOLU » like Pixel mystère, not one under way or lost', () => {

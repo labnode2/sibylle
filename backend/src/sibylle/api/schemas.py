@@ -118,6 +118,13 @@ class MembershipEntry(BaseModel):
     sole_editor: bool = False
 
 
+class Features(BaseModel):
+    """The features this machine shows (FEATURE_<NAME>, config.py): a hidden one is left out of
+    the interface, and its routes answer 404."""
+
+    wheel: bool
+
+
 class Me(BaseModel):
     id: uuid.UUID
     email: str
@@ -1284,13 +1291,14 @@ class WheelSpinOut(BaseModel):
 class Games(BaseModel):
     """The current week's games (`scheduled`), and each one's state: `runner` is null when the
     race is not on; out of the week's games, `pixel` is only the last drawing once finished.
-    Wordle and la roue de la fortune are there every day."""
+    Wordle is there every day, and so is la roue de la fortune, null while FEATURE_WHEEL hides
+    it."""
 
     scheduled: list[Game]
     runner: RunnerStatus | None
     pixel: PixelStatus | None
     wordle: WordleStatus
-    wheel: WheelSummary
+    wheel: WheelSummary | None
 
 
 class GamesIn(BaseModel):

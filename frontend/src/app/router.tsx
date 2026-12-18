@@ -54,6 +54,7 @@ import { UnePage } from '../features/une/UnePage';
 import { Button, ButtonLink, Icon, Masthead } from '../ui/components';
 import { reloadLatest } from './updates';
 import { OfflineBanner } from './AppShell';
+import { useFeatures, type Feature } from './features';
 import { OrgLayout } from './OrgLayout';
 import styles from './shell.module.css';
 
@@ -94,6 +95,13 @@ function NotFound() {
       </ButtonLink>
     </div>
   );
+}
+
+/** A page that the server's features may hide (./features.ts): « page introuvable » while hidden. */
+function Shown({ feature, children }: { feature: Feature; children: ReactNode }) {
+  const features = useFeatures();
+  if (!features.data) return features.isError ? <NotFound /> : null;
+  return features.data[feature] ? children : <NotFound />;
 }
 
 function RouteError() {
@@ -192,7 +200,14 @@ export const routes: RouteObject[] = [
           { path: 'jeux/pixel', element: <PixelMysterePage /> },
           { path: 'jeux/pixel/musee', element: <PixelMuseumPage /> },
           { path: 'jeux/wordle', element: <WordlePage /> },
-          { path: 'jeux/roue', element: <WheelPage /> },
+          {
+            path: 'jeux/roue',
+            element: (
+              <Shown feature="wheel">
+                <WheelPage />
+              </Shown>
+            ),
+          },
           {
             path: 'reglages',
             element: <AdminLayout />,
