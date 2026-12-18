@@ -240,9 +240,10 @@
   gap: 12px;
 }
 
-/* Above the drawing, as wide as it. */
+/* Above the drawing, as wide as it, in relief like it: the same hard shadow (.mystery). */
 .pixelView {
   max-width: 320px;
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .mystery {
