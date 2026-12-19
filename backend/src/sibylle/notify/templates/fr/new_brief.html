@@ -1,0 +1,5 @@
+{% extends "fr/base.html" %}
+{% block title %}Nouvelle brève dans {{ org_title }}{% endblock %}
+{% block content %}
+{% with kicker="NOUVELLE BRÈVE", action="Lire la brève" %}{% include "fr/_notification.html" %}{% endwith %}
+{% endblock %}

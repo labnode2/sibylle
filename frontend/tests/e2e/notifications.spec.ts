@@ -177,8 +177,12 @@ test('push offered after a bet, then set kind by kind in the settings', async ({
     'aria-checked',
     'true',
   );
-  // The Wordle reminder at 18:00 waits for her to turn it on.
+  // The Wordle reminder at 18:00 and the new briefs wait for her to turn them on.
   await expect(settings.getByRole('switch', { name: 'Rappel du Wordle par push' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await expect(settings.getByRole('switch', { name: 'Nouvelle brève par push' })).toHaveAttribute(
     'aria-checked',
     'false',
   );

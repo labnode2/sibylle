@@ -13,6 +13,7 @@ export type NotificationChannel = NotificationPref['channel'];
 
 export const KINDS: NotificationKind[] = [
   'new_prono',
+  'new_brief',
   'closing_soon',
   'result',
   'designation_reminder',

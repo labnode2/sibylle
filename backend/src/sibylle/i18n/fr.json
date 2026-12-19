@@ -34,7 +34,8 @@
       "report": "{org_title} · Nouveau signalement : {question}",
       "mention": "{org_title} · {author} t'a taggé : {question}",
       "discussion": "{org_title} · Nouveau message : {question}",
-      "wordle_reminder": "{org_title} · Wordle : le mot du jour t'attend"
+      "wordle_reminder": "{org_title} · Wordle : le mot du jour t'attend",
+      "new_brief": "{org_title} · Brève : {title}"
     }
   },
   "notify": {
@@ -82,6 +83,11 @@
       "begun_one": "Ta partie du jour n'est pas finie : il te reste un dernier essai avant minuit.",
       "begun_other": "Ta partie du jour n'est pas finie : il te reste {tries_left} essais avant minuit.",
       "streak": "Ta chaîne de {streak} victoires t'attend."
+    },
+    "new_brief": {
+      "title": "{org_title} · Nouvelle brève",
+      "lead": "{author} vient de publier une brève à la une.",
+      "body": "{title} · par {author}"
     }
   }
 }

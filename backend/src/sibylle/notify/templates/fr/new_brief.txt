@@ -1,0 +1,1 @@
+{% with kicker="NOUVELLE BRÈVE", action="Lire la brève" %}{% include "fr/_notification.txt" %}{% endwith %}

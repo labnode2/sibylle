@@ -21,8 +21,10 @@ class NotificationType(StrEnum):
     MENTION = "mention"
     DISCUSSION = "discussion"
     # At 18:00 (Paris), for a member whose Wordle of the day is not over yet, in each of their
-    # newsrooms. The only one about no prono.
+    # newsrooms. About no prono.
     WORDLE_REMINDER = "wordle_reminder"
+    # A brief just published in the newsroom, for whoever switched it on. About no prono either.
+    NEW_BRIEF = "new_brief"
 
 
 class Channel(StrEnum):
@@ -31,13 +33,16 @@ class Channel(StrEnum):
 
 
 # The types about a prono: the app counts them in its bubbles, which lead to the prono. The
-# Wordle reminder only leaves by push and e-mail.
+# Wordle reminder and the new briefs only leave by push and e-mail.
 ABOUT_A_PRONO = tuple(
-    type for type in NotificationType if type is not NotificationType.WORDLE_REMINDER
+    type
+    for type in NotificationType
+    if type not in (NotificationType.WORDLE_REMINDER, NotificationType.NEW_BRIEF)
 )
 # The switches that stay off until the member turns them on (both channels); every other one is
-# on until switched off. A reminder a day is too much to send unasked.
-OFF_BY_DEFAULT = frozenset({NotificationType.WORDLE_REMINDER})
+# on until switched off. A reminder a day is too much to send unasked, and the briefs are news
+# one asks for.
+OFF_BY_DEFAULT = frozenset({NotificationType.WORDLE_REMINDER, NotificationType.NEW_BRIEF})
 
 
 def on_by_default(type: str) -> bool:

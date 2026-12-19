@@ -7,6 +7,10 @@
       "label": "Nouveau prono",
       "hint": "Un prono est publié dans ta rédaction."
     },
+    "new_brief": {
+      "label": "Nouvelle brève",
+      "hint": "Une brève est publiée dans ta rédaction."
+    },
     "closing_soon": {
       "label": "Plus que 2 h",
       "hint": "Un prono ferme dans 2 h et tu n'as pas encore joué."

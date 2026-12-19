@@ -18,20 +18,23 @@ TYPES = [
     "mention",
     "discussion",
     "wordle_reminder",
+    "new_brief",
 ]
+# Off until switched on: a reminder a day, and the briefs, are only sent when asked for.
+OFF_BY_DEFAULT = {"wordle_reminder", "new_brief"}
 DEVICE = {
     "endpoint": "https://fcm.googleapis.com/fcm/send/telephone-de-cami",
     "keys": {"p256dh": "cle-publique", "auth": "secret"},
 }
 
 
-async def test_two_switches_per_type_all_on_by_default_but_the_wordle_reminder(
+async def test_two_switches_per_type_all_on_by_default_but_two(
     make_account: MakeAccount, client_for: ClientFor
 ) -> None:
     cami = await client_for(await make_account())
     prefs = (await cami.get("/api/me/notification-prefs")).json()
     assert prefs == [
-        {"type": type, "channel": channel, "enabled": type != "wordle_reminder"}
+        {"type": type, "channel": channel, "enabled": type not in OFF_BY_DEFAULT}
         for type in TYPES
         for channel in ("push", "email")
     ]
@@ -52,6 +55,8 @@ async def test_two_switches_per_type_all_on_by_default_but_the_wordle_reminder(
         ("report", "email"),
         ("wordle_reminder", "push"),
         ("wordle_reminder", "email"),
+        ("new_brief", "push"),
+        ("new_brief", "email"),
     }
 
     again = await cami.put(
@@ -62,7 +67,13 @@ async def test_two_switches_per_type_all_on_by_default_but_the_wordle_reminder(
         ],
     )
     off = {(p["type"], p["channel"]) for p in again.json() if not p["enabled"]}
-    assert off == {("result", "push"), ("wordle_reminder", "push"), ("wordle_reminder", "email")}
+    assert off == {
+        ("result", "push"),
+        ("wordle_reminder", "push"),
+        ("wordle_reminder", "email"),
+        ("new_brief", "push"),
+        ("new_brief", "email"),
+    }
     assert (await cami.get("/api/me/notification-prefs")).json() == again.json()
 
     # The Wordle reminder is turned on, one channel at a time.
@@ -72,6 +83,14 @@ async def test_two_switches_per_type_all_on_by_default_but_the_wordle_reminder(
     )
     on = {(p["type"], p["channel"]) for p in response.json() if p["enabled"]}
     assert ("wordle_reminder", "push") in on and ("wordle_reminder", "email") not in on
+
+    # So are the new briefs.
+    response = await cami.put(
+        "/api/me/notification-prefs",
+        json=[{"type": "new_brief", "channel": "email", "enabled": True}],
+    )
+    on = {(p["type"], p["channel"]) for p in response.json() if p["enabled"]}
+    assert ("new_brief", "email") in on and ("new_brief", "push") not in on
 
 
 @pytest.mark.parametrize(

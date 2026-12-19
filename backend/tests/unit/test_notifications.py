@@ -104,7 +104,12 @@ def test_a_wordle_reminder_waits_for_a_device_that_is_off_until_midnight_only() 
         assert push_ttl(other, paris(16, 18)) == PUSH_TTL == timedelta(hours=12)
 
 
-def test_only_the_wordle_reminder_waits_to_be_switched_on() -> None:
-    assert [type for type in NotificationType if not on_by_default(type)] == ["wordle_reminder"]
+def test_the_wordle_reminder_and_the_new_briefs_wait_to_be_switched_on() -> None:
+    assert [type for type in NotificationType if not on_by_default(type)] == [
+        "wordle_reminder",
+        "new_brief",
+    ]
+    # Neither is about a prono: no bubble.
     assert NotificationType.WORDLE_REMINDER not in ABOUT_A_PRONO
-    assert len(ABOUT_A_PRONO) == len(NotificationType) - 1
+    assert NotificationType.NEW_BRIEF not in ABOUT_A_PRONO
+    assert len(ABOUT_A_PRONO) == len(NotificationType) - 2

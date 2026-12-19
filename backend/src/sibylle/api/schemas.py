@@ -1018,6 +1018,7 @@ NotificationKind = Literal[
     "mention",
     "discussion",
     "wordle_reminder",
+    "new_brief",
 ]
 NotificationChannel = Literal["push", "email"]
 

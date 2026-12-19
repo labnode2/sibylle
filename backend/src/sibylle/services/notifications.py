@@ -1,6 +1,6 @@
 """The notifications outbox: rows written with the event that causes them, sent by the worker.
 
-Also who gets the notifications of US8, the reports' one and the Wordle reminder
+Also who gets the notifications of US8, the reports' one, the Wordle reminder and the new briefs
 (contracts/notifications.md), the switches of each account and its push devices.
 """
 
@@ -18,6 +18,7 @@ from sibylle.api.errors import AppError
 from sibylle.db.models import (
     Account,
     Bet,
+    Brief,
     Membership,
     Message,
     Notification,
@@ -168,6 +169,48 @@ async def prono_opened(session: AsyncSession, prono: Prono, actor: Membership | 
                 member,
                 f"new_prono:{prono.id}:{member.account_id}",
                 _about(org, prono, member.id),
+            )
+            for member in members
+        ],
+    )
+
+
+async def brief_published(session: AsyncSession, brief: Brief, author: Membership) -> int:
+    """« Nouvelle brève » for the active members who switched it on (push or e-mail: off until
+    then, `OFF_BY_DEFAULT`), except its author."""
+    org = await session.get(Organisation, brief.org_id)
+    assert org is not None
+    switched_on = set(
+        (
+            await session.scalars(
+                select(NotificationPref.account_id).where(
+                    NotificationPref.type == NotificationType.NEW_BRIEF.value,
+                    NotificationPref.enabled,
+                )
+            )
+        ).all()
+    )
+    members = [
+        m
+        for m in await _active_members(session, org.id)
+        if m.id != author.id and m.account_id in switched_on
+    ]
+    return await enqueue_many(
+        session,
+        [
+            _row(
+                NotificationType.NEW_BRIEF,
+                member,
+                f"new_brief:{brief.id}:{member.account_id}",
+                {
+                    "org_id": str(org.id),
+                    "org_title": org.title,
+                    "brief_id": str(brief.id),
+                    "title": brief.title,
+                    "subtitle": brief.subtitle,
+                    "author": author.pseudo,
+                    "member_id": str(member.id),
+                },
             )
             for member in members
         ],
@@ -455,6 +498,9 @@ async def still_relevant(session: AsyncSession, notification: Notification) -> b
         return day == clock.now().astimezone(PARIS).date() and bool(
             await minigames.wordle_unfinished(session, [member], day)
         )
+    if type is NotificationType.NEW_BRIEF:
+        # Deleted since: its page answers 404.
+        return await session.get(Brief, uuid.UUID(payload["brief_id"])) is not None
     prono = await session.get(Prono, uuid.UUID(payload["prono_id"]))
     # A deleted prono has nothing left to show: its page answers 404.
     if prono is None or prono.deleted_at is not None:

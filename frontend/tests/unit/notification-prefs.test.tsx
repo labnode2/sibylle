@@ -25,12 +25,13 @@ afterEach(() => {
   setPref.mockReset();
 });
 
-/** What a new account gets from the server: every switch on, but the Wordle reminder's. */
+/** What a new account gets from the server: every switch on, but the Wordle reminder's and the
+ *  new briefs'. */
 const defaults: NotificationPref[] = KINDS.flatMap((type) =>
   (['push', 'email'] as const).map((channel) => ({
     type,
     channel,
-    enabled: type !== 'wordle_reminder',
+    enabled: type !== 'wordle_reminder' && type !== 'new_brief',
   })),
 );
 
@@ -60,6 +61,20 @@ describe('NotificationPrefs', () => {
     expect(
       within(settings).getByRole('switch', { name: 'Nouveau prono par push' }),
     ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('offers the new briefs after the new pronos, off until turned on', () => {
+    const settings = show();
+    const rows = within(settings).getAllByRole('row');
+    // The head, « Nouveau prono », then « Nouvelle brève ».
+    expect(rows[2]).toHaveTextContent('Nouvelle brèveUne brève est publiée dans ta rédaction.');
+    for (const channel of ['push', 'e-mail']) {
+      expect(
+        within(settings).getByRole('switch', { name: `Nouvelle brève par ${channel}` }),
+      ).toHaveAttribute('aria-checked', 'false');
+    }
+    fireEvent.click(within(settings).getByRole('switch', { name: 'Nouvelle brève par e-mail' }));
+    expect(setPref).toHaveBeenCalledWith({ type: 'new_brief', channel: 'email', enabled: true });
   });
 
   it('turns it on, one channel at a time', () => {

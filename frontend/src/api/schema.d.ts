@@ -2343,7 +2343,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder";
+            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder" | "new_brief";
             /**
              * Prono Id
              * Format: uuid
@@ -2365,7 +2365,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder";
+            type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder" | "new_brief";
             /**
              * Channel
              * @enum {string}

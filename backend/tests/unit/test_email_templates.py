@@ -169,3 +169,40 @@ def test_the_wordle_reminder_says_what_is_left_to_play(tries: int, streak: int, 
         "tag": "wordle_reminder:org",
         "icon": "/icon-192.png",
     }
+
+
+BRIEF = {
+    "org_id": "org",
+    "org_title": "Sophia Office",
+    "member_id": "membre",
+    "brief_id": "breve",
+    "title": "Les brèves débarquent sur Sibylle",
+    "subtitle": "Des nouvelles courtes, en image",
+    "author": "Inès",
+}
+
+
+def test_the_new_brief_email_and_push_lead_to_the_brief() -> None:
+    from sibylle.db.models import Notification
+    from sibylle.notify.messages import email_values, push_message
+
+    notification = Notification(type="new_brief", payload=BRIEF)
+    mail = Renderer().render("new_brief", "cami@exemple.fr", email_values(notification, "fr"))
+    assert mail.subject == "Sophia Office · Brève : Les brèves débarquent sur Sibylle"
+    brief, prefs = f"{ORIGIN}/o/org/breves/breve", f"{ORIGIN}/compte#notifications"
+    for link in (brief, prefs):
+        assert link in mail.text and link in mail.html
+    for text in (mail.text, html.unescape(mail.html)):
+        assert "NOUVELLE BRÈVE · SOPHIA OFFICE" in text
+        assert "Les brèves débarquent sur Sibylle" in text
+        assert "Inès vient de publier une brève à la une." in text
+        assert "Lire la brève" in text
+    assert not re.search(r"<(img|link|script)\b", mail.html)
+    assert push_message(notification, "fr") == {
+        "type": "new_brief",
+        "title": "Sophia Office · Nouvelle brève",
+        "body": "Les brèves débarquent sur Sibylle · par Inès",
+        "url": "/o/org/breves/breve",
+        "tag": "new_brief:breve",
+        "icon": "/icon-192.png",
+    }

@@ -13,6 +13,7 @@ from sibylle.api.errors import AppError
 from sibylle.db.models import Brief, Membership, Upload
 from sibylle.domain.permissions import Action, can
 from sibylle.realtime import bus
+from sibylle.services import notifications
 from sibylle.services.orgs import public_member
 
 # The fields a brief is written with, and edited by.
@@ -70,6 +71,7 @@ async def create_brief(session: AsyncSession, member: Membership, fields: dict[s
     session.add(brief)
     await session.flush()
     await _announce(session, brief, "brief.published")
+    await notifications.brief_published(session, brief, member)
     return brief
 
 
