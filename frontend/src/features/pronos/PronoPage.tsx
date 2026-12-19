@@ -35,7 +35,7 @@ import { MyReports } from '../results/MyReports';
 import { ReportForm } from '../results/ReportForm';
 import { cancelledResult, ResultCancelled } from '../results/ResultCancelled';
 import { SpecialEdition, SpecialEditionHead } from '../results/SpecialEdition';
-import { usePlaceBet, useProno, type Bet, type PronoDetail } from './api';
+import { picksAnAnswer, usePlaceBet, useProno, type Bet, type PronoDetail } from './api';
 import { DeleteProno } from './DeleteProno';
 import { Discussion } from './Discussion';
 import { PronoHistory } from './PronoHistory';
@@ -172,6 +172,8 @@ function Ballot({
               <span className={styles.box} aria-hidden="true">
                 {(selected === option.id || isMine) && <Icon name="check" size={12} />}
               </span>
+              {/* « QUI ? »: the person this answer names. */}
+              {option.member && <PixelImage image={option.member.avatar} size={32} />}
               <Answer label={option.label} pct={option.share_pct} count={option.count} />
               <AvatarStack
                 avatars={bettors.slice(0, SHOWN_AVATARS).map((bet) => bet.member.avatar)}
@@ -338,7 +340,7 @@ export function PronoPage() {
   const broke = me.balance < MIN_STAKE;
   // What would be staked: the stake set, within one laurel and the balance (which may have moved).
   const staked = Math.max(MIN_STAKE, Math.min(stake, me.balance));
-  const choosing = prono.kind === 'choice' || prono.kind === 'yes_no';
+  const choosing = picksAnAnswer(prono.kind);
   // The designation panel and the special edition show the answers in their own way.
   const hideBallot =
     Boolean(prono.special_edition) ||

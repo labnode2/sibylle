@@ -2,6 +2,7 @@
 // question and its optional description, choices, closing and fixed gain side by side, the
 // switches, and the button kept at the bottom of the screen. Journalists and the editor publish
 // directly; a reader proposes, and a journalist publishes.
+// A prono of type « QUI ? » bets on members of the newsroom: its author ticks them (MemberPicker).
 // The same form edits a prono (« Modifier » on its page): all of it until the first bet. After
 // that, what the bets were placed on is greyed, each with why, and the closing only moves later
 // (the wording and the description still change); only what changed is sent, and the prono's
@@ -27,12 +28,13 @@ import {
   type PronoPatch,
   type Section,
 } from './api';
+import { LockedPeople, MemberPicker } from './MemberPicker';
 import styles from './pronos.module.css';
 
 type Kind = PronoIn['kind'];
 type Role = 'reader' | 'journalist' | 'editor';
 
-const KINDS: Kind[] = ['choice', 'yes_no', 'number', 'date'];
+const KINDS: Kind[] = ['choice', 'yes_no', 'number', 'date', 'member'];
 const QUESTION_MAX = 200;
 const DESCRIPTION_MAX = 1000;
 const GAIN_STEP = 5;
@@ -50,6 +52,8 @@ type Values = {
   question: string;
   description: string;
   options: string[];
+  /** « QUI ? »: the members ticked. */
+  memberIds: string[];
   unit: string;
   openEnded: boolean;
   link: string;
@@ -68,6 +72,7 @@ function blank(sections: Section[], maxGain: number): Values {
     question: '',
     description: '',
     options: ['', ''],
+    memberIds: [],
     unit: '',
     openEnded: false,
     link: '',
@@ -87,6 +92,7 @@ function valuesOf(prono: PronoDetail): Values {
     question: prono.question,
     description: prono.description ?? '',
     options: prono.kind === 'choice' ? prono.options.map((o) => o.label) : ['', ''],
+    memberIds: prono.options.flatMap((o) => (o.member ? [o.member.id] : [])),
     unit: prono.number_unit ?? '',
     openEnded: prono.open_ended,
     link: prono.link_url ?? '',
@@ -107,6 +113,7 @@ function withLocked(values: Values, live: Values, locked: ReadonlySet<LockedFiel
     ...values,
     kind: keep('kind', 'kind'),
     options: keep('options', 'options'),
+    memberIds: keep('options', 'memberIds'),
     unit: keep('number_unit', 'unit'),
     gain: keep('base_gain', 'gain'),
     openEnded: keep('open_ended', 'openEnded'),
@@ -125,6 +132,7 @@ function bodyOf(values: Values): PronoIn {
     description: values.description.trim() || null,
     section_id: values.sectionId,
     options: values.kind === 'choice' ? values.options.map((o) => o.trim()).filter(Boolean) : [],
+    member_ids: values.kind === 'member' ? values.memberIds : [],
     base_gain: values.gain,
     link_url: values.link.trim() || null,
     image_id: values.imageId,
@@ -396,6 +404,17 @@ function PronoForm({
           )}
         </fieldset>
       )}
+      {kind === 'member' &&
+        (prono && locked.has('options') ? (
+          <LockedPeople prono={prono} hint={<LockedHint>{t('edit.locked')}</LockedHint>} />
+        ) : (
+          <MemberPicker
+            orgId={orgId}
+            value={shown.memberIds}
+            onChange={(ids) => set('memberIds', ids)}
+            error={errors.field('member_ids') ?? errors.field('options')}
+          />
+        ))}
       {kind === 'yes_no' && <p className={styles.meta}>{t('create.yesNo')}</p>}
       {kind === 'number' && (
         <Field

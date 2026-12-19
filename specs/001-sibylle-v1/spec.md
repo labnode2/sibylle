@@ -51,7 +51,7 @@ Hugo, journaliste, publie « Nice ou Monaco samedi ? » avec trois choix, une cl
 
 **Acceptance Scenarios**:
 
-1. **Given** un·e journaliste, **When** il ou elle crée un prono de type choix, oui/non, nombre ou date avec une question, une rubrique, une date de clôture et un gain de base sous le plafond, **Then** le prono est publié et ouvert (ou programmé si une date d'ouverture est fixée).
+1. **Given** un·e journaliste, **When** il ou elle crée un prono de type choix, oui/non, nombre, date ou « Qui ? » avec une question, une rubrique, une date de clôture et un gain de base sous le plafond, **Then** le prono est publié et ouvert (ou programmé si une date d'ouverture est fixée).
 2. **Given** un prono ouvert et un solde de 342 lauriers, **When** Cami choisit une réponse et mise 20, **Then** son pari est enregistré, son solde passe à 322 et la cagnotte augmente de 20.
 3. **Given** un pari déjà fait, **When** Cami essaie de changer de réponse ou de mise, **Then** l'appli refuse : le choix est définitif.
 4. **Given** une mise supérieure au solde, ou de moins de 1 laurier, **When** Cami valide, **Then** le pari est refusé ; avec un solde de moins de 1 laurier, l'appli dit pourquoi Cami ne peut pas parier. Les paris faits avant cette règle avec une mise de 0 (« sans mise ») restent tels quels.
@@ -59,6 +59,7 @@ Hugo, journaliste, publie « Nice ou Monaco samedi ? » avec trois choix, une cl
 6. **Given** la date de clôture passée, **When** quelqu'un essaie de parier, **Then** le pari est refusé et le prono apparaît « clos, en attente du résultat ».
 7. **Given** un prono sur lequel personne n'a encore parié, **When** son ou sa journaliste le modifie, **Then** la modification est acceptée ; dès le premier pari, il ou elle peut encore reformuler la question, changer la rubrique, le lien, l'image et le résultat attendu, et repousser la clôture, mais plus le type, les choix, l'unité, le gain fixe ni la date « sans fin » ; chaque modification est notée dans l'historique du prono, que toute la rédaction lit.
 8. **Given** un prono de date « sans fin », **When** la date choisie par Cami passe sans que l'événement arrive, **Then** Cami peut parier une nouvelle date, au plus une fois par mois civil, et sa première mise reste dans la cagnotte.
+9. **Given** un·e journaliste qui crée un prono « Qui arrivera le dernier au pot de Noël ? » de type « Qui ? », **When** il ou elle coche Inès, Cami et Manon parmi les membres de la rédaction, **Then** les réponses sont ces trois personnes, avec leur avatar, et personne d'autre ; Cami peut parier sur elle-même ou sur une autre, et le résultat désigne une ou plusieurs de ces personnes.
 
 ---
 
@@ -356,9 +357,10 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 
 **Pronos**
 
-- **FR-030**: Un prono DOIT avoir une question, une rubrique, un type (choix, oui/non, nombre, date), une date de clôture (sauf prono de date « sans fin »), un gain de base et, en option, un lien, une image, une date d'ouverture programmée et une date de résultat attendu.
+- **FR-030**: Un prono DOIT avoir une question, une rubrique, un type (choix, oui/non, nombre, date, « Qui ? »), une date de clôture (sauf prono de date « sans fin »), un gain de base et, en option, un lien, une image, une date d'ouverture programmée et une date de résultat attendu.
 - **FR-031**: Le gain de base DOIT être choisi par le créateur, entre 0 et le plafond fixé par l'organisation.
 - **FR-032**: Un prono à choix DOIT accepter une liste de choix sans limite de taille (au moins deux).
+- **FR-032a**: Un prono « Qui ? » DOIT avoir pour réponses des membres de la rédaction (lecteur·rices, journalistes, rédaction en chef), au moins deux, que son auteur·rice coche un à un ou par rôle : seuls les membres cochés sont des réponses. Chaque réponse montre le pseudo et l'avatar du membre, et suit son pseudo s'il change (« Ancien membre » une fois son compte supprimé) ; un membre parti depuis reste une réponse. On parie et on désigne le résultat comme pour un choix.
 - **FR-033**: Un·e journaliste DOIT pouvoir publier directement ; un·e lecteur·rice DOIT pouvoir proposer un prono, publié après validation ou refusé par un·e journaliste.
 - **FR-034**: Un prono DOIT suivre le cycle : proposé → publié (programmé) → ouvert → clos → résolu, avec relance (clos → ouvert, nouvelle date, paris conservés), refus d'une proposition et annulation.
 - **FR-035**: Un prono DOIT être modifiable par son créateur journaliste ou la rédaction en chef : entièrement tant que personne n'a parié ; ensuite, tant qu'il n'est ni résolu ni annulé, seulement ce qui ne change pas le sens des paris déjà faits (la question reformulée, la rubrique, le lien, l'image, la date de clôture repoussée, jamais avancée ni mise dans le passé, et la date de résultat attendu). Le type, les choix, l'unité, le gain fixe, la date « sans fin » et l'ouverture restent tels quels (`locked_after_bets`) ; la clôture d'un prono clos aussi, une relance le rouvre. Chaque modification DOIT être notée dans l'historique du prono, avec l'ancienne et la nouvelle valeur, visible par les membres.
@@ -373,7 +375,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 
 **Résultat, gains et relance**
 
-- **FR-050**: Tout·e journaliste ou rédaction en chef DOIT pouvoir désigner le résultat d'un prono clos : une ou plusieurs bonnes réponses pour un choix, la bonne réponse pour un oui/non, la valeur réelle pour un nombre ou une date.
+- **FR-050**: Tout·e journaliste ou rédaction en chef DOIT pouvoir désigner le résultat d'un prono clos : une ou plusieurs bonnes réponses pour un choix ou un « Qui ? », la bonne réponse pour un oui/non, la valeur réelle pour un nombre ou une date.
 - **FR-051**: Pour un nombre ou une date, les gagnants DOIVENT être les paris les plus proches de la valeur réelle, ex aequo compris.
 - **FR-052**: Chaque gagnant DOIT recevoir le gain de base du prono ; les gagnants parmi les N premiers parieurs DOIVENT recevoir en plus le bonus lève-tôt (pourcentage du gain de base, arrondi à l'entier inférieur), N et le pourcentage étant réglés par l'organisation.
 - **FR-053**: La cagnotte (toutes les mises du prono) DOIT être partagée entre les gagnants au prorata de leur mise, arrondie à l'entier inférieur, le reste allant un par un aux plus grosses mises puis aux paris les plus anciens ; s'il n'y a aucun gagnant, ou si les gagnants n'ont rien misé, la cagnotte est perdue.

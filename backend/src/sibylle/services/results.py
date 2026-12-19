@@ -85,7 +85,7 @@ async def _options(session: AsyncSession, prono: Prono) -> list[PronoOption]:
 def _checked(prono: Prono, options: list[PronoOption], result: Result) -> dict[str, Any]:
     """The result as stored in `settlements.result`, or a validation error."""
     match Kind(prono.kind):
-        case Kind.CHOICE | Kind.YES_NO:
+        case Kind.CHOICE | Kind.YES_NO | Kind.MEMBER:
             ids = set(result.correct_option_ids or [])
             if not ids:
                 raise AppError("validation_error", {"correct_option_ids": "missing"})

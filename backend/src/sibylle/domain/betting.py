@@ -14,6 +14,12 @@ class Kind(StrEnum):
     YES_NO = "yes_no"
     NUMBER = "number"
     DATE = "date"
+    # « Qui… ? »: the answers are members of the newsroom, those the author picked.
+    MEMBER = "member"
+
+
+# The kinds bet on one of their answers (`option_id`), and settled by the correct ones.
+OPTION_KINDS = (Kind.CHOICE, Kind.YES_NO, Kind.MEMBER)
 
 
 YES_NO_OPTIONS = ["Oui", "Non"]
@@ -113,6 +119,10 @@ def validate_prono(
             errors["options"] = "invalid"
     elif draft.kind == Kind.YES_NO:
         options = list(YES_NO_OPTIONS)
+    elif draft.kind == Kind.MEMBER:
+        # The pseudos of the members picked, each one once (services.pronos): two at least.
+        if len(options) < 2:
+            errors["member_ids"] = "too_few"
     elif options:
         errors["options"] = "not_allowed"
 
@@ -151,6 +161,7 @@ def _check_answer(kind: Kind, answer: Answer, *, open_ended: bool, today: date) 
     expected = {
         Kind.CHOICE: "option_id",
         Kind.YES_NO: "option_id",
+        Kind.MEMBER: "option_id",
         Kind.NUMBER: "number_value",
         Kind.DATE: "date_value",
     }[kind]

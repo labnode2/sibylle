@@ -11,7 +11,7 @@ import { PixelImage } from '../../ui/PixelImage';
 import { useOrg } from '../orgs/api';
 import { usePressCard } from '../profile/api';
 import { Identity } from '../profile/PressCardPage';
-import type { Bet, PronoDetail } from './api';
+import { picksAnAnswer, type Bet, type PronoDetail } from './api';
 import styles from './pronos.module.css';
 
 type Member = Bet['member'];
@@ -27,7 +27,7 @@ export function votersFor(prono: PronoDetail, index: number): Bet[] {
   const bucket = prono.distribution[index];
   if (!bucket) return [];
   const active = prono.bets.filter((bet) => !bet.superseded);
-  if (prono.kind === 'choice' || prono.kind === 'yes_no') {
+  if (picksAnAnswer(prono.kind)) {
     return active.filter((bet) => bet.answer === bucket.label);
   }
   const isDate = prono.kind === 'date';

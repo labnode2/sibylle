@@ -337,7 +337,8 @@ def drawing(image: PixelImage | None) -> dict[str, Any] | None:
 
 # Pronos and bets
 
-Kind = Literal["choice", "yes_no", "number", "date"]
+# « member »: « Qui… ? », the answers are members of the newsroom picked by the author.
+Kind = Literal["choice", "yes_no", "number", "date", "member"]
 PronoState = Literal["proposed", "rejected", "scheduled", "open", "closed", "resolved", "cancelled"]
 
 
@@ -374,12 +375,14 @@ class PronoSummary(BaseModel):
 
 
 class OptionOut(BaseModel):
-    """An answer of a choice or yes/no prono: `count` bets in force chose it, staking
+    """An answer of a choice, yes/no or member prono: `count` bets in force chose it, staking
     `stake_total` laurels, which are `share_pct` % of the laurels staked on those bets (rounded;
-    0 while nothing is staked)."""
+    0 while nothing is staked). On a member prono, `member` is the person it names and `label`
+    their pseudo."""
 
     id: uuid.UUID
     label: str
+    member: MemberPublic | None = None
     is_correct: bool | None
     count: int
     stake_total: int
@@ -535,6 +538,10 @@ class PronoIn(BaseModel):
     options: list[Annotated[str, StringConstraints(max_length=200)]] = Field(
         default_factory=list, max_length=100
     )
+    # A member prono's answers: members of the newsroom, in order, two at least (`422
+    # validation_error`, `fields.member_ids`: `too_few`, `invalid` when one comes twice, `unknown`
+    # outside the newsroom). Empty for the other kinds.
+    member_ids: list[uuid.UUID] = Field(default_factory=list, max_length=100)
     base_gain: int
     link_url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     image_id: uuid.UUID | None = None
@@ -555,6 +562,7 @@ class PronoPatch(BaseModel):
     options: list[Annotated[str, StringConstraints(max_length=200)]] | None = Field(
         default=None, max_length=100
     )
+    member_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)
     base_gain: int | None = None
     link_url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
     image_id: uuid.UUID | None = None
@@ -587,7 +595,7 @@ class UploadOut(BaseModel):
 
 
 class ResultIn(BaseModel):
-    """The correct options of a choice or yes/no prono, or the real number or date."""
+    """The correct options of a choice, yes/no or member prono, or the real number or date."""
 
     correct_option_ids: list[uuid.UUID] | None = Field(default=None, max_length=100)
     result_number: Annotated[Decimal, Field(max_digits=14, decimal_places=2)] | None = None

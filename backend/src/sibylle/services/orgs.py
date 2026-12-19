@@ -6,12 +6,20 @@ import uuid
 from collections.abc import Sequence
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
 from sibylle.api.errors import AppError
-from sibylle.db.models import Account, LedgerEntry, Membership, Organisation, Prono, Section
+from sibylle.db.models import (
+    Account,
+    LedgerEntry,
+    Membership,
+    Organisation,
+    Prono,
+    PronoOption,
+    Section,
+)
 from sibylle.domain.content import BACKGROUND_KEYS, DEFAULT_CHARTER, DEFAULT_LOGO
 from sibylle.domain.ledger import adjustment, starting_balance
 from sibylle.domain.pixels import (
@@ -167,6 +175,18 @@ async def member_count(session: AsyncSession, org_id: uuid.UUID) -> int:
     return int(count or 0)
 
 
+async def rename_answers(session: AsyncSession, member_ids: Sequence[uuid.UUID]) -> None:
+    """The answers naming these members on pronos about people take their pseudo as it is now:
+    the bets, the results and the history then show it."""
+    await session.flush()
+    await session.execute(
+        update(PronoOption)
+        .where(PronoOption.membership_id == Membership.id, Membership.id.in_(member_ids))
+        .values(label=Membership.pseudo)
+        .execution_options(synchronize_session=False)
+    )
+
+
 # Tells "leave the frame (or the animation) as it is" from "remove it" (None).
 KEEP: Any = object()
 
@@ -186,6 +206,7 @@ async def update_profile(
         if await pseudo_taken(session, member.org_id, pseudo, except_member=member.id):
             raise AppError("pseudo_taken")
         member.pseudo = pseudo
+        await rename_answers(session, [member.id])
     if avatar is not None:
         member.avatar = checked_avatar(
             avatar, await unlocked_colors(session, member), member.avatar

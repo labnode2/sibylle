@@ -19,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sibylle import clock
 from sibylle.db.base import Base, new_id
 
-KINDS = "'choice', 'yes_no', 'number', 'date'"
+KINDS = "'choice', 'yes_no', 'number', 'date', 'member'"
 STATES = "'proposed', 'rejected', 'scheduled', 'open', 'closed', 'resolved', 'cancelled'"
 SETTLEMENT_KINDS = "'resolution', 'correction', 'cancellation', 'result_cancellation'"
 
@@ -111,10 +111,15 @@ class PronoOption(Base):
     prono_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("pronos.id", ondelete="CASCADE"), index=True
     )
+    # A member's answer (kind `member`): their pseudo, renamed with them (orgs.update_profile).
     label: Mapped[str] = mapped_column(Text)
     position: Mapped[int]
     # NULL until the result is designated.
     is_correct: Mapped[bool | None]
+    # The member of the newsroom this answer names, on a prono about its people (kind `member`).
+    membership_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("memberships.id"), index=True
+    )
 
 
 class PronoEvent(Base):

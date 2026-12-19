@@ -8,7 +8,7 @@ PostgreSQL 18. Identifiants `uuid` (v7, triables par date) sauf mention contrair
 
 - **PixelImage** (`jsonb`) : `{ "size": 16 | 32, "palette": "base-v1", "pixels": "<base64>" }`. `pixels` contient `size × size` octets, un indice de palette par pixel, 0 = transparent. Validé par le serveur : taille exacte, indices connus, couleurs hors palette de base possédées par le membre (voir `owned_items`).
 - **Role** : `reader` (lecteur·rice), `journalist` (journaliste), `editor` (rédaction en chef).
-- **PronoKind** : `choice`, `yes_no`, `number`, `date`.
+- **PronoKind** : `choice`, `yes_no`, `number`, `date`, `member` (« Qui ? » : les réponses sont des membres de la rédaction).
 
 ## Comptes
 
@@ -128,7 +128,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 
 ### prono_options (choix)
 
-`id`, `prono_id`, `label` (1 à 80 caractères), `position`, `is_correct` (`NULL` avant la désignation). Au moins 2 pour `choice` ; exactement « Oui » et « Non » créés automatiquement pour `yes_no` ; aucune pour `number` et `date`.
+`id`, `prono_id`, `label` (1 à 80 caractères), `position`, `is_correct` (`NULL` avant la désignation), `membership_id` (le membre que la réponse désigne, pour `member` seulement ; `NULL` sinon). Au moins 2 pour `choice` ; exactement « Oui » et « Non » créés automatiquement pour `yes_no` ; aucune pour `number` et `date` ; pour `member`, au moins 2, un par membre coché, dans l'ordre donné, avec son pseudo pour `label`, renommé avec lui (changement de pseudo, compte supprimé) ; index sur `membership_id`.
 
 ### prono_events (historique d'un prono)
 
@@ -140,7 +140,7 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 |---|---|---|
 | id | uuid | PK |
 | prono_id, membership_id | uuid | |
-| option_id | uuid | pour `choice` et `yes_no` ; option du même prono |
+| option_id | uuid | pour `choice`, `yes_no` et `member` ; option du même prono |
 | number_value | numeric(14,2) | pour `number` |
 | date_value | date | pour `date` ; strictement après le jour du pari si `open_ended` |
 | stake | integer | 1 ≤ `stake` ≤ solde au moment du pari (0 pour les paris « sans mise » faits avant cette règle, gardés tels quels) |
