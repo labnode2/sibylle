@@ -318,12 +318,6 @@
   text-align: center;
 }
 
-/* The podium's trophies get the gold frame. */
-.podium {
-  border: 3px solid var(--gold);
-  box-shadow: inset 0 0 0 1px var(--gold-line);
-}
-
 @media (min-width: 1024px) {
   .header {
     position: absolute;

@@ -6,6 +6,7 @@
 // px and moves one such square at a time, like in an old game. A burst throws its sparks out from
 // one point, all at once and evenly round it: they slow down, fall a little, leave a short streak
 // behind them, go from a bright tip to their color and into the paper's, and flicker out.
+import { PIXEL_DIGITS as DIGITS } from './pixelDigits';
 
 /** The fireworks' days, 1 to 15 January every year, by the device's own calendar. */
 export function newYearSeason(date: Date): boolean {
@@ -109,21 +110,6 @@ function spark(
     twinkle: Math.floor(random() * 3),
   };
 }
-
-// prettier-ignore
-/** The year's digits, three pixels wide and five high, '#' lit. */
-const DIGITS: Record<string, readonly string[]> = {
-  '0': ['###', '#.#', '#.#', '#.#', '###'],
-  '1': ['.#.', '##.', '.#.', '.#.', '###'],
-  '2': ['###', '..#', '###', '#..', '###'],
-  '3': ['###', '..#', '.##', '..#', '###'],
-  '4': ['#.#', '#.#', '###', '..#', '..#'],
-  '5': ['###', '#..', '###', '..#', '###'],
-  '6': ['###', '#..', '###', '#.#', '###'],
-  '7': ['###', '..#', '..#', '.#.', '.#.'],
-  '8': ['###', '#.#', '###', '#.#', '###'],
-  '9': ['###', '#.#', '###', '..#', '###'],
-};
 
 /** How far apart the pixels of the year's digits are, in pixels of the canvas: each is a square
  *  of three sparks by three, a pixel from the next, like the lights of an old scoreboard. */

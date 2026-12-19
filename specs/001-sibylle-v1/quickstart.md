@@ -70,7 +70,7 @@ Chaque scénario renvoie à une histoire de [spec.md](spec.md). Utiliser deux na
 ### V5. Saison et classements (US4)
 
 1. Avec des pronos réglés, vérifier les six vues du classement et qu'un achat dans la collection baisse le solde sans toucher au score.
-2. `uv run sibylle clock set 2026-12-21T00:00:30+01:00` : à la minute suivante, chaque membre qui a parié reçoit un trophée gravé de son score, les trois premiers ont un cadre doré, chaque solde repart au solde de départ.
+2. `uv run sibylle clock set 2026-12-21T00:00:30+01:00` : à la minute suivante, chaque membre qui a parié reçoit un trophée gravé de son score, sur une plaque en or, en argent ou en bronze pour les trois premiers et en pierre ensuite, chaque solde repart au solde de départ.
 3. Relancer le `worker` et forcer une seconde exécution : rien n'est versé deux fois.
 
 ### V6. La une, propositions, réglages (US5, US6)

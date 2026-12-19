@@ -13,6 +13,7 @@ import { Card, Icon, Laurel, TopBar } from '../../ui/components';
 import { CrystalBall } from '../../ui/CrystalBall';
 import { Streak, STREAK_SHOWN_FROM } from '../../ui/Flame';
 import { FramedAvatar } from '../../ui/FramedAvatar';
+import { TrophyBall } from '../../ui/TrophyBall';
 import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { useLogoutConfirm } from '../auth/LogoutDialog';
 import { ItemPreview } from '../collection/ItemPreview';
@@ -66,10 +67,14 @@ function Showcase({ card }: { card: CardFace }) {
         {card.showcase.map((entry, index) => (
           <li
             key={entry.trophy?.id ?? entry.item?.id ?? entry.plaque?.id ?? index}
-            className={`${styles.showcaseItem} ${entry.trophy?.podium ? styles.podium : ''}`}
+            className={styles.showcaseItem}
           >
             {entry.trophy ? (
-              <CrystalBall variant={entry.trophy.season.name as Variant} size={48} loops={0} />
+              <TrophyBall
+                variant={entry.trophy.season.name as Variant}
+                score={entry.trophy.score}
+                rank={entry.trophy.rank}
+              />
             ) : entry.plaque ? (
               <ScoopPlaque plaque={entry.plaque} small />
             ) : (
@@ -153,8 +158,8 @@ export function Identity({
   );
 }
 
-/** « Boules collectionnées »: an engraved ball for each season played, the podium's framed in
- *  gold. They are not sold; the balls of the secret codes are among the « Objets ». */
+/** « Boules collectionnées »: an engraved ball for each season played, on a plaque of its rank's
+ *  metal. They are not sold; the balls of the secret codes are among the « Objets ». */
 function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
   const { t } = useTranslation('profile');
   const trophyName = useTrophyName();
@@ -162,12 +167,13 @@ function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
     ...card.trophies.map((trophy) => ({
       key: trophy.id,
       variant: trophy.season.name as Variant,
+      score: trophy.score,
+      rank: trophy.rank,
       short: trophyName(trophy),
       name: `${trophyName(trophy)} · ${t('trophies.score', {
         score: formatNumber(trophy.score),
         rank: trophy.rank,
       })}`,
-      podium: trophy.podium,
     })),
   ];
   return (
@@ -183,12 +189,12 @@ function Balls({ card, mine }: { card: PressCard; mine: boolean }) {
       ) : (
         <ul className={styles.balls}>
           {balls.map((ball) => (
-            <li key={ball.key} className={`${styles.ball} ${ball.podium ? styles.podium : ''}`}>
+            <li key={ball.key} className={styles.ball}>
               <span className="only-mobile">
-                <CrystalBall variant={ball.variant} size={32} loops={0} />
+                <TrophyBall variant={ball.variant} score={ball.score} rank={ball.rank} size={32} />
               </span>
               <span className="only-desktop">
-                <CrystalBall variant={ball.variant} size={48} loops={0} />
+                <TrophyBall variant={ball.variant} score={ball.score} rank={ball.rank} />
               </span>
               <span className={styles.ballName} aria-hidden="true">
                 {ball.short}

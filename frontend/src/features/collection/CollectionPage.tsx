@@ -8,8 +8,8 @@ import { Link, useLocation, useParams } from 'react-router';
 
 import { formatDate, formatNumber } from '../../i18n';
 import { Button, Card, Chip, Coins, Field, TopBar } from '../../ui/components';
-import { CrystalBall } from '../../ui/CrystalBall';
 import { toast } from '../../ui/Toaster';
+import { TrophyBall } from '../../ui/TrophyBall';
 import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { useFormErrors } from '../forms';
 import { ScoopPlaques } from '../games/wheel/ScoopPlaque';
@@ -148,7 +148,7 @@ function Item({
   );
 }
 
-/** « Les boules »: one engraved at each season played, the podium's framed in gold. */
+/** « Les boules »: one engraved at each season played, on a plaque of its rank's metal. */
 function EngravedBalls({ trophies }: { trophies: PressCard['trophies'] }) {
   const { t } = useTranslation('profile');
   const trophyName = useTrophyName();
@@ -161,12 +161,12 @@ function EngravedBalls({ trophies }: { trophies: PressCard['trophies'] }) {
       {trophies.length > 0 && (
         <ul className={styles.items}>
           {trophies.map((trophy) => (
-            <li
-              key={trophy.id}
-              className={`${styles.item} ${trophy.podium ? styles.podium : ''}`}
-              aria-label={trophyName(trophy)}
-            >
-              <CrystalBall variant={trophy.season.name as Variant} size={48} loops={0} />
+            <li key={trophy.id} className={styles.item} aria-label={trophyName(trophy)}>
+              <TrophyBall
+                variant={trophy.season.name as Variant}
+                score={trophy.score}
+                rank={trophy.rank}
+              />
               <span className={styles.name}>{trophyName(trophy)}</span>
             </li>
           ))}

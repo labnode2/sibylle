@@ -10,11 +10,11 @@ import { Link, useLocation, useParams } from 'react-router';
 
 import type { Org } from '../../api/types';
 import { Button, Field, TopBar } from '../../ui/components';
-import { CrystalBall } from '../../ui/CrystalBall';
 import { FramedAvatar } from '../../ui/FramedAvatar';
 import { AVATAR_INDICES } from '../../ui/palette';
 import { decodePixels, encodePixels } from '../../ui/PixelImage';
 import { toast } from '../../ui/Toaster';
+import { TrophyBall } from '../../ui/TrophyBall';
 import type { Variant } from '../../vendor/crystal-ball/crystal-ball.js';
 import { ItemPreview } from '../collection/ItemPreview';
 import { ScoopPlaque } from '../games/wheel/ScoopPlaque';
@@ -28,7 +28,7 @@ import styles from './profile.module.css';
 const SHOWCASE_MAX = 3;
 
 type Ref = { kind: 'item' | 'trophy' | 'plaque'; id: string };
-type Candidate = Ref & { name: string; preview: ReactNode; podium?: boolean };
+type Candidate = Ref & { name: string; preview: ReactNode };
 type Shown = PressCard['showcase'][number];
 /** What the page edits: saved, or in progress. */
 type Draft = {
@@ -178,8 +178,13 @@ function CardEditor({ orgId, org, card }: { orgId: string; org: Org; card: Press
         season: t(`seasons.${trophy.season.name}`),
         year: trophy.season.year,
       }),
-      preview: <CrystalBall variant={trophy.season.name as Variant} size={48} loops={0} />,
-      podium: trophy.podium,
+      preview: (
+        <TrophyBall
+          variant={trophy.season.name as Variant}
+          score={trophy.score}
+          rank={trophy.rank}
+        />
+      ),
     })),
     ...(card.plaques ?? []).map((plaque) => ({
       kind: 'plaque' as const,
@@ -321,7 +326,7 @@ function CardEditor({ orgId, org, card }: { orgId: string; org: Org; card: Press
                       type="button"
                       aria-pressed={chosen}
                       disabled={!chosen && draft.showcase.length >= SHOWCASE_MAX}
-                      className={`${styles.choice} ${candidate.podium ? styles.podium : ''}`}
+                      className={styles.choice}
                       onClick={() => toggle(candidate)}
                     >
                       {chosen && (
