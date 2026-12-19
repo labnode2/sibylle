@@ -1,8 +1,9 @@
-// « La discussion » under a prono (US14): the messages, oldest first, with the author's avatar,
-// pseudo and time; « Messages précédents » for older ones; « J'aime » with who liked; the author
-// deletes their own message, the editor removes anyone's, once confirmed. Messages and likes of
-// the others arrive live through `prono:<id>`. Typing « @ » in the composer proposes the active
-// members to tag; the tagged names are highlighted in the messages.
+// « La discussion » under a prono (US14) or a brief, the same under both: the messages, oldest
+// first, with the author's avatar, pseudo and time; « Messages précédents » for older ones;
+// « J'aime » with who liked; the author deletes their own message, the editor removes anyone's,
+// once confirmed. Messages and likes of the others arrive live through `prono:<id>` or
+// `brief:<id>`. Typing « @ » in the composer proposes the active members to tag; the tagged names
+// are highlighted in the messages.
 import { Fragment, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -13,7 +14,7 @@ import { PixelImage } from '../../ui/PixelImage';
 import { toast } from '../../ui/Toaster';
 import { useMembers } from '../admin/api';
 import { useFormErrors } from '../forms';
-import { useDiscussion, useMessages, type Message } from './api';
+import { useDiscussion, useMessages, type Message, type Thread } from './api';
 import styles from './pronos.module.css';
 
 const BODY_MAX = 500;
@@ -90,19 +91,19 @@ function typedMention(text: string, caret: number): { start: number; query: stri
 
 function MessageItem({
   orgId,
-  pronoId,
+  thread,
   message,
   mine,
 }: {
   orgId: string;
-  pronoId: string;
+  thread: Thread;
   message: Message;
   mine: boolean;
 }) {
   const { t } = useTranslation('pronos');
   const when = useWhen();
   const likedBy = useLikedBy();
-  const { like, remove } = useDiscussion(orgId, pronoId);
+  const { like, remove } = useDiscussion(orgId, thread);
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -179,9 +180,9 @@ function MessageItem({
   );
 }
 
-export function Composer({ orgId, pronoId, me }: { orgId: string; pronoId: string; me: string }) {
+export function Composer({ orgId, thread, me }: { orgId: string; thread: Thread; me: string }) {
   const { t } = useTranslation('pronos');
-  const { write } = useDiscussion(orgId, pronoId);
+  const { write } = useDiscussion(orgId, thread);
   const members = useMembers(orgId);
   const errors = useFormErrors(write.error);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -191,7 +192,7 @@ export function Composer({ orgId, pronoId, me }: { orgId: string; pronoId: strin
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const empty = body.trim().length === 0;
-  const listId = `mentions-${pronoId}`;
+  const listId = `mentions-${thread.id}`;
 
   const typed = typedMention(body, caret);
   const query = typed?.query.toLowerCase() ?? '';
@@ -260,13 +261,13 @@ export function Composer({ orgId, pronoId, me }: { orgId: string; pronoId: strin
 
   return (
     <form className={styles.composer} onSubmit={submit} noValidate>
-      <label className={styles.label} htmlFor={`message-${pronoId}`}>
+      <label className={styles.label} htmlFor={`message-${thread.id}`}>
         {t('discussion.yours')}
       </label>
       <div className={styles.composerField}>
         <textarea
           ref={input}
-          id={`message-${pronoId}`}
+          id={`message-${thread.id}`}
           className={styles.composerInput}
           value={body}
           maxLength={BODY_MAX}
@@ -335,23 +336,24 @@ export function Composer({ orgId, pronoId, me }: { orgId: string; pronoId: strin
 
 export function Discussion({
   orgId,
-  pronoId,
+  thread,
   count,
   me,
 }: {
   orgId: string;
-  pronoId: string;
+  thread: Thread;
   count: number;
   me: string;
 }) {
   const { t } = useTranslation('pronos');
-  const messages = useMessages(orgId, pronoId);
+  const messages = useMessages(orgId, thread);
+  const headingId = `${thread.kind}-discussion`;
   // The pages come newest first; each one is in reading order.
   const shown = [...(messages.data?.pages ?? [])].reverse().flatMap((page) => page.items);
 
   return (
-    <section className={styles.discussion} aria-labelledby="prono-discussion">
-      <SectionHead id="prono-discussion" title={t('discussion.title')} meta={String(count)} />
+    <section className={styles.discussion} aria-labelledby={headingId}>
+      <SectionHead id={headingId} title={t('discussion.title')} meta={String(count)} />
       {messages.hasNextPage && (
         <Button
           variant="link"
@@ -372,14 +374,14 @@ export function Discussion({
             <MessageItem
               key={message.id}
               orgId={orgId}
-              pronoId={pronoId}
+              thread={thread}
               message={message}
               mine={message.author.id === me}
             />
           ))}
         </ol>
       )}
-      <Composer orgId={orgId} pronoId={pronoId} me={me} />
+      <Composer orgId={orgId} thread={thread} me={me} />
     </section>
   );
 }

@@ -30,18 +30,18 @@ def wordle_path(payload: dict[str, Any]) -> str:
 
 
 def brief_path(payload: dict[str, Any]) -> str:
-    """The brief's page (BriefPage)."""
+    """The brief's page (BriefPage): a new brief, or a message in its discussion."""
     return f"/o/{payload['org_id']}/breves/{payload['brief_id']}"
 
 
 def path(notification: Notification) -> str:
     """Where the notification leads: the reports page for a report, the Wordle for its reminder,
-    the brief for a new brief, otherwise the prono."""
+    the brief for a new brief or a message under it, otherwise the prono."""
     if notification.type == NotificationType.REPORT:
         return reports_path(notification.payload)
     if notification.type == NotificationType.WORDLE_REMINDER:
         return wordle_path(notification.payload)
-    if notification.type == NotificationType.NEW_BRIEF:
+    if "brief_id" in notification.payload:
         return brief_path(notification.payload)
     return prono_path(notification.payload)
 
@@ -86,8 +86,8 @@ def lead(notification: Notification, locale: str) -> str:
 
 
 def headline(notification: Notification, locale: str) -> str:
-    """What the e-mail shows first, in large: the prono's question, the brief's title, or the
-    reminder's own line."""
+    """What the e-mail shows first, in large: the prono's question, the brief's title (a new
+    brief's, or the `question` of a message in its discussion), or the reminder's own line."""
     if notification.type == NotificationType.WORDLE_REMINDER:
         return t("notify.wordle_reminder.headline", locale, **notification.payload)
     if notification.type == NotificationType.NEW_BRIEF:
@@ -98,14 +98,13 @@ def headline(notification: Notification, locale: str) -> str:
 
 
 def _tag(notification: Notification) -> str:
-    """A newer message about the same prono (or report, or newsroom's Wordle) replaces the older
-    one on the device."""
+    """A newer message about the same prono (or report, brief, or newsroom's Wordle) replaces
+    the older one on the device."""
     payload = notification.payload
     if notification.type == NotificationType.WORDLE_REMINDER:
         return f"{notification.type}:{payload['org_id']}"
-    if notification.type == NotificationType.NEW_BRIEF:
-        return f"{notification.type}:{payload['brief_id']}"
-    return f"{notification.type}:{payload.get('report_id') or payload['prono_id']}"
+    about = payload.get("report_id") or payload.get("brief_id") or payload["prono_id"]
+    return f"{notification.type}:{about}"
 
 
 def push_message(notification: Notification, locale: str) -> dict[str, str]:

@@ -1,22 +1,25 @@
-"""The discussion under each prono (US14, research.md J9): messages read by pages, written,
-liked and deleted. The screens follow it through the prono's topic: the events carry ids, and
-each screen reads the discussion again, since `liked` and `can_delete` depend on the reader."""
+"""The discussion under each prono (US14, research.md J9) and under each brief: messages read by
+pages, written, liked and deleted, the same way under both. The screens follow it through the
+prono's or the brief's topic: the events carry ids, and each screen reads the discussion again,
+since `liked` and `can_delete` depend on the reader."""
 
 import uuid
 from collections import defaultdict
 from collections.abc import Sequence
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Literal
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
 from sibylle.api.errors import AppError
-from sibylle.db.models import Membership, Message, MessageLike, Prono
+from sibylle.db.models import Brief, Membership, Message, MessageLike, Prono
 from sibylle.domain.permissions import Action, can
 from sibylle.realtime import bus
 from sibylle.services import notifications
+from sibylle.services.briefs import get_brief
 from sibylle.services.orgs import active_members, public_member
 from sibylle.services.pronos import HIDDEN_STATES, get_prono
 
@@ -25,18 +28,49 @@ PAGE_MAX = 50
 BODY_MAX = 500
 
 
-async def _published(session: AsyncSession, member: Membership, prono_id: uuid.UUID) -> Prono:
-    """The prono, if the member sees it; its discussion opens with its publication."""
+@dataclass(frozen=True)
+class Thread:
+    """What a discussion is under: a prono, or a brief."""
+
+    subject: Prono | Brief
+
+    @property
+    def kind(self) -> Literal["prono", "brief"]:
+        return "prono" if isinstance(self.subject, Prono) else "brief"
+
+    @property
+    def id(self) -> uuid.UUID:
+        return self.subject.id
+
+    def messages(self) -> ColumnElement[bool]:
+        """Its messages, as a condition on `Message`."""
+        column = Message.prono_id if self.kind == "prono" else Message.brief_id
+        return column == self.id
+
+    def new_message(self, **fields: Any) -> Message:
+        return Message(**{f"{self.kind}_id": self.id}, **fields)
+
+
+async def prono_thread(
+    session: AsyncSession, member: Membership, prono_id: uuid.UUID, *, published: bool = True
+) -> Thread:
+    """The prono's discussion, if the member sees it; it opens with its publication (only a
+    message already written is liked or deleted without that check)."""
     prono = await get_prono(session, member, prono_id)
-    if prono.state in HIDDEN_STATES:
+    if published and prono.state in HIDDEN_STATES:
         raise AppError("invalid_state")
-    return prono
+    return Thread(prono)
+
+
+async def brief_thread(session: AsyncSession, member: Membership, brief_id: uuid.UUID) -> Thread:
+    """The brief's discussion: open as soon as it is published, to the whole newsroom."""
+    return Thread(await get_brief(session, member, brief_id))
 
 
 async def _message(
-    session: AsyncSession, prono: Prono, message_id: uuid.UUID, *, lock: bool = False
+    session: AsyncSession, thread: Thread, message_id: uuid.UUID, *, lock: bool = False
 ) -> Message:
-    query = select(Message).where(Message.id == message_id, Message.prono_id == prono.id)
+    query = select(Message).where(Message.id == message_id, thread.messages())
     if lock:
         query = query.with_for_update()
     message = await session.scalar(query)
@@ -45,10 +79,8 @@ async def _message(
     return message
 
 
-async def message_count(session: AsyncSession, prono_id: uuid.UUID) -> int:
-    count = await session.scalar(
-        select(func.count()).select_from(Message).where(Message.prono_id == prono_id)
-    )
+async def message_count(session: AsyncSession, thread: Thread) -> int:
+    count = await session.scalar(select(func.count()).select_from(Message).where(thread.messages()))
     return int(count or 0)
 
 
@@ -97,18 +129,17 @@ async def _views(
 async def page(
     session: AsyncSession,
     member: Membership,
-    prono_id: uuid.UUID,
+    thread: Thread,
     *,
     before: uuid.UUID | None = None,
     limit: int = PAGE,
 ) -> tuple[list[dict[str, Any]], bool]:
     """The `limit` messages written before `before` (or the latest ones), oldest first, and
     whether older ones are left."""
-    prono = await _published(session, member, prono_id)
     query = (
         select(Message, Membership)
         .join(Membership, Membership.id == Message.membership_id)
-        .where(Message.prono_id == prono.id)
+        .where(thread.messages())
     )
     if before is not None:
         query = query.where(Message.id < before)
@@ -117,29 +148,30 @@ async def page(
     return await _views(session, member, newest_first[::-1]), len(rows) > limit
 
 
-async def _announce(session: AsyncSession, prono: Prono, event: str, message_id: uuid.UUID) -> None:
+async def _announce(
+    session: AsyncSession, thread: Thread, event: str, message_id: uuid.UUID
+) -> None:
     await bus.publish(
         session,
         event,
         {
-            "prono_id": str(prono.id),
+            f"{thread.kind}_id": str(thread.id),
             "message_id": str(message_id),
-            "message_count": await message_count(session, prono.id),
+            "message_count": await message_count(session, thread),
         },
-        topics=[f"prono:{prono.id}"],
+        topics=[f"{thread.kind}:{thread.id}"],
     )
 
 
 async def write(
     session: AsyncSession,
     member: Membership,
-    prono_id: uuid.UUID,
+    thread: Thread,
     body: str,
     mentions: Sequence[uuid.UUID] = (),
 ) -> dict[str, Any]:
     if not can(member.role, Action.DISCUSS):
         raise AppError("forbidden")
-    prono = await _published(session, member, prono_id)
     text = body.strip()
     if not text:
         raise AppError("validation_error", {"body": "empty"})
@@ -151,41 +183,39 @@ async def write(
         active = {m.id for m in await active_members(session, member.org_id)}
         if not all(id_ in active for id_ in tagged):
             raise AppError("validation_error", {"mentions": "unknown"})
-    message = Message(prono_id=prono.id, membership_id=member.id, body=text, mentions=tagged)
+    message = thread.new_message(membership_id=member.id, body=text, mentions=tagged)
     session.add(message)
     await session.flush()
-    await notifications.message_posted(session, prono, message, member)
-    await _announce(session, prono, "message.posted", message.id)
+    await notifications.message_posted(session, thread.subject, message, member)
+    await _announce(session, thread, "message.posted", message.id)
     [view] = await _views(session, member, [(message, member)])
     return view
 
 
 async def remove(
-    session: AsyncSession, member: Membership, prono_id: uuid.UUID, message_id: uuid.UUID
+    session: AsyncSession, member: Membership, thread: Thread, message_id: uuid.UUID
 ) -> None:
     """Its author deletes a message, or the editor removes it; its likes go with it."""
-    prono = await get_prono(session, member, prono_id)
-    message = await _message(session, prono, message_id, lock=True)
+    message = await _message(session, thread, message_id, lock=True)
     if not _may_delete(member, message):
         raise AppError("forbidden")
     await session.execute(delete(Message).where(Message.id == message.id))
-    await _announce(session, prono, "message.deleted", message.id)
+    await _announce(session, thread, "message.deleted", message.id)
 
 
 async def like(
     session: AsyncSession,
     member: Membership,
-    prono_id: uuid.UUID,
+    thread: Thread,
     message_id: uuid.UUID,
     *,
     on: bool,
 ) -> None:
     """Likes (`on`) a message or takes the like back; doing it twice changes nothing."""
-    prono = await get_prono(session, member, prono_id)
     # Held until the end: a message deleted meanwhile waits for the like, and takes it along.
     message = await session.scalar(
         select(Message)
-        .where(Message.id == message_id, Message.prono_id == prono.id)
+        .where(Message.id == message_id, thread.messages())
         .with_for_update(key_share=True)
     )
     if message is None:
@@ -208,6 +238,10 @@ async def like(
     await bus.publish(
         session,
         "message.liked",
-        {"prono_id": str(prono.id), "message_id": str(message.id), "likes": int(likes or 0)},
-        topics=[f"prono:{prono.id}"],
+        {
+            f"{thread.kind}_id": str(thread.id),
+            "message_id": str(message.id),
+            "likes": int(likes or 0),
+        },
+        topics=[f"{thread.kind}:{thread.id}"],
     )

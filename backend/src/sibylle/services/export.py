@@ -142,7 +142,8 @@ async def _newsroom(session: AsyncSession, org: Organisation, member: Membership
         "messages": [
             {
                 "prono_id": message.prono_id,
-                "prono_deleted_at": deleted.get(message.prono_id),
+                "prono_deleted_at": deleted.get(message.prono_id) if message.prono_id else None,
+                "brief_id": message.brief_id,
                 "body": message.body,
                 "created_at": message.created_at,
                 "likes": int(likes),

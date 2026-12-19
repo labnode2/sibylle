@@ -1,6 +1,8 @@
 // A brief's page: the brief in its presentation, its whole text, when it was published, and for
 // the newsroom « Modifier » and « Supprimer la brève » (after a confirmation, it leaves la une and
-// the list for everyone). The way back leads to the page that opened it: la une, or « Articles ».
+// the list for everyone, its discussion with it). Under it, its discussion, as under a prono:
+// messages, « J'aime », tags; opening the page reads its notifications. The way back leads to
+// the page that opened it: la une, or « Articles ».
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -8,6 +10,9 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { formatDate } from '../../i18n';
 import { Button, ButtonLink, TopBar } from '../../ui/components';
+import { useReadBrief } from '../notifications/api';
+import { useOrg } from '../orgs/api';
+import { Discussion } from '../pronos/Discussion';
 import pronoStyles from '../pronos/pronos.module.css';
 import { useBrief, useDeleteBrief, type Brief } from './api';
 import { BriefStory } from './BriefStory';
@@ -55,6 +60,8 @@ export function BriefPage() {
   const { orgId = '', briefId = '' } = useParams();
   const location = useLocation();
   const brief = useBrief(orgId, briefId);
+  const me = useOrg(orgId).data?.my_membership;
+  useReadBrief(orgId, briefId);
   const from = (location.state as { from?: unknown } | null)?.from;
   const fromUne = from === 'une';
   const back = (
@@ -101,6 +108,14 @@ export function BriefPage() {
           </ButtonLink>
           <DeleteBrief orgId={orgId} brief={data} />
         </div>
+      )}
+      {me && (
+        <Discussion
+          orgId={orgId}
+          thread={{ kind: 'brief', id: data.id }}
+          count={data.message_count}
+          me={me.id}
+        />
       )}
     </div>
   );

@@ -90,7 +90,8 @@ async def list_notifications(
                 {
                     "id": row.id,
                     "type": row.type,
-                    "prono_id": row.payload["prono_id"],
+                    "prono_id": row.payload.get("prono_id"),
+                    "brief_id": row.payload.get("brief_id"),
                     "question": row.payload["question"],
                     "created_at": row.created_at,
                     "read_at": row.read_at,
@@ -124,9 +125,14 @@ async def read_all(
     session: Db,
     body: NotificationReadIn | None = None,
 ) -> None:
-    """Marks the member's notifications here read: those about `prono_id`, or all of them."""
+    """Marks the member's notifications here read: those about `prono_id` or `brief_id`, or all
+    of them."""
     await notifications.mark_read(
-        session, member.account_id, org_id, prono_id=body.prono_id if body else None
+        session,
+        member.account_id,
+        org_id,
+        prono_id=body.prono_id if body else None,
+        brief_id=body.brief_id if body else None,
     )
 
 

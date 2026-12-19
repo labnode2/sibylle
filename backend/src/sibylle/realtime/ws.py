@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from sibylle.api.deps import SESSION_COOKIE, member_of, session_from_token
 from sibylle.config import get_settings
-from sibylle.db.models import Prono
+from sibylle.db.models import Brief, Prono
 from sibylle.db.session import transaction
 from sibylle.realtime.hub import CLOSE_UNAUTHENTICATED, Connection, Hub
 from sibylle.services.pronos import visible_to
@@ -46,6 +46,12 @@ async def authorize(account_id: uuid.UUID, topic: str) -> tuple[uuid.UUID, uuid.
             if prono is None:
                 return None
             org_id = prono.org_id
+        elif kind == "brief":
+            # A brief is for the whole newsroom: its discussion's messages and likes.
+            brief = await session.get(Brief, target)
+            if brief is None:
+                return None
+            org_id = brief.org_id
         else:
             return None
         member = await member_of(session, org_id, account_id)

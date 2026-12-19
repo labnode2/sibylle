@@ -237,17 +237,22 @@ class Reaction(Base):
 
 
 class Message(Base):
-    """A member's message in the discussion of a prono (US14). Never edited: its author or the
-    editor deletes it for good, with its likes. Its UUIDv7 keeps the order of writing."""
+    """A member's message in the discussion of a prono (US14) or of a brief. Never edited: its
+    author or the editor deletes it for good, with its likes. Its UUIDv7 keeps the order of
+    writing."""
 
     __tablename__ = "messages"
     __table_args__ = (
         CheckConstraint("char_length(body) BETWEEN 1 AND 500", name="body_length"),
+        CheckConstraint("num_nonnulls(prono_id, brief_id) = 1", name="one_thread"),
         Index("ix_messages_prono_id_id", "prono_id", "id"),
+        Index("ix_messages_brief_id_id", "brief_id", "id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
-    prono_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pronos.id"))
+    # Under a prono or under a brief, never both; a brief's messages go with it.
+    prono_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pronos.id"))
+    brief_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("briefs.id", ondelete="CASCADE"))
     membership_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("memberships.id"), index=True)
     body: Mapped[str] = mapped_column(Text)
     # The members tagged with « @pseudo » in the body (their memberships' ids).

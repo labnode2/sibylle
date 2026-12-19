@@ -24,6 +24,7 @@ import {
   uiStyles,
 } from '../../ui/components';
 import { useBriefList, type Brief } from '../briefs/api';
+import { useBriefKicker } from '../briefs/BriefStory';
 import { useUnread, type UnreadProno } from '../notifications/api';
 import { useOrg } from '../orgs/api';
 import { usePronoList, useSections, type PronoSummary } from './api';
@@ -153,10 +154,11 @@ function BriefDays({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
   );
 }
 
-/** A brief in the list: its thumbnail, who wrote it and at what time (its day heads the
- *  group), its title and its subtitle. */
+/** A brief in the list: its thumbnail, who wrote it, at what time (its day heads the group) and
+ *  its number of messages, its title and its subtitle. */
 function BriefItem({ orgId, brief }: { orgId: string; brief: Brief }) {
-  const { t } = useTranslation('pronos');
+  const kicker = useBriefKicker();
+  const time = formatDate(brief.published_at, { hour: '2-digit', minute: '2-digit' });
   return (
     <li>
       <Card as="article">
@@ -168,10 +170,7 @@ function BriefItem({ orgId, brief }: { orgId: string; brief: Brief }) {
             <img src={brief.image_url} alt="" className={styles.briefThumb} loading="lazy" />
           )}
           <span className={styles.briefItemText}>
-            <span className={styles.kicker}>
-              {t('briefs:kicker', { author: brief.created_by.pseudo.toUpperCase() })} ·{' '}
-              {formatDate(brief.published_at, { hour: '2-digit', minute: '2-digit' })}
-            </span>
+            <span className={styles.kicker}>{kicker(brief, { time })}</span>
             <span className={styles.itemTitle}>{brief.title}</span>
             {brief.subtitle && <span className={styles.meta}>{brief.subtitle}</span>}
           </span>

@@ -1,16 +1,17 @@
 """Briefs (« brèves »): the newsroom's short articles, written by journalists and the editor, read
-by everyone. Each takes its place on la une among the open pronos by its publication time."""
+by everyone. Each takes its place on la une among the open pronos by its publication time, and
+has its discussion, as a prono does (services.discussion)."""
 
 import base64
 import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, select, tuple_
+from sqlalchemy import Select, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle.api.errors import AppError
-from sibylle.db.models import Brief, Membership, Upload
+from sibylle.db.models import Brief, Membership, Message, Upload
 from sibylle.domain.permissions import Action, can
 from sibylle.realtime import bus
 from sibylle.services import notifications
@@ -139,9 +140,19 @@ async def latest(
 async def views(
     session: AsyncSession, member: Membership, briefs: list[Brief]
 ) -> list[dict[str, Any]]:
-    """What the screens show of several briefs, with their author."""
+    """What the screens show of several briefs, with their author and their number of
+    messages."""
     if not briefs:
         return []
+    counts: dict[uuid.UUID, int] = {
+        brief_id: count
+        for brief_id, count in await session.execute(
+            select(Message.brief_id, func.count())
+            .where(Message.brief_id.in_([b.id for b in briefs]))
+            .group_by(Message.brief_id)
+        )
+        if brief_id is not None
+    }
     authors = {
         m.id: m
         for m in (
@@ -163,6 +174,7 @@ async def views(
             "created_by": public_member(authors[b.created_by]),
             "published_at": b.published_at,
             "updated_at": b.updated_at,
+            "message_count": counts.get(b.id, 0),
             "can_edit": writer,
         }
         for b in briefs

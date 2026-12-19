@@ -595,7 +595,12 @@ export function PronoPage() {
           <Rules prono={prono} />
           <PronoHistory prono={prono} />
           {prono.state !== 'proposed' && prono.state !== 'rejected' && (
-            <Discussion orgId={orgId} pronoId={prono.id} count={prono.message_count} me={me.id} />
+            <Discussion
+              orgId={orgId}
+              thread={{ kind: 'prono', id: prono.id }}
+              count={prono.message_count}
+              me={me.id}
+            />
           )}
           <MyReports reports={prono.my_reports ?? []} />
           {!prono.special_edition && (

@@ -23,6 +23,7 @@ Sujets autorisés :
 |---|---|---|
 | `org:<id>` | membre actif | la une, les listes, le classement |
 | `prono:<id>` | membre actif de l'organisation du prono | l'écran du prono |
+| `brief:<id>` | membre actif de l'organisation de la brève | la discussion de la brève |
 | `me` | toujours (abonnement automatique) | solde, score, notifications dans l'appli |
 
 Le serveur répond `{"type": "subscribed", "topics": [...]}` ou `{"type": "error", "code": "forbidden_topic", "topic": "..."}`. Un membre qui quitte une organisation ou qui en est retiré est désabonné immédiatement.
@@ -43,8 +44,8 @@ Enveloppe commune : `{"type": "event", "topic": "<sujet>", "event": "<nom>", "at
 | `report.created` | `me` (rédaction en chef) | `{report_id, prono_id, org_id, kind}` ; le client recharge les signalements ouverts et les bulles des rédactions |
 | `report.handled` | `me` (auteur·rice du signalement et rédaction en chef) | `{report_id, prono_id, org_id, state}` ; le client recharge le prono, où `my_reports` donne la note de la rédaction en chef, puis les signalements ouverts et les bulles des rédactions |
 | `reaction.changed` | `prono` | `{prono_id, reactions: {kind: count}}` |
-| `message.posted`, `message.deleted` | `prono` | `{prono_id, message_id, message_count}` ; le client recharge la discussion |
-| `message.liked` | `prono` | `{prono_id, message_id, likes}` ; le client recharge la discussion (`liked` dépend de qui regarde) |
+| `message.posted`, `message.deleted` | `prono`, `brief` | `{prono_id \| brief_id, message_id, message_count}` ; le client recharge la discussion |
+| `message.liked` | `prono`, `brief` | `{prono_id \| brief_id, message_id, likes}` ; le client recharge la discussion (`liked` dépend de qui regarde) |
 | `leaderboard.changed` | `org` | `{}` ; le client recharge le classement affiché |
 | `member.updated` | `org` | `{member: MemberPublic}` (pseudo, avatar, rôle) |
 | `member.joined`, `member.left` | `org` | `{member: MemberPublic}` |

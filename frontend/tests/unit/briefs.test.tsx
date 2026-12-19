@@ -103,6 +103,7 @@ function brief(id: string, title: string, over: Partial<Brief> = {}): Brief {
     created_by: hugo,
     published_at: '2026-12-18T09:00:00Z',
     updated_at: '2026-12-18T09:00:00Z',
+    message_count: 0,
     can_edit: true,
     ...over,
   };
@@ -158,6 +159,7 @@ describe('la une', () => {
           subtitle: 'Après trois semaines de panne',
           description: 'Le premier café est offert.',
           image_url: '/api/orgs/org/uploads/photo',
+          message_count: 3,
         }),
       },
       stories: [
@@ -175,7 +177,10 @@ describe('la une', () => {
       open_count: 1,
     });
     const headline = screen.getByRole('region', { name: 'À la une' });
-    expect(within(headline).getByText('À LA UNE · BRÈVE · PAR HUGO')).toBeInTheDocument();
+    // Its discussion counted as a prono's is, once it has messages.
+    expect(
+      within(headline).getByText('À LA UNE · BRÈVE · PAR HUGO · 3 MESSAGES'),
+    ).toBeInTheDocument();
     expect(
       within(headline).getByRole('heading', { name: 'La machine à café est réparée' }),
     ).toBeInTheDocument();
@@ -347,7 +352,10 @@ describe('« Articles »', () => {
         subtitle: 'Après trois semaines de panne',
         published_at: '2026-12-18T09:00:00Z',
       }),
-      brief('pot', 'Le pot est vendredi', { published_at: '2026-12-18T07:30:00Z' }),
+      brief('pot', 'Le pot est vendredi', {
+        published_at: '2026-12-18T07:30:00Z',
+        message_count: 1,
+      }),
       brief('foot', 'Le baby-foot change de salle', { published_at: '2026-12-17T16:00:00Z' }),
     ];
     showList('journalist');
@@ -360,6 +368,7 @@ describe('« Articles »', () => {
     const friday = screen.getByRole('region', { name: /^VENDREDI 18 DÉCEMBRE/ });
     expect(within(friday).getAllByRole('link')).toHaveLength(2);
     expect(within(friday).getByText('BRÈVE · PAR HUGO · 10:00')).toBeInTheDocument();
+    expect(within(friday).getByText('BRÈVE · PAR HUGO · 08:30 · 1 MESSAGE')).toBeInTheDocument();
     expect(choice('Brèves')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: /La machine à café est réparée/ })).toHaveAttribute(
       'href',

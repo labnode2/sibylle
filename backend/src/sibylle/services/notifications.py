@@ -124,6 +124,17 @@ def _about(org: Organisation, prono: Prono, member_id: uuid.UUID) -> dict[str, A
     }
 
 
+def _about_brief(org: Organisation, brief: Brief, member_id: uuid.UUID) -> dict[str, Any]:
+    """A brief's discussion: its title stands where a prono's question does, in the texts."""
+    return {
+        "org_id": str(org.id),
+        "org_title": org.title,
+        "brief_id": str(brief.id),
+        "question": brief.title,
+        "member_id": str(member_id),
+    }
+
+
 async def _active_members(
     session: AsyncSession, org_id: uuid.UUID, member_ids: Iterable[uuid.UUID] | None = None
 ) -> list[Membership]:
@@ -365,20 +376,22 @@ _DISCUSSION_TYPES = (NotificationType.MENTION.value, NotificationType.DISCUSSION
 
 
 async def message_posted(
-    session: AsyncSession, prono: Prono, message: Message, author: Membership
+    session: AsyncSession, subject: Prono | Brief, message: Message, author: Membership
 ) -> int:
-    """A message in a prono's discussion: « tagged » for the members it tags, « discussion » for
-    the others who wrote or were tagged there before. Never for its author, and a member with
-    one of these still unread for this prono gets no second one."""
-    org = await session.get(Organisation, prono.org_id)
+    """A message in a prono's or a brief's discussion: « tagged » for the members it tags,
+    « discussion » for the others who wrote or were tagged there before. Never for its author,
+    and a member with one of these still unread for this discussion gets no second one."""
+    org = await session.get(Organisation, subject.org_id)
     assert org is not None
+    on_prono = isinstance(subject, Prono)
+    key, column = ("prono_id", Message.prono_id) if on_prono else ("brief_id", Message.brief_id)
     # Two messages written together would each see the other's notification as missing.
     await session.execute(
-        select(func.pg_advisory_xact_lock(func.hashtext(f"discussion:{prono.id}")))
+        select(func.pg_advisory_xact_lock(func.hashtext(f"discussion:{subject.id}")))
     )
     involved: set[uuid.UUID] = set()
     for writer, tagged in await session.execute(
-        select(Message.membership_id, Message.mentions).where(Message.prono_id == prono.id)
+        select(Message.membership_id, Message.mentions).where(column == subject.id)
     ):
         involved.add(writer)
         involved.update(tagged)
@@ -390,7 +403,7 @@ async def message_posted(
                 select(Notification.account_id).where(
                     Notification.org_id == org.id,
                     Notification.type.in_(_DISCUSSION_TYPES),
-                    Notification.payload["prono_id"].as_string() == str(prono.id),
+                    Notification.payload[key].as_string() == str(subject.id),
                     Notification.read_at.is_(None),
                     Notification.state != "skipped",
                 )
@@ -412,7 +425,11 @@ async def message_posted(
                 member,
                 f"{type.value}:{message.id}:{member.account_id}",
                 {
-                    **_about(org, prono, member.id),
+                    **(
+                        _about(org, subject, member.id)
+                        if isinstance(subject, Prono)
+                        else _about_brief(org, subject, member.id)
+                    ),
                     "message_id": str(message.id),
                     "author": author.pseudo,
                 },
@@ -501,6 +518,9 @@ async def still_relevant(session: AsyncSession, notification: Notification) -> b
     if type is NotificationType.NEW_BRIEF:
         # Deleted since: its page answers 404.
         return await session.get(Brief, uuid.UUID(payload["brief_id"])) is not None
+    if type in (NotificationType.MENTION, NotificationType.DISCUSSION) and "brief_id" in payload:
+        # A brief's discussion: the message may be gone, deleted or with its brief.
+        return await session.get(Message, uuid.UUID(payload["message_id"])) is not None
     prono = await session.get(Prono, uuid.UUID(payload["prono_id"]))
     # A deleted prono has nothing left to show: its page answers 404.
     if prono is None or prono.deleted_at is not None:
@@ -696,10 +716,11 @@ async def mark_read(
     notification_id: uuid.UUID | None = None,
     *,
     prono_id: uuid.UUID | None = None,
+    brief_id: uuid.UUID | None = None,
 ) -> None:
     """One notification (404 when it is not this member's in this newsroom), those about a
-    prono (the member opened it), or all of them. Skipped ones too: every bubble must go once its
-    prono is opened."""
+    prono or a brief (the member opened it), or all of them. Skipped ones too: every bubble must
+    go once its prono is opened."""
     query = update(Notification).where(*_mine(account_id, org_id), Notification.read_at.is_(None))
     if notification_id is not None:
         found = await session.scalar(
@@ -712,6 +733,8 @@ async def mark_read(
         query = query.where(Notification.id == notification_id)
     if prono_id is not None:
         query = query.where(Notification.payload["prono_id"].as_string() == str(prono_id))
+    if brief_id is not None:
+        query = query.where(Notification.payload["brief_id"].as_string() == str(brief_id))
     result = await session.execute(
         query.values(read_at=clock.now()).execution_options(synchronize_session=False)
     )

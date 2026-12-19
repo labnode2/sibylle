@@ -112,6 +112,9 @@ décrites dans `specs/002-keycloak-auth/contracts/auth.md`, qui remplace ici `PO
 | DELETE | `/orgs/{org}/pronos/{id}/messages/{message}` | auteur·rice, Réd. chef | → `204` ; `403` pour le message d'un autre |
 | PUT | `/orgs/{org}/pronos/{id}/messages/{message}/like` | Membre | → `204` (aime ; deux fois ne change rien) |
 | DELETE | `/orgs/{org}/pronos/{id}/messages/{message}/like` | Membre | → `204` (n'aime plus) |
+| GET, POST | `/orgs/{org}/briefs/{id}/messages` | Membre | la discussion d'une brève, comme celle d'un prono (mêmes paramètres, mêmes réponses), ouverte dès sa publication ; `404` pour une brève supprimée ou d'une autre rédaction |
+| DELETE | `/orgs/{org}/briefs/{id}/messages/{message}` | auteur·rice, Réd. chef | → `204` ; `403` pour le message d'un autre |
+| PUT, DELETE | `/orgs/{org}/briefs/{id}/messages/{message}/like` | Membre | → `204` (aime, n'aime plus) |
 | POST | `/orgs/{org}/pronos/{id}/reports` | Membre | `{kind: "result_error" \| "content", message?}` → `201 Report` |
 | POST | `/orgs/{org}/uploads` | Membre | `multipart/form-data` `file` → `201 {id, width, height}` |
 | GET | `/orgs/{org}/uploads/{id}` | Membre | → `image/webp` |

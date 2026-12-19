@@ -32,7 +32,7 @@ import {
 import { Streak } from '../../ui/Flame';
 import { MemberAvatar } from '../../ui/FramedAvatar';
 import { Shop } from '../../ui/Shop';
-import { BriefStory } from '../briefs/BriefStory';
+import { BriefStory, useBriefKicker } from '../briefs/BriefStory';
 import { useGames } from '../games/api';
 import { WeeklyGames } from '../games/WeeklyGames';
 import { InstallButton } from '../install/InstallButton';
@@ -193,6 +193,7 @@ function briefTag(t: TFunction<'une'>, prono: FrontProno): string {
  *  the whole of it opens the brief. */
 function BriefHeadline({ orgId, story }: { orgId: string; story: BriefStoryOf }) {
   const { t } = useTranslation('une');
+  const kicker = useBriefKicker();
   const { brief } = story;
   const to = `/o/${orgId}/breves/${brief.id}`;
   return (
@@ -202,7 +203,7 @@ function BriefHeadline({ orgId, story }: { orgId: string; story: BriefStoryOf })
         size="lead"
         to={to}
         state={{ from: 'une' }}
-        kicker={t('briefs:kickerUne', { author: brief.created_by.pseudo.toUpperCase() })}
+        kicker={kicker(brief, { headline: true })}
       />
     </section>
   );
@@ -220,7 +221,7 @@ function Story({
   story: FrontStory;
   mini?: boolean;
 }) {
-  const { t } = useTranslation('une');
+  const kicker = useBriefKicker();
   if (story.type === 'prono') return <PronoBrief orgId={orgId} prono={story.prono} />;
   const { brief } = story;
   return (
@@ -230,7 +231,7 @@ function Story({
       heading="h3"
       to={`/o/${orgId}/breves/${brief.id}`}
       state={{ from: 'une' }}
-      kicker={t('briefs:kicker', { author: brief.created_by.pseudo.toUpperCase() })}
+      kicker={kicker(brief)}
     />
   );
 }

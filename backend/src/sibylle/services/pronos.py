@@ -620,6 +620,7 @@ async def summaries(session: AsyncSession, pronos: list[Prono]) -> list[dict[str
             .where(Message.prono_id.in_([p.id for p in pronos]))
             .group_by(Message.prono_id)
         )
+        if prono_id is not None
     }
     return [
         {

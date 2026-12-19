@@ -6,6 +6,7 @@
 // Linked (`to`), the whole story opens the brief, its image included: one link laid over it,
 // named by the title, and nothing changes on hover at la une.
 import { useId, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { Brief } from './api';
@@ -17,6 +18,23 @@ export type BriefSize = 'lead' | 'card' | 'mini' | 'page';
 export type BriefView = Pick<Brief, 'title' | 'subtitle' | 'description' | 'layout' | 'image_url'>;
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
+
+/** « BRÈVE · PAR HUGO » (« À LA UNE · … » for la une's headline), then the time when given, and
+ *  « 3 MESSAGES » once its discussion has some, as a prono's line says them. */
+export function useBriefKicker() {
+  const { t } = useTranslation('briefs');
+  return (
+    brief: Pick<Brief, 'created_by' | 'message_count'>,
+    { headline = false, time }: { headline?: boolean; time?: string } = {},
+  ) =>
+    [
+      t(headline ? 'kickerUne' : 'kicker', { author: brief.created_by.pseudo.toUpperCase() }),
+      time,
+      brief.message_count > 0 && t('messages', { count: brief.message_count }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
 
 export function BriefStory({
   brief,

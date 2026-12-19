@@ -1,6 +1,8 @@
 {
   "kicker": "BRÈVE · PAR {{author}}",
   "kickerUne": "À LA UNE · BRÈVE · PAR {{author}}",
+  "messages_one": "{{count}} MESSAGE",
+  "messages_other": "{{count}} MESSAGES",
   "image": "Illustration de la brève",
   "published": "Publiée le {{date}}",
   "layout": {

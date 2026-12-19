@@ -732,6 +732,8 @@ class BriefOut(BaseModel):
     created_by: MemberPublic
     published_at: datetime
     updated_at: datetime
+    # Its discussion's, as a prono's `message_count`.
+    message_count: int
     # The newsroom (journalists and the editor) edits and deletes it.
     can_edit: bool
 
@@ -1030,11 +1032,14 @@ class NotificationPrefItem(BaseModel):
 
 
 class NotificationOut(BaseModel):
-    """A notification of the member: what happened, on which prono, and whether it was read."""
+    """A notification of the member: what happened, on which prono (or, for a message in its
+    discussion, which brief), and whether it was read."""
 
     id: uuid.UUID
     type: NotificationKind
-    prono_id: uuid.UUID
+    prono_id: uuid.UUID | None
+    brief_id: uuid.UUID | None = None
+    # The prono's question, or the brief's title.
     question: str
     created_at: datetime
     read_at: datetime | None
@@ -1064,8 +1069,10 @@ class UnreadNotifications(BaseModel):
 
 
 class NotificationReadIn(BaseModel):
-    # Only the notifications about this prono (the member opened it); all of them when left out.
+    # Only the notifications about this prono, or this brief (the member opened it); all of them
+    # when both are left out.
     prono_id: uuid.UUID | None = None
+    brief_id: uuid.UUID | None = None
 
 
 class VapidKey(BaseModel):

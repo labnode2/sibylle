@@ -1,9 +1,11 @@
 // Briefs (« brèves »): the editor writes one from « Articles » (choosing « Brèves »), with an
 // image and the « En fond » presentation; published after the prono, it runs as la une's
 // headline for the readers, who read it whole on its page; deleted, it leaves la une and the list.
-import { expect, test } from '@playwright/test';
+// Under each brief, its discussion, as under a prono: live, with likes, counted on la une.
+import { expect, test, type Page } from '@playwright/test';
 
 import {
+  call,
   createNewsroom,
   invitationPath,
   joinWith,
@@ -91,4 +93,72 @@ test('a brief on la une', async ({ browser }, testInfo) => {
     'Qui gagne le baby-foot ?',
   );
   await expect(cami.getByText('La machine à café est réparée')).toHaveCount(0);
+});
+
+const discussion = (page: Page) => page.getByRole('region', { name: 'La discussion' });
+const message = (page: Page, text: string) =>
+  discussion(page).getByRole('listitem').filter({ hasText: text });
+
+async function say(page: Page, text: string): Promise<void> {
+  await discussion(page).getByLabel('TON MESSAGE').fill(text);
+  await discussion(page).getByRole('button', { name: 'Publier' }).click();
+  await expect(message(page, text)).toBeVisible();
+}
+
+test('members discuss a brief live, as a prono', async ({ browser }, testInfo) => {
+  test.setTimeout(120_000);
+  const ines = await newPerson(browser, testInfo, 'Inès');
+  await createNewsroom(ines, 'Sophia Office', 'Inès');
+  const orgId = orgIdOf(ines);
+  const invitation = await invitationPath(ines);
+  const cami = await newPerson(browser, testInfo, 'Camille', invitation);
+  await joinWith(cami, 'Cami');
+  const leo = await newPerson(browser, testInfo, 'Léo', invitation);
+  await joinWith(leo, 'Léo');
+  await expect(leo.getByRole('heading', { name: /^La une de / })).toBeVisible();
+  const brief = await call(ines, 'POST', `/orgs/${orgId}/briefs`, {
+    title: 'La machine à café est réparée',
+    description: 'Le premier café est offert.',
+  });
+  expect(brief.status, JSON.stringify(brief.body)).toBe(201);
+  const page = `/o/${orgId}/breves/${brief.body.id}`;
+
+  // Both read the brief; Cami's message reaches Léo without reloading, and its count too.
+  await cami.goto(page);
+  await leo.goto(page);
+  await expect(discussion(leo)).toContainText('Pas encore de message');
+  await say(cami, 'Enfin ! Je ramène les croissants.');
+  await expect(message(leo, 'croissants')).toContainText('Cami');
+  await expect(discussion(leo).getByRole('heading', { name: 'La discussion' })).toBeVisible();
+  await expect(discussion(leo)).toContainText(/La discussion\s*1/);
+
+  // Léo likes it: Cami sees who did.
+  await message(leo, 'croissants')
+    .getByRole('button', { name: /^J'aime/ })
+    .click();
+  await expect(message(leo, 'croissants').getByRole('button', { name: /^J'aime/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(message(cami, 'croissants')).toContainText('Aimé par Léo');
+
+  // La une and « Articles » count the messages.
+  await say(leo, 'Et le sucre ?');
+  await ines.goto(`/o/${orgId}`);
+  await expect(ines.getByRole('region', { name: 'À la une' })).toContainText(
+    'À LA UNE · BRÈVE · PAR INÈS · 2 MESSAGES',
+  );
+  await ines.goto(`/o/${orgId}/pronos?type=breves`);
+  await expect(ines.getByText(/BRÈVE · PAR INÈS · \d\d:\d\d · 2 MESSAGES/)).toBeVisible();
+
+  // The editor removes Léo's message; Cami deletes her own.
+  await ines.goto(page);
+  const sugar = message(ines, 'sucre');
+  await sugar.getByRole('button', { name: 'Retirer' }).click();
+  await sugar.getByRole('button', { name: 'Retirer' }).click();
+  await expect(message(cami, 'sucre')).toHaveCount(0);
+  const mine = message(cami, 'croissants');
+  await mine.getByRole('button', { name: 'Supprimer' }).click();
+  await mine.getByRole('button', { name: 'Supprimer' }).click();
+  await expect(discussion(leo)).toContainText('Pas encore de message');
 });

@@ -19,8 +19,10 @@ export type Message = components['schemas']['MessageOut'];
 
 export const pronoKey = (orgId: string, pronoId: string) => ['prono', orgId, pronoId] as const;
 export const pronoListKey = (orgId: string) => ['pronos', orgId] as const;
-export const messagesKey = (orgId: string, pronoId: string) =>
-  ['messages', orgId, pronoId] as const;
+/** What a discussion is under: a prono, or a brief; the same discussion under both. */
+export type Thread = { kind: 'prono' | 'brief'; id: string };
+export const messagesKey = (orgId: string, thread: Thread) =>
+  ['messages', orgId, thread.kind, thread.id] as const;
 
 export function useSections(orgId: string) {
   return useQuery({
@@ -226,58 +228,77 @@ export function useReact(orgId: string, pronoId: string) {
   });
 }
 
-/** The discussion of a prono (US14): the latest messages first loaded, older pages on demand;
- *  `message.*` events of the prono's topic reload what is on screen. */
-export function useMessages(orgId: string, pronoId: string) {
+/** The discussion of a prono (US14) or of a brief: the latest messages first loaded, older
+ *  pages on demand; `message.*` events of its topic reload what is on screen. */
+export function useMessages(orgId: string, thread: Thread) {
   const client = useQueryClient();
-  useTopic(`prono:${pronoId}`, (event) => {
+  useTopic(`${thread.kind}:${thread.id}`, (event) => {
     if (event.event.startsWith('message.')) {
-      void client.invalidateQueries({ queryKey: messagesKey(orgId, pronoId) });
+      void client.invalidateQueries({ queryKey: messagesKey(orgId, thread) });
     }
   });
   return useInfiniteQuery({
-    queryKey: messagesKey(orgId, pronoId),
+    queryKey: messagesKey(orgId, thread),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET('/api/orgs/{org_id}/pronos/{prono_id}/messages', {
-          params: {
-            path: { org_id: orgId, prono_id: pronoId },
-            query: pageParam ? { before: pageParam } : {},
-          },
-        }),
-      ),
+    queryFn: ({ pageParam }) => {
+      const query = pageParam ? { before: pageParam } : {};
+      return unwrap(
+        thread.kind === 'prono'
+          ? api.GET('/api/orgs/{org_id}/pronos/{prono_id}/messages', {
+              params: { path: { org_id: orgId, prono_id: thread.id }, query },
+            })
+          : api.GET('/api/orgs/{org_id}/briefs/{brief_id}/messages', {
+              params: { path: { org_id: orgId, brief_id: thread.id }, query },
+            }),
+      );
+    },
     // The next page holds the older messages, before the oldest one shown.
     getNextPageParam: (page) => (page.has_more ? (page.items[0]?.id ?? null) : null),
   });
 }
 
-export function useDiscussion(orgId: string, pronoId: string) {
+export function useDiscussion(orgId: string, thread: Thread) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: messagesKey(orgId, pronoId) });
-  const path = { org_id: orgId, prono_id: pronoId };
+  const refresh = () => client.invalidateQueries({ queryKey: messagesKey(orgId, thread) });
+  const onProno = thread.kind === 'prono';
+  const prono = { org_id: orgId, prono_id: thread.id };
+  const brief = { org_id: orgId, brief_id: thread.id };
   return {
     write: useMutation({
       mutationFn: ({ body, mentions }: { body: string; mentions: string[] }) =>
         unwrap(
-          api.POST('/api/orgs/{org_id}/pronos/{prono_id}/messages', {
-            params: { path },
-            body: { body, mentions },
-          }),
+          onProno
+            ? api.POST('/api/orgs/{org_id}/pronos/{prono_id}/messages', {
+                params: { path: prono },
+                body: { body, mentions },
+              })
+            : api.POST('/api/orgs/{org_id}/briefs/{brief_id}/messages', {
+                params: { path: brief },
+                body: { body, mentions },
+              }),
         ),
       onSuccess: refresh,
     }),
     like: useMutation({
       mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
-        const params = { path: { ...path, message_id: id } };
+        const onPronoPath = { path: { ...prono, message_id: id } };
+        const onBriefPath = { path: { ...brief, message_id: id } };
         await unwrap(
-          on
-            ? api.PUT('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}/like', {
-                params,
-              })
-            : api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}/like', {
-                params,
-              }),
+          onProno
+            ? on
+              ? api.PUT('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}/like', {
+                  params: onPronoPath,
+                })
+              : api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}/like', {
+                  params: onPronoPath,
+                })
+            : on
+              ? api.PUT('/api/orgs/{org_id}/briefs/{brief_id}/messages/{message_id}/like', {
+                  params: onBriefPath,
+                })
+              : api.DELETE('/api/orgs/{org_id}/briefs/{brief_id}/messages/{message_id}/like', {
+                  params: onBriefPath,
+                }),
         );
       },
       onSettled: refresh,
@@ -285,9 +306,13 @@ export function useDiscussion(orgId: string, pronoId: string) {
     remove: useMutation({
       mutationFn: async (id: string) => {
         await unwrap(
-          api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}', {
-            params: { path: { ...path, message_id: id } },
-          }),
+          onProno
+            ? api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/messages/{message_id}', {
+                params: { path: { ...prono, message_id: id } },
+              })
+            : api.DELETE('/api/orgs/{org_id}/briefs/{brief_id}/messages/{message_id}', {
+                params: { path: { ...brief, message_id: id } },
+              }),
         );
       },
       onSettled: refresh,

@@ -403,7 +403,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 **La une**
 
 - **FR-080**: La une DOIT afficher, dans l'ordre : les articles (pronos ouverts et brèves) du plus récemment publié au plus ancien, le premier en titre principal, les pronos à désigner (pour les journalistes), les derniers résultats, le haut du classement, les jeux de la semaine, le mot de la rédaction en chef. Un prono quitte la une à sa clôture ; une brève n'a pas de fin et en sort quand de plus récents la repoussent.
-- **FR-082**: Les journalistes et la rédaction en chef DOIVENT pouvoir publier, modifier et supprimer une brève (court article) : une image, un titre, un sous-titre et un texte (seul le titre est obligatoire), et une présentation parmi trois (image en tête, image à côté, image en fond). Les lecteur·rices les lisent sur la une et dans « Articles » (l'ancien onglet « Pronos »), qui les range sous le filtre « Brèves ».
+- **FR-082**: Les journalistes et la rédaction en chef DOIVENT pouvoir publier, modifier et supprimer une brève (court article) : une image, un titre, un sous-titre et un texte (seul le titre est obligatoire), et une présentation parmi trois (image en tête, image à côté, image en fond). Les lecteur·rices les lisent sur la une et dans « Articles » (l'ancien onglet « Pronos »), qui les range sous le filtre « Brèves ». Chaque brève a sa discussion, exactement comme un prono (FR-140 à FR-143), ouverte dès sa publication : messages, « J'aime », tags et leurs notifications (`mention`, `discussion`), qui mènent à la brève ; supprimer une brève efface sa discussion.
 - **FR-081**: Chaque membre DOIT pouvoir réagir à un prono avec un jeu fixe de réactions rapides, et en discuter (FR-140 à FR-143).
 
 **Profil et collection**
@@ -448,7 +448,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - **FR-140**: Chaque prono publié DOIT avoir sa discussion, ouverte dans tous ses états sauf proposé et refusé : tout membre actif peut y écrire des messages de 1 à 500 caractères, montrés du plus ancien au plus récent avec le pseudo, l'avatar et l'heure de leur auteur·rice, mis à jour en direct (comme les paris, SC-002). L'écran montre les 20 derniers messages et peut afficher les précédents.
 - **FR-141**: Chaque membre DOIT pouvoir aimer un message une fois et retirer son « J'aime ». Le nombre de « J'aime » et les pseudos de qui a aimé sont visibles par toute la rédaction.
 - **FR-142**: L'auteur·rice d'un message DOIT pouvoir le supprimer, et la rédaction en chef DOIT pouvoir retirer tout message ; un message supprimé disparaît pour tous, avec ses « J'aime ». Un message ne se modifie pas.
-- **FR-143**: La une et la liste des pronos DOIVENT indiquer le nombre de messages de chaque prono. L'export d'un compte DOIT contenir ses messages ; la suppression du compte les efface.
+- **FR-143**: La une et « Articles » DOIVENT indiquer le nombre de messages de chaque prono et de chaque brève. L'export d'un compte DOIT contenir ses messages ; la suppression du compte les efface.
 
 **Carte de presse publique**
 

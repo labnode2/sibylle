@@ -135,6 +135,29 @@ function without(unread: UnreadNotifications, pronoId: string): UnreadNotificati
   return { total: pronos.reduce((sum, prono) => sum + prono.unread, 0), pronos };
 }
 
+/** Opening a brief reads the notifications of its discussion, and those that arrive while it
+ *  is open (a tag, a message): they wait on no bubble, but each one unread keeps the next ones
+ *  of the same discussion from being sent. */
+export function useReadBrief(orgId: string, briefId: string) {
+  const { mutate } = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/orgs/{org_id}/notifications/read', {
+          params: { path: { org_id: orgId } },
+          body: { brief_id: briefId },
+        }),
+      ),
+    // Nobody asked for it: no note when it fails.
+    meta: { quiet: true },
+  });
+  useEffect(() => {
+    if (briefId) mutate();
+  }, [orgId, briefId, mutate]);
+  useTopic('me', (event) => {
+    if (event.event === 'notification.created' && event.data.org_id === orgId) mutate();
+  });
+}
+
 /** Opening a prono reads its notifications, those that arrive while it is open too: its bubbles
  *  go at once, and on my other screens through the server's event. */
 export function useReadProno(orgId: string, pronoId: string) {

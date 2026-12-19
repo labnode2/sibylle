@@ -123,5 +123,6 @@ def create_app() -> FastAPI:
     ):
         app.include_router(module.router, prefix="/api")
     app.include_router(notifications.org_router, prefix="/api")
+    app.include_router(discussion.brief_router, prefix="/api")
     app.include_router(ws.router, prefix="/api")
     return app

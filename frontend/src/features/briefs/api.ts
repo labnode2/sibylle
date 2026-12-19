@@ -53,6 +53,15 @@ export function useBrief(orgId: string, briefId: string) {
       void client.invalidateQueries({ queryKey: briefKey(orgId, briefId) });
     }
   });
+  // The discussion reloads itself; the brief only takes its new number of messages.
+  useTopic(`brief:${briefId}`, (event) => {
+    const count = event.data.message_count;
+    if (event.event.startsWith('message.') && typeof count === 'number') {
+      client.setQueryData<Brief>(briefKey(orgId, briefId), (brief) =>
+        brief ? { ...brief, message_count: count } : brief,
+      );
+    }
+  });
   return useQuery({
     queryKey: briefKey(orgId, briefId),
     queryFn: () =>

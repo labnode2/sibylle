@@ -1440,7 +1440,8 @@ export interface paths {
         put?: never;
         /**
          * Read All
-         * @description Marks the member's notifications here read: those about `prono_id`, or all of them.
+         * @description Marks the member's notifications here read: those about `prono_id` or `brief_id`, or all
+         *     of them.
          */
         post: operations["read_all_api_orgs__org_id__notifications_read_post"];
         delete?: never;
@@ -1461,6 +1462,59 @@ export interface paths {
         /** Read One */
         post: operations["read_one_api_orgs__org_id__notifications__notification_id__read_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/briefs/{brief_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Brief Messages */
+        get: operations["list_brief_messages_api_orgs__org_id__briefs__brief_id__messages_get"];
+        put?: never;
+        /** Write Brief Message */
+        post: operations["write_brief_message_api_orgs__org_id__briefs__brief_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/briefs/{brief_id}/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Brief Message */
+        delete: operations["delete_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/briefs/{brief_id}/messages/{message_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Like Brief Message */
+        put: operations["like_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__like_put"];
+        post?: never;
+        /** Unlike Brief Message */
+        delete: operations["unlike_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__like_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1608,6 +1662,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Message Count */
+            message_count: number;
             /** Can Edit */
             can_edit: boolean;
         };
@@ -2331,7 +2387,8 @@ export interface components {
         };
         /**
          * NotificationOut
-         * @description A notification of the member: what happened, on which prono, and whether it was read.
+         * @description A notification of the member: what happened, on which prono (or, for a message in its
+         *     discussion, which brief), and whether it was read.
          */
         NotificationOut: {
             /**
@@ -2344,11 +2401,10 @@ export interface components {
              * @enum {string}
              */
             type: "new_prono" | "closing_soon" | "result" | "designation_reminder" | "report" | "mention" | "discussion" | "wordle_reminder" | "new_brief";
-            /**
-             * Prono Id
-             * Format: uuid
-             */
-            prono_id: string;
+            /** Prono Id */
+            prono_id: string | null;
+            /** Brief Id */
+            brief_id?: string | null;
             /** Question */
             question: string;
             /**
@@ -2378,6 +2434,8 @@ export interface components {
         NotificationReadIn: {
             /** Prono Id */
             prono_id?: string | null;
+            /** Brief Id */
+            brief_id?: string | null;
         };
         /**
          * OptionOut
@@ -7094,6 +7152,170 @@ export interface operations {
             path: {
                 org_id: string;
                 notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_brief_messages_api_orgs__org_id__briefs__brief_id__messages_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_brief_message_api_orgs__org_id__briefs__brief_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_brief_message_api_orgs__org_id__briefs__brief_id__messages__message_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+                message_id: string;
             };
             cookie?: never;
         };

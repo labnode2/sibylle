@@ -38,7 +38,7 @@ function type(text: string) {
 
 describe('the composer', () => {
   it('proposes the active members after an @, without the author', () => {
-    render(<Composer orgId="org" pronoId="p" me="me" />);
+    render(<Composer orgId="org" thread={{ kind: 'prono', id: 'p' }} me="me" />);
     type('Salut @');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Léo', 'Léa', 'Hugo']);
     type('Salut @lé');
@@ -48,7 +48,7 @@ describe('the composer', () => {
   });
 
   it('inserts the chosen name and sends the tagged members with the message', () => {
-    render(<Composer orgId="org" pronoId="p" me="me" />);
+    render(<Composer orgId="org" thread={{ kind: 'prono', id: 'p' }} me="me" />);
     const box = type('Salut @hu');
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(box).toHaveProperty('value', 'Salut @Hugo ');
@@ -59,7 +59,7 @@ describe('the composer', () => {
   });
 
   it('picks with the mouse, and drops a tag whose name was erased', () => {
-    render(<Composer orgId="org" pronoId="p" me="me" />);
+    render(<Composer orgId="org" thread={{ kind: 'prono', id: 'p' }} me="me" />);
     type('@Lé');
     fireEvent.mouseDown(screen.getByRole('option', { name: 'Léa' }));
     type('Finalement rien');
@@ -68,7 +68,7 @@ describe('the composer', () => {
   });
 
   it('closes the list on Escape', () => {
-    render(<Composer orgId="org" pronoId="p" me="me" />);
+    render(<Composer orgId="org" thread={{ kind: 'prono', id: 'p' }} me="me" />);
     const box = type('@');
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(screen.queryByRole('listbox')).toBeNull();
