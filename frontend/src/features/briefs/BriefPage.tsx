@@ -1,8 +1,8 @@
 // A brief's page: the brief in its presentation, its whole text, when it was published, and for
 // the newsroom « Modifier » and « Supprimer la brève » (after a confirmation, it leaves la une and
-// the list for everyone, its discussion with it). Under it, its discussion, as under a prono:
-// messages, « J'aime », tags; opening the page reads its notifications. The way back leads to
-// the page that opened it: la une, or « Articles ».
+// the list for everyone, its discussion with it). Beside it on a computer, under it on a phone,
+// its discussion, laid out as a prono's: messages, « J'aime », tags; opening the page reads its
+// notifications. The way back leads to the page that opened it: la une, or « Articles ».
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -92,31 +92,37 @@ export function BriefPage() {
   return (
     <div className={pronoStyles.page}>
       {back}
-      <BriefStory
-        brief={data}
-        size="page"
-        heading="h1"
-        imageAlt={t('image')}
-        kicker={t('kicker', { author: data.created_by.pseudo.toUpperCase() })}
-      >
-        <p className={styles.pageMeta}>{t('published', { date: published })}</p>
-      </BriefStory>
-      {data.can_edit && (
-        <div className={pronoStyles.actions}>
-          <ButtonLink variant="secondary" to={`/o/${orgId}/breves/${data.id}/modifier`}>
-            {t('detail.edit')}
-          </ButtonLink>
-          <DeleteBrief orgId={orgId} brief={data} />
+      <div className={pronoStyles.columns}>
+        <div className={pronoStyles.page}>
+          <BriefStory
+            brief={data}
+            size="page"
+            heading="h1"
+            imageAlt={t('image')}
+            kicker={t('kicker', { author: data.created_by.pseudo.toUpperCase() })}
+          >
+            <p className={styles.pageMeta}>{t('published', { date: published })}</p>
+          </BriefStory>
+          {data.can_edit && (
+            <div className={pronoStyles.actions}>
+              <ButtonLink variant="secondary" to={`/o/${orgId}/breves/${data.id}/modifier`}>
+                {t('detail.edit')}
+              </ButtonLink>
+              <DeleteBrief orgId={orgId} brief={data} />
+            </div>
+          )}
         </div>
-      )}
-      {me && (
-        <Discussion
-          orgId={orgId}
-          thread={{ kind: 'brief', id: data.id }}
-          count={data.message_count}
-          me={me.id}
-        />
-      )}
+        <div className={pronoStyles.page}>
+          {me && (
+            <Discussion
+              orgId={orgId}
+              thread={{ kind: 'brief', id: data.id }}
+              count={data.message_count}
+              me={me.id}
+            />
+          )}
+        </div>
+      </div>
     </div>
   );
 }
