@@ -233,14 +233,69 @@ def _validated(
         raise AppError("validation_error", error.fields) from error
 
 
-async def _replace_options(session: AsyncSession, prono: Prono, labels: list[str]) -> None:
+async def _replace_options(
+    session: AsyncSession,
+    prono: Prono,
+    labels: list[str],
+    members: Sequence[uuid.UUID | None] = (),
+) -> None:
+    """The prono's answers, in order; on a prono about people, each names its member."""
     for option in (
         await session.scalars(select(PronoOption).where(PronoOption.prono_id == prono.id))
     ).all():
         await session.delete(option)
     await session.flush()
-    for position, label in enumerate(labels):
-        session.add(PronoOption(prono_id=prono.id, label=label, position=position))
+    named = list(members) or [None] * len(labels)
+    for position, (label, member_id) in enumerate(zip(labels, named, strict=True)):
+        session.add(
+            PronoOption(prono_id=prono.id, label=label, position=position, membership_id=member_id)
+        )
+
+
+async def _candidates(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    member_ids: Sequence[uuid.UUID],
+    *,
+    kept: Sequence[uuid.UUID | None] = (),
+) -> list[Membership]:
+    """The members a prono about people bets on, in the order picked: each one once, of the
+    newsroom, and still in it, unless the prono already names them (`kept`): one who left since
+    stays an answer. How many is up to the rules (betting.validate_prono)."""
+    if len(set(member_ids)) != len(member_ids):
+        raise AppError("validation_error", {"member_ids": "invalid"})
+    found = {
+        m.id: m
+        for m in (
+            await session.scalars(
+                select(Membership).where(Membership.id.in_(member_ids), Membership.org_id == org_id)
+            )
+        ).all()
+    }
+    if any(i not in found or (found[i].status != "active" and i not in kept) for i in member_ids):
+        raise AppError("validation_error", {"member_ids": "unknown"})
+    return [found[i] for i in member_ids]
+
+
+async def _answers(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    fields: dict[str, Any],
+    options: list[str],
+    member_ids: Sequence[uuid.UUID] | None,
+    *,
+    kept: Sequence[uuid.UUID | None] = (),
+) -> tuple[list[str], list[uuid.UUID]]:
+    """What the answers will be before the rules check them: the options typed, or on a prono
+    about people the pseudos of the members picked, with those members."""
+    if Kind(fields["kind"]) is not Kind.MEMBER:
+        if member_ids:
+            raise AppError("validation_error", {"member_ids": "not_allowed"})
+        return options, []
+    if options:
+        raise AppError("validation_error", {"options": "not_allowed"})
+    candidates = await _candidates(session, org_id, member_ids or [], kept=kept)
+    return [m.pseudo for m in candidates], [m.id for m in candidates]
 
 
 async def create_prono(session: AsyncSession, member: Membership, fields: dict[str, Any]) -> Prono:
@@ -251,7 +306,10 @@ async def create_prono(session: AsyncSession, member: Membership, fields: dict[s
     org = await session.get(Organisation, member.org_id)
     assert org is not None
     await _check_links(session, org.id, fields["section_id"], fields.get("image_id"))
-    labels = _validated(fields, fields.get("options") or [], org)
+    typed, member_ids = await _answers(
+        session, org.id, fields, fields.get("options") or [], fields.get("member_ids")
+    )
+    labels = _validated(fields, typed, org)
     now = clock.now()
     opens_at = fields.get("opens_at")
     # The newsroom's row stays locked until the commit: two pronos never share a number.
@@ -281,7 +339,7 @@ async def create_prono(session: AsyncSession, member: Membership, fields: dict[s
         prono.published_at = now
     session.add(prono)
     await session.flush()
-    await _replace_options(session, prono, labels)
+    await _replace_options(session, prono, labels, member_ids)
     await record_event(session, prono, "created" if publishing else "proposed", member)
     await session.flush()
     if prono.state == State.OPEN:
@@ -450,10 +508,36 @@ async def edit_prono(
     fields["description"] = _description(fields["description"])
     if fields["open_ended"]:
         fields["closes_at"] = None
-    current = await _option_labels(session, prono)
-    options = changes["options"] if changes.get("options") is not None else current
-    if Kind(fields["kind"]) in (Kind.NUMBER, Kind.DATE):
-        options = []
+    current_options = list(
+        (
+            await session.scalars(
+                select(PronoOption)
+                .where(PronoOption.prono_id == prono.id)
+                .order_by(PronoOption.position)
+            )
+        ).all()
+    )
+    current = [o.label for o in current_options]
+    named = [o.membership_id for o in current_options if o.membership_id is not None]
+    kind = Kind(fields["kind"])
+    if kind is Kind.MEMBER:
+        # The people picked stay as they are unless others are given.
+        given = changes.get("member_ids")
+        options, member_ids = await _answers(
+            session,
+            org.id,
+            fields,
+            changes.get("options") or [],
+            named if given is None else given,
+            kept=named,
+        )
+    else:
+        typed = changes["options"] if changes.get("options") is not None else current
+        if kind in (Kind.NUMBER, Kind.DATE):
+            typed = []
+        options, member_ids = await _answers(
+            session, org.id, fields, typed, changes.get("member_ids")
+        )
     # An unchanged section stays, even archived since.
     await _check_links(
         session,
@@ -473,8 +557,8 @@ async def edit_prono(
     if prono.state == State.SCHEDULED and not (prono.opens_at and prono.opens_at > clock.now()):
         prono.state = State.OPEN.value
         prono.published_at = clock.now()
-    if labels != current:
-        await _replace_options(session, prono, labels)
+    if labels != current or member_ids != named:
+        await _replace_options(session, prono, labels, member_ids)
     await record_event(session, prono, "edited", member, {"changes": history})
     await session.flush()
     await announce(
@@ -702,8 +786,23 @@ def _pct(part: int, total: int) -> int:
     return round(part * 100 / total) if total else 0
 
 
+async def _named(
+    session: AsyncSession, options: Sequence[PronoOption]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """The members the answers of pronos about people name, as everyone sees them."""
+    ids = {o.membership_id for o in options if o.membership_id is not None}
+    if not ids:
+        return {}
+    return {
+        m.id: public_member(m)
+        for m in (await session.scalars(select(Membership).where(Membership.id.in_(ids)))).all()
+    }
+
+
 def _shares(
-    options: Sequence[PronoOption], active: Sequence[Bet]
+    options: Sequence[PronoOption],
+    active: Sequence[Bet],
+    named: dict[uuid.UUID, dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Each answer with its people and its share of the laurels staked on the bets in force
     (FR-042), and the same for the split of the numbers or dates. 0 % everywhere while nothing
@@ -727,6 +826,7 @@ def _shares(
         {
             "id": o.id,
             "label": o.label,
+            "member": named.get(o.membership_id) if o.membership_id else None,
             "is_correct": o.is_correct,
             "count": counts[o.id][0],
             "stake_total": counts[o.id][1],
@@ -754,9 +854,10 @@ async def with_shares(session: AsyncSession, pronos: list[Prono]) -> list[dict[s
         await session.scalars(select(Bet).where(Bet.prono_id.in_(ids), Bet.superseded_at.is_(None)))
     ).all():
         active[bet.prono_id].append(bet)
+    named = await _named(session, [o for listed in options.values() for o in listed])
     views = []
     for prono, summary in zip(pronos, await summaries(session, pronos), strict=True):
-        option_rows, buckets = _shares(options[prono.id], active[prono.id])
+        option_rows, buckets = _shares(options[prono.id], active[prono.id], named)
         views.append({**summary, "options": option_rows, "distribution": buckets})
     return views
 
@@ -780,7 +881,7 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
         )
     ).all()
     active = [bet for bet, _ in rows if bet.superseded_at is None]
-    option_rows, buckets = _shares(options, active)
+    option_rows, buckets = _shares(options, active, await _named(session, options))
     mine = next((bet for bet, m in rows if m.id == member.id and bet.superseded_at is None), None)
     members = {m.id: public_member(m) for _, m in rows}
     today = clock.now().astimezone(PARIS).date()

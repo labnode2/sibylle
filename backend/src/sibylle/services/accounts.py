@@ -238,6 +238,8 @@ async def delete_account(
                 await orgs.close(session, member.org_id)
         else:
             member.status = "anonymized"
+    # The pronos about people that named them no longer show their pseudo.
+    await orgs.rename_answers(session, [member.id for member in memberships])
 
     email = account.email
     elsewhere = [AuthSession.account_id == account.id]

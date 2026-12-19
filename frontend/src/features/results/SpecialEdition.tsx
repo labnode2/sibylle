@@ -10,7 +10,7 @@ import { Button, ButtonLink, Card, Icon, Laurel, Rule } from '../../ui/component
 import { AvatarStack, PixelImage } from '../../ui/PixelImage';
 import { copyText } from '../../ui/CopyButton';
 import { toast } from '../../ui/Toaster';
-import type { PronoDetail } from '../pronos/api';
+import { picksAnAnswer, type PronoDetail } from '../pronos/api';
 import type { SpecialEdition as Edition } from './api';
 import { ReportForm } from './ReportForm';
 import styles from './results.module.css';
@@ -64,7 +64,7 @@ function MyResult({ prono, edition }: { prono: PronoDetail; edition: Edition }) 
 
 function FinalSplit({ prono }: { prono: PronoDetail }) {
   const { t } = useTranslation('results');
-  if (prono.kind !== 'choice' && prono.kind !== 'yes_no') return null;
+  if (!picksAnAnswer(prono.kind)) return null;
   return (
     <section aria-label={t('edition.final')} className={styles.panel}>
       <span className={styles.small}>{t('edition.final')}</span>

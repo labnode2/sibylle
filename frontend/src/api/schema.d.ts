@@ -1907,7 +1907,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "choice" | "yes_no" | "number" | "date";
+            kind: "choice" | "yes_no" | "number" | "date" | "member";
             /** Question */
             question: string;
             section: components["schemas"]["SectionOut"];
@@ -2508,9 +2508,10 @@ export interface components {
         };
         /**
          * OptionOut
-         * @description An answer of a choice or yes/no prono: `count` bets in force chose it, staking
+         * @description An answer of a choice, yes/no or member prono: `count` bets in force chose it, staking
          *     `stake_total` laurels, which are `share_pct` % of the laurels staked on those bets (rounded;
-         *     0 while nothing is staked).
+         *     0 while nothing is staked). On a member prono, `member` is the person it names and `label`
+         *     their pseudo.
          */
         OptionOut: {
             /**
@@ -2520,6 +2521,7 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+            member?: components["schemas"]["MemberPublic"] | null;
             /** Is Correct */
             is_correct: boolean | null;
             /** Count */
@@ -2903,7 +2905,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "choice" | "yes_no" | "number" | "date";
+            kind: "choice" | "yes_no" | "number" | "date" | "member";
             /** Question */
             question: string;
             section: components["schemas"]["SectionOut"];
@@ -3004,7 +3006,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "choice" | "yes_no" | "number" | "date";
+            kind: "choice" | "yes_no" | "number" | "date" | "member";
             /** Question */
             question: string;
             /** Description */
@@ -3016,6 +3018,8 @@ export interface components {
             section_id: string;
             /** Options */
             options?: string[];
+            /** Member Ids */
+            member_ids?: string[];
             /** Base Gain */
             base_gain: number;
             /** Link Url */
@@ -3046,7 +3050,7 @@ export interface components {
         /** PronoPatch */
         PronoPatch: {
             /** Kind */
-            kind?: ("choice" | "yes_no" | "number" | "date") | null;
+            kind?: ("choice" | "yes_no" | "number" | "date" | "member") | null;
             /** Question */
             question?: string | null;
             /** Description */
@@ -3055,6 +3059,8 @@ export interface components {
             section_id?: string | null;
             /** Options */
             options?: string[] | null;
+            /** Member Ids */
+            member_ids?: string[] | null;
             /** Base Gain */
             base_gain?: number | null;
             /** Link Url */
@@ -3097,7 +3103,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "choice" | "yes_no" | "number" | "date";
+            kind: "choice" | "yes_no" | "number" | "date" | "member";
             /** Question */
             question: string;
             section: components["schemas"]["SectionOut"];
@@ -3314,7 +3320,7 @@ export interface components {
         };
         /**
          * ResultIn
-         * @description The correct options of a choice or yes/no prono, or the real number or date.
+         * @description The correct options of a choice, yes/no or member prono, or the real number or date.
          */
         ResultIn: {
             /** Correct Option Ids */

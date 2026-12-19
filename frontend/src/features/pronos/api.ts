@@ -17,6 +17,11 @@ export type BetIn = components['schemas']['BetIn'];
 export type Section = components['schemas']['SectionOut'];
 export type Message = components['schemas']['MessageOut'];
 
+/** The kinds whose bets pick one of the answers: a choice, yes or no, and « QUI ? », whose
+ *  answers are members of the newsroom. */
+export const picksAnAnswer = (kind: PronoSummary['kind']) =>
+  kind === 'choice' || kind === 'yes_no' || kind === 'member';
+
 export const pronoKey = (orgId: string, pronoId: string) => ['prono', orgId, pronoId] as const;
 export const pronoListKey = (orgId: string) => ['pronos', orgId] as const;
 /** What a discussion is under: a prono, or a brief; the same discussion under both. */

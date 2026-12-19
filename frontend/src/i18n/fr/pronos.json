@@ -39,7 +39,8 @@
     "choice": "CHOIX",
     "yes_no": "OUI/NON",
     "number": "NOMBRE",
-    "date": "DATE"
+    "date": "DATE",
+    "member": "QUI ?"
   },
   "detail": {
     "back": "LA UNE",
@@ -139,6 +140,18 @@
     "addOption": "Ajouter un choix",
     "removeOption": "Retirer le choix {{n}}",
     "yesNo": "Les réponses seront « Oui » et « Non ».",
+    "people_one": "LES PERSONNES · {{count}}",
+    "people_other": "LES PERSONNES · {{count}}",
+    "peopleHint": "Coche au moins deux personnes de la rédaction : seules elles seront des réponses.",
+    "peopleSearch": "Chercher un pseudo",
+    "peopleNoMatch": "Personne ne porte ce pseudo.",
+    "peopleAll": "Tout cocher",
+    "peopleNone": "Tout décocher",
+    "roles": {
+      "editor": "RÉDACTION EN CHEF",
+      "journalist": "JOURNALISTES",
+      "reader": "LECTEUR·RICES"
+    },
     "unit": "UNITÉ (FACULTATIF)",
     "unitPlaceholder": "%, €, buts…",
     "openEnded": "Sans date de clôture",

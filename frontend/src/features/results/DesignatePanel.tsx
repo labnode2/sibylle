@@ -8,8 +8,9 @@ import { useTranslation } from 'react-i18next';
 
 import { formatDate, formatNumber, fromParisInput, parisDayAt, parseDecimal } from '../../i18n';
 import { Button, Card, Field, Icon } from '../../ui/components';
+import { PixelImage } from '../../ui/PixelImage';
 import { useFormErrors } from '../forms';
-import type { PronoDetail } from '../pronos/api';
+import { picksAnAnswer, type PronoDetail } from '../pronos/api';
 import pronoStyles from '../pronos/pronos.module.css';
 import {
   useCancel,
@@ -50,7 +51,7 @@ function ResultForm({
   const [number, setNumber] = useState('');
   const [day, setDay] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const choosing = prono.kind === 'choice' || prono.kind === 'yes_no';
+  const choosing = picksAnAnswer(prono.kind);
 
   const body: ResultIn | null = choosing
     ? picks.length
@@ -131,6 +132,7 @@ function ResultForm({
                   <span className={pronoStyles.box} aria-hidden="true">
                     {on && <Icon name="check" size={12} />}
                   </span>
+                  {option.member && <PixelImage image={option.member.avatar} size={32} />}
                   <span className={pronoStyles.choiceText}>
                     <span className={pronoStyles.choiceLabel}>{option.label}</span>
                     <span className={pronoStyles.share}>
