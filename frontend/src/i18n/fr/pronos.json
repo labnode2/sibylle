@@ -238,6 +238,11 @@
   "reactions": {
     "label": "Réactions",
     "button": "{{name}} ({{count}})",
+    "add": "Ajouter une réaction",
+    "you": "Toi",
+    "nobody": "Personne pour l'instant",
+    "others_one": "{{count}} autre",
+    "others_other": "{{count}} autres",
     "jackpot": "Jackpot",
     "yes": "Yes !",
     "enfin": "Enfin !",

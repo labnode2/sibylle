@@ -5,14 +5,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
-from sibylle.api.deps import CurrentMember, Db
+from sibylle.api.deps import CurrentMember, Db, Emoji
 from sibylle.api.schemas import (
     PronoDetail,
     PronoIn,
     PronoList,
     PronoPatch,
     PronoSummary,
-    ReactionKind,
     RejectIn,
     ValidateIn,
 )
@@ -88,17 +87,17 @@ async def reject_proposal(
     return PronoDetail.model_validate(await pronos.detail(session, member, prono))
 
 
-@router.put("/pronos/{prono_id}/reactions/{kind}", status_code=204)
+@router.put("/pronos/{prono_id}/reactions/{emoji}", status_code=204)
 async def add_reaction(
-    org_id: uuid.UUID, prono_id: uuid.UUID, kind: ReactionKind, member: CurrentMember, session: Db
+    org_id: uuid.UUID, prono_id: uuid.UUID, emoji: Emoji, member: CurrentMember, session: Db
 ) -> Response:
-    await pronos.react(session, member, prono_id, kind, on=True)
+    await pronos.react(session, member, prono_id, emoji, on=True)
     return Response(status_code=204)
 
 
-@router.delete("/pronos/{prono_id}/reactions/{kind}", status_code=204)
+@router.delete("/pronos/{prono_id}/reactions/{emoji}", status_code=204)
 async def remove_reaction(
-    org_id: uuid.UUID, prono_id: uuid.UUID, kind: ReactionKind, member: CurrentMember, session: Db
+    org_id: uuid.UUID, prono_id: uuid.UUID, emoji: Emoji, member: CurrentMember, session: Db
 ) -> Response:
-    await pronos.react(session, member, prono_id, kind, on=False)
+    await pronos.react(session, member, prono_id, emoji, on=False)
     return Response(status_code=204)

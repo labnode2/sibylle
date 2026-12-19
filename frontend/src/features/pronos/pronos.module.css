@@ -908,30 +908,130 @@
   border: 2px solid var(--ink);
 }
 
-/* Quick reactions: square buttons around their emoji, yours in ink. */
+/* Reactions: square buttons of one size, their emoji in the middle, yours in ink; « + » opens
+   the emoji picker. The count sits over the top right corner, so that giving or taking back a
+   reaction moves no button. */
 .reactions {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
+  /* Room for the counts over the corners. */
+  padding: 8px 8px 0 0;
 }
 
 .reaction {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: var(--tap);
-  min-height: var(--tap);
-  padding: 0 5px;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
   border: 1px solid var(--ink);
   background: var(--surface);
   color: var(--ink);
-  font: 700 12px/1 var(--font-mono);
   cursor: pointer;
+  /* A long press shows who reacted: no text selection nor the phone's own menu. */
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.count {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 11px/16px var(--font-mono);
+  text-align: center;
 }
 
 .reaction[aria-pressed='true'] {
   background: var(--ink);
   color: var(--on-ink);
+}
+
+.reaction:disabled {
+  cursor: progress;
+}
+
+/* Drawn by the device's emoji font, at the size of the old 32-pixel drawings. */
+.glyph {
+  display: block;
+  font:
+    22px/1 'Twemoji Mozilla',
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Noto Color Emoji',
+    sans-serif;
+}
+
+/* Who gave an emoji: a small Gazette box over (or under) its button, which the pointer goes
+   through. */
+.who {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: min(260px, 100%);
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
+  font: 400 13px/1.35 var(--font-text);
+  pointer-events: none;
+}
+
+.whoHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.whoEmoji {
+  font:
+    20px/1 'Twemoji Mozilla',
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Noto Color Emoji',
+    sans-serif;
+}
+
+/* The emoji you just gave pops once (not under « couper les animations »). */
+.popped {
+  animation: pop 320ms ease-out;
+}
+
+@keyframes pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+.reactionAdd {
+  gap: 1px;
+  border-style: dashed;
+}
+
+.reactionAdd .glyph {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.reactionAdd:hover .glyph,
+.reactionAdd:focus-visible .glyph {
+  filter: none;
+  opacity: 1;
 }
 
 /* Proposals waiting for a journalist. */

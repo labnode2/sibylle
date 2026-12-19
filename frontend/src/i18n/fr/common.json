@@ -114,5 +114,38 @@
     "confirm": "Me déconnecter",
     "done": "Tu es déconnecté·e. À bientôt !"
   },
-  "version": "Version {{version}}"
+  "version": "Version {{version}}",
+  "emojiPicker": {
+    "title": "Réagir avec un emoji",
+    "close": "Fermer",
+    "search": "Chercher un emoji",
+    "searchPlaceholder": "Chercher : cœur, rire, chat…",
+    "groupsLabel": "Catégories d'emojis",
+    "groups": {
+      "0": "Smileys et émotions",
+      "1": "Personnes et corps",
+      "3": "Animaux et nature",
+      "4": "Nourriture et boissons",
+      "5": "Voyages et lieux",
+      "6": "Activités",
+      "7": "Objets",
+      "8": "Symboles",
+      "9": "Drapeaux"
+    },
+    "recent": "Récents",
+    "results": "Résultats",
+    "none": "Aucun emoji ne correspond.",
+    "loading": "Chargement des emojis…",
+    "failed": "Les emojis n'ont pas pu se charger.",
+    "retry": "Réessayer",
+    "tone": "Couleur de peau",
+    "tones": {
+      "0": "Sans couleur de peau",
+      "1": "Peau claire",
+      "2": "Peau moyennement claire",
+      "3": "Peau légèrement mate",
+      "4": "Peau mate",
+      "5": "Peau foncée"
+    }
+  }
 }

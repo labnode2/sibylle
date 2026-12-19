@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import '../../src/i18n';
-import type { Brief } from '../../src/features/briefs/api';
+import type { Brief, BriefDetail } from '../../src/features/briefs/api';
 import { BriefPage } from '../../src/features/briefs/BriefPage';
 import type { Message, Thread } from '../../src/features/pronos/api';
 
@@ -27,7 +27,7 @@ vi.mock('../../src/features/orgs/api', () => ({
 }));
 
 const hugo = { id: 'hugo', pseudo: 'Hugo', avatar: null } as unknown as Brief['created_by'];
-const coffee: Brief = {
+const coffee: BriefDetail = {
   id: 'coffee',
   title: 'La machine à café est réparée',
   subtitle: null,
@@ -40,6 +40,9 @@ const coffee: Brief = {
   updated_at: '2026-12-18T09:00:00Z',
   message_count: 1,
   can_edit: false,
+  reactions: {},
+  my_reactions: [],
+  reactors: {},
 };
 const message: Message = {
   id: 'm1',
@@ -56,6 +59,7 @@ const message: Message = {
 vi.mock('../../src/features/briefs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/features/briefs/api')>()),
   useBrief: () => ({ data: coffee, error: null }),
+  useBriefReact: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteBrief: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('../../src/features/pronos/api', async (importOriginal) => ({

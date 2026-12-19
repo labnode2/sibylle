@@ -23,7 +23,7 @@ Sujets autorisés :
 |---|---|---|
 | `org:<id>` | membre actif | la une, les listes, le classement |
 | `prono:<id>` | membre actif de l'organisation du prono | l'écran du prono |
-| `brief:<id>` | membre actif de l'organisation de la brève | la discussion de la brève |
+| `brief:<id>` | membre actif de l'organisation de la brève | la discussion et les réactions de la brève |
 | `me` | toujours (abonnement automatique) | solde, score, notifications dans l'appli |
 
 Le serveur répond `{"type": "subscribed", "topics": [...]}` ou `{"type": "error", "code": "forbidden_topic", "topic": "..."}`. Un membre qui quitte une organisation ou qui en est retiré est désabonné immédiatement.
@@ -43,7 +43,7 @@ Enveloppe commune : `{"type": "event", "topic": "<sujet>", "event": "<nom>", "at
 | `prono.resolved` | `org`, `prono` | `{prono_id, settlement_seq, kind: "resolution" \| "correction" \| "cancellation"}` ; le client recharge l'édition spéciale |
 | `report.created` | `me` (rédaction en chef) | `{report_id, prono_id, org_id, kind}` ; le client recharge les signalements ouverts et les bulles des rédactions |
 | `report.handled` | `me` (auteur·rice du signalement et rédaction en chef) | `{report_id, prono_id, org_id, state}` ; le client recharge le prono, où `my_reports` donne la note de la rédaction en chef, puis les signalements ouverts et les bulles des rédactions |
-| `reaction.changed` | `prono` | `{prono_id, reactions: {kind: count}}` |
+| `reaction.changed` | `prono`, `brief` | `{prono_id \| brief_id, reactions: {emoji: count}}` (dans l'ordre où chaque emoji a été donné la première fois) ; le client recharge le prono ou la brève (`my_reactions` et `reactors` dépendent de qui regarde) |
 | `message.posted`, `message.deleted` | `prono`, `brief` | `{prono_id \| brief_id, message_id, message_count}` ; le client recharge la discussion |
 | `message.liked` | `prono`, `brief` | `{prono_id \| brief_id, message_id, likes}` ; le client recharge la discussion (`liked` dépend de qui regarde) |
 | `leaderboard.changed` | `org` | `{}` ; le client recharge le classement affiché |

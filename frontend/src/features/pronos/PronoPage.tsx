@@ -40,7 +40,7 @@ import { DeleteProno } from './DeleteProno';
 import { Discussion } from './Discussion';
 import { PronoHistory } from './PronoHistory';
 import { ProposalDecision } from './ProposalsPanel';
-import { ReactionBar } from './ReactionBar';
+import { PronoReactions } from './ReactionBar';
 import { Voters, votersFor } from './WhoVoted';
 import styles from './pronos.module.css';
 
@@ -586,7 +586,7 @@ export function PronoPage() {
           )}
           <DesignatePanel orgId={orgId} prono={prono} role={me.role} />
           {prono.state !== 'proposed' && prono.state !== 'rejected' && (
-            <ReactionBar orgId={orgId} pronoId={prono.id} />
+            <PronoReactions orgId={orgId} pronoId={prono.id} />
           )}
         </div>
 

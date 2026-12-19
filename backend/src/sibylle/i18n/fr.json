@@ -22,6 +22,7 @@
     "wordle_over": "Le Wordle du jour est déjà terminé.",
     "no_spin_left": "Plus de tour de roue pour aujourd'hui : reviens demain.",
     "game_not_scheduled": "Ce jeu n'est pas au programme cette semaine.",
+    "too_many_reactions": "Ce prono a déjà vingt emojis différents : réagis avec l'un d'eux.",
     "identity_unavailable": "Le service de connexion ne répond pas pour le moment. Réessaie dans quelques minutes."
   },
   "email": {

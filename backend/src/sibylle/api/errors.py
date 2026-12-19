@@ -28,6 +28,7 @@ STATUS: dict[str, int] = {
     "wordle_over": 409,
     "no_spin_left": 409,
     "game_not_scheduled": 409,
+    "too_many_reactions": 409,
     "too_large": 413,
     "validation_error": 422,
     "rate_limited": 429,

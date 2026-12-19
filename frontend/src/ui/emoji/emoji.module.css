@@ -1,0 +1,217 @@
+/* The emoji picker: a Gazette dialog (ink frame, hard shadow, square corners) around a search,
+   the groups' tabs, a grid of emojis that scrolls, and a foot with the emoji under the pointer or
+   the focus and the skin tones. Emojis are drawn by the device's own emoji font. */
+.dialog {
+  width: min(400px, calc(100vw - 2 * var(--gutter)));
+  height: min(520px, calc(100dvh - 2 * var(--gutter)));
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--shadow);
+  letter-spacing: normal;
+}
+
+.dialog::backdrop {
+  background: rgb(21 22 45 / 55%);
+}
+
+.body {
+  --font-emoji:
+    'Twemoji Mozilla', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.title {
+  margin: 0;
+  font: 700 18px/1.2 var(--font-text);
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.search {
+  margin: 10px 12px 6px;
+  padding: 9px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 15px/1.2 var(--font-text);
+}
+
+.search:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 1px;
+}
+
+.tabs {
+  display: flex;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tab {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: 20px/1 var(--font-emoji);
+  cursor: pointer;
+}
+
+.tab:hover:not(:disabled) {
+  border-bottom-color: var(--ink);
+}
+
+.tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 8px;
+}
+
+/* A group out of sight is not laid out until it comes near: the picker opens at once. */
+.section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+.sectionTitle {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 8px 4px 4px;
+  background: var(--surface);
+  font: 700 11px/1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+}
+
+.emoji {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 26px/1 var(--font-emoji);
+  cursor: pointer;
+}
+
+.emoji:hover {
+  background: var(--grey);
+}
+
+.emoji:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  background: var(--grey);
+}
+
+.status {
+  flex: 1;
+  margin: 0;
+  padding: 24px 16px;
+  font: 400 15px/1.45 var(--font-text);
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.status p {
+  margin: 0 0 12px;
+}
+
+.retry {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 13px/1 var(--font-mono);
+  cursor: pointer;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 8px 4px 12px;
+  border-top: 1px solid var(--rule);
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.previewEmoji {
+  font: 24px/1 var(--font-emoji);
+}
+
+.previewLabel {
+  overflow: hidden;
+  font: 400 13px/1.2 var(--font-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tones {
+  display: flex;
+  flex: none;
+}
+
+.tone {
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: none;
+  font: 18px/1 var(--font-emoji);
+  cursor: pointer;
+}
+
+.tone[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--grey);
+}

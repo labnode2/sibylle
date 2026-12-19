@@ -18,7 +18,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from sibylle import clock
 from sibylle.db.base import Base, new_id
-from sibylle.domain.content import REACTION_KINDS
 
 KINDS = "'choice', 'yes_no', 'number', 'date'"
 STATES = "'proposed', 'rejected', 'scheduled', 'open', 'closed', 'resolved', 'cancelled'"
@@ -221,18 +220,23 @@ class Report(Base):
 
 
 class Reaction(Base):
-    """A member's quick reaction to a prono: one of each kind at most."""
+    """A member's reaction to a prono or to a brief: any emoji (domain/reactions.py), each one
+    once at most. A brief's reactions go with it."""
 
     __tablename__ = "reactions"
     __table_args__ = (
-        CheckConstraint(
-            "kind IN (" + ", ".join(f"'{kind}'" for kind in REACTION_KINDS) + ")", name="kind"
-        ),
+        CheckConstraint("char_length(emoji) BETWEEN 1 AND 32", name="emoji"),
+        CheckConstraint("num_nonnulls(prono_id, brief_id) = 1", name="one_subject"),
+        UniqueConstraint("prono_id", "membership_id", "emoji"),
+        UniqueConstraint("brief_id", "membership_id", "emoji"),
     )
 
-    prono_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("pronos.id"), primary_key=True)
-    membership_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("memberships.id"), primary_key=True)
-    kind: Mapped[str] = mapped_column(Text, primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    # Under a prono or under a brief, never both.
+    prono_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pronos.id"))
+    brief_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("briefs.id", ondelete="CASCADE"))
+    membership_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("memberships.id"))
+    emoji: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 
 

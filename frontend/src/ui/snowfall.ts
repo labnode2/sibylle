@@ -1,6 +1,6 @@
 // The Christmas snow (card #105): pixel flakes that fall behind the pages from 1 December to
-// 31 January. Each flake is a little drawing, one letter per pixel like the flame and the
-// reactions ('.' nothing, 'e' its edge, 'h' its heart). They are drawn on a canvas three times
+// 31 January. Each flake is a little drawing, one letter per pixel like the flame ('.' nothing,
+// 'e' its edge, 'h' its heart). They are drawn on a canvas three times
 // smaller than the screen, which the browser enlarges without smoothing: every pixel of a flake
 // is a square of 3 × 3 px, and a flake moves one such square at a time, like in an old game.
 // The far flakes are single specks that drift down slowly; the near ones are larger and faster.
