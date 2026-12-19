@@ -57,8 +57,14 @@
       "corrected_won_one": "Résultat corrigé : {result}. Tu gagnes {payout} laurier.",
       "corrected_won_other": "Résultat corrigé : {result}. Tu gagnes {payout} lauriers.",
       "corrected_lost": "Résultat corrigé : {result}. Pas cette fois.",
+      "won_coins_one": "Résultat : {result}. Ta saison de pari est close : tu gagnes {payout} pièce.",
+      "won_coins_other": "Résultat : {result}. Ta saison de pari est close : tu gagnes {payout} pièces.",
+      "corrected_won_coins_one": "Résultat corrigé : {result}. Ta saison de pari est close : tu gagnes {payout} pièce.",
+      "corrected_won_coins_other": "Résultat corrigé : {result}. Ta saison de pari est close : tu gagnes {payout} pièces.",
       "cancelled": "Prono annulé : ta mise t'est rendue.",
-      "result_cancelled": "Résultat annulé : ta mise reste en jeu jusqu'au nouveau résultat."
+      "cancelled_coins": "Prono annulé : ta saison de pari est close, ta mise t'est rendue en pièces.",
+      "result_cancelled": "Résultat annulé : ta mise reste en jeu jusqu'au nouveau résultat.",
+      "result_cancelled_coins": "Résultat annulé : le nouveau résultat se réglera en pièces, ta saison de pari étant close."
     },
     "designation_reminder": {
       "title": "{org_title} · Résultat à désigner",

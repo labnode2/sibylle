@@ -254,6 +254,7 @@ async def prono_settled(
                     "result": result,
                     "outcome": active[member.id].outcome,
                     "payout": active[member.id].payout,
+                    "in_coins": active[member.id].in_coins,
                 },
             )
             for member in members

@@ -285,5 +285,12 @@
     "messageRemoved": "Message supprimé.",
     "messageWithdrawn": "Message retiré de la discussion.",
     "deleted": "Prono supprimé."
+  },
+  "inCoins": {
+    "pending": "Saison close : se réglera en pièces",
+    "settled": "Saison close : réglé en pièces",
+    "helpLabel": "Pourquoi en pièces ?",
+    "helpPending": "La saison où tu as fait ce pari est terminée : ses lauriers sont gravés sur les trophées et ne bougent plus. Ta mise a compté dans tes lauriers en or de fin de saison, comme si elle t'était rendue, et tu as commencé la nouvelle saison avec ton solde de départ. Quand le résultat tombera, ce pari te rapportera donc des pièces, à dépenser dans la collection, et pas de lauriers : ton gain s'il est juste, ta mise si le prono est annulé. S'il est faux, tu ne perds rien de plus.",
+    "helpSettled": "Ce prono a été réglé après la fin de la saison où tu as parié. Les lauriers de cette saison sont gravés sur les trophées et ne bougent plus : ce que ce pari rapporte (ton gain s'il est juste, ta mise si le prono est annulé) t'est versé en pièces, à dépenser dans la collection, et pas en lauriers. Ta mise avait compté dans tes lauriers en or de fin de saison, et une correction du résultat se règle aussi en pièces."
   }
 }

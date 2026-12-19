@@ -249,7 +249,7 @@ function PronoBrief({ orgId, prono }: { orgId: string; prono: FrontProno }) {
 
 function ResultBrief({ orgId, latest }: { orgId: string; latest: LatestResult }) {
   const { t } = useTranslation('une');
-  const { prono, result, my_outcome, my_payout } = latest;
+  const { prono, result, my_outcome, my_payout, my_in_coins } = latest;
   const won = my_outcome === 'won';
   return (
     <Link to={`/o/${orgId}/pronos/${prono.id}`} state={{ from: 'une' }} className={styles.brief}>
@@ -260,7 +260,9 @@ function ResultBrief({ orgId, latest }: { orgId: string; latest: LatestResult })
       <span className={`${styles.tag} ${won ? styles.tagWon : ''}`}>
         {[
           t('result', { result: result ?? '—' }),
-          won ? t('won', { payout: formatNumber(my_payout ?? 0) }) : null,
+          won
+            ? t(my_in_coins ? 'wonCoins' : 'won', { payout: formatNumber(my_payout ?? 0) })
+            : null,
           my_outcome === 'lost' ? t('lost') : null,
         ]
           .filter(Boolean)

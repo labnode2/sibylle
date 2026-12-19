@@ -412,6 +412,9 @@ class BetOut(BaseModel):
     superseded: bool
     outcome: Literal["pending", "won", "lost", "refunded"]
     payout: int
+    # Its season closed before it was settled: what it brings (its payout, or its stake given
+    # back) comes in coins, not laurels.
+    in_coins: bool
 
 
 class PronoEventOut(BaseModel):
@@ -433,6 +436,8 @@ class WinnerOut(BaseModel):
     base_gain: int
     early_bird: int
     pot_share: int
+    # Paid in coins: the bet's season was closed before the result.
+    in_coins: bool
 
 
 class SpecialEditionOut(BaseModel):
@@ -698,6 +703,8 @@ class LatestResult(BaseModel):
     # The member's own bet, when they played.
     my_outcome: Literal["pending", "won", "lost", "refunded"] | None
     my_payout: int | None
+    # Its payout came in coins: its season was closed before the result.
+    my_in_coins: bool | None
 
 
 # The briefs of la une (« brèves »)

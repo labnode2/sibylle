@@ -38,6 +38,7 @@ import { SpecialEdition, SpecialEditionHead } from '../results/SpecialEdition';
 import { picksAnAnswer, usePlaceBet, useProno, type Bet, type PronoDetail } from './api';
 import { DeleteProno } from './DeleteProno';
 import { Discussion } from './Discussion';
+import { InCoins } from './InCoins';
 import { PronoHistory } from './PronoHistory';
 import { ProposalDecision } from './ProposalsPanel';
 import { PronoReactions } from './ReactionBar';
@@ -460,6 +461,7 @@ export function PronoPage() {
                   ? t('detail.mineStake', { stake: prono.my_bet.stake })
                   : t('detail.mineFree')}
               </span>
+              {prono.my_bet.in_coins && <InCoins settled={prono.my_bet.outcome !== 'pending'} />}
             </p>
           )}
           {prono.my_bet && prono.rebet_from && !prono.can_rebet && (

@@ -110,6 +110,8 @@ async def _newsroom(session: AsyncSession, org: Organisation, member: Membership
                 "week_start": entry.week_start,
                 "gold": entry.gold,
                 "item_key": entry.item_key,
+                "prono_id": entry.prono_id,
+                "laurel_kind": entry.laurel_kind,
                 "created_at": entry.created_at,
             }
             for entry in await session.scalars(
@@ -203,6 +205,7 @@ async def _bets(session: AsyncSession, member_id: uuid.UUID) -> list[dict[str, A
             "replaced_at": bet.superseded_at,
             "outcome": bet.outcome,
             "payout": bet.payout,
+            "in_coins": bet.in_coins,
         }
         for bet, prono in rows
     ]

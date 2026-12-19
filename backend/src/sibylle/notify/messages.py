@@ -47,15 +47,17 @@ def path(notification: Notification) -> str:
 
 
 def _result_key(payload: dict[str, Any]) -> str:
+    # A bet whose season was closed before the result: what it brings comes in coins.
+    coins = "_coins" if payload.get("in_coins") else ""
     if payload["kind"] == "cancellation":
-        return "cancelled"
+        return f"cancelled{coins}"
     # The result is taken back: nothing won or lost yet, the stake waits for a new one.
     if payload["kind"] == "result_cancellation":
-        return "result_cancelled"
+        return f"result_cancelled{coins}"
     prefix = "corrected_" if payload["kind"] == "correction" else ""
     if payload["outcome"] != "won":
         return f"{prefix}lost"
-    return f"{prefix}won_{'one' if payload['payout'] <= 1 else 'other'}"
+    return f"{prefix}won{coins}_{'one' if payload['payout'] <= 1 else 'other'}"
 
 
 def _wordle_lead(payload: dict[str, Any], locale: str) -> str:

@@ -5,6 +5,11 @@ Each settlement is a `settlements` row; every ledger entry it writes points to i
 reverses the payouts of the settlement in force before paying again, a cancellation reverses them
 and gives every stake back, a result cancellation reverses them and keeps the stakes in play until
 a new result.
+
+Once the newsroom has closed the season a bet was placed in, its laurels and its score no longer
+move: what a settlement would move for it on the balance comes in coins instead (a gain, a stake
+given back, or what a correction takes back, never below zero coins), and the bet says so
+(`bets.in_coins`).
 """
 
 import uuid
@@ -20,6 +25,7 @@ from sibylle import clock
 from sibylle.api.errors import AppError
 from sibylle.db.models import (
     Bet,
+    CoinEntry,
     LedgerEntry,
     Membership,
     Organisation,
@@ -29,12 +35,13 @@ from sibylle.db.models import (
 )
 from sibylle.domain.betting import Kind
 from sibylle.domain.closest import closest
+from sibylle.domain.coins import CoinKind
 from sibylle.domain.ledger import LedgerKind
 from sibylle.domain.lifecycle import Event, InvalidTransition, State, closing_now, transition
 from sibylle.domain.permissions import Action, can
 from sibylle.domain.settlement import BetLine, Entry, Outcome, refunds, settle, winners_by_options
 from sibylle.realtime import bus
-from sibylle.services import ledger, notifications
+from sibylle.services import coins, ledger, notifications, seasons
 from sibylle.services.pronos import (
     get_prono,
     live_settlement,
@@ -139,6 +146,17 @@ async def _lock_members(session: AsyncSession, member_ids: set[uuid.UUID]) -> No
         )
 
 
+async def _in_coins(session: AsyncSession, prono: Prono, bets: list[Bet]) -> set[uuid.UUID]:
+    """The bets whose season the newsroom has closed: what a settlement moves for them comes in
+    coins. Read once their members are locked, so that a closure at the same moment is seen."""
+    closed = await seasons.closed_bounds(session, prono.org_id)
+    return {
+        bet.id
+        for bet in bets
+        if bet.in_coins or any(start <= bet.placed_at < end for start, end in closed)
+    }
+
+
 async def _new_settlement(
     session: AsyncSession, prono: Prono, kind: str, actor: Membership, result: dict[str, Any]
 ) -> Settlement:
@@ -159,8 +177,22 @@ async def _write(
     prono: Prono,
     settlement: Settlement,
     actor: Membership,
+    in_coins: set[uuid.UUID],
 ) -> None:
     for entry in entries:
+        if entry.bet_id in in_coins:
+            # Its season is closed: no laurels, no score; what the balance would get, in coins.
+            if entry.effect.amount:
+                await coins.settle_bet(
+                    session,
+                    entry.member_id,
+                    entry.effect.amount,
+                    laurel_kind=entry.effect.kind.value,
+                    prono_id=prono.id,
+                    bet_id=entry.bet_id,
+                    settlement_id=settlement.id,
+                )
+            continue
         await ledger.append(
             session,
             entry.member_id,
@@ -173,9 +205,15 @@ async def _write(
 
 
 async def _reverse_payouts(
-    session: AsyncSession, previous: Settlement, settlement: Settlement, actor: Membership
+    session: AsyncSession,
+    previous: Settlement,
+    settlement: Settlement,
+    actor: Membership,
+    in_coins: set[uuid.UUID],
 ) -> None:
-    """Undoes what the previous settlement paid. Its own reversals stay: they undid an older one."""
+    """Undoes what the previous settlement paid. Its own reversals stay: they undid an older one.
+    For a bet whose season is closed since, the laurels it got stay and are taken back in coins,
+    like the coins it got."""
     entries = (
         await session.scalars(
             select(LedgerEntry)
@@ -187,8 +225,38 @@ async def _reverse_payouts(
         )
     ).all()
     for entry in entries:
+        if entry.bet_id is not None and entry.bet_id in in_coins:
+            if entry.amount:
+                await coins.settle_bet(
+                    session,
+                    entry.membership_id,
+                    -entry.amount,
+                    laurel_kind=entry.kind,
+                    prono_id=previous.prono_id,
+                    bet_id=entry.bet_id,
+                    settlement_id=settlement.id,
+                )
+            continue
         await ledger.reverse(
             session, entry, settlement_id=settlement.id, actor_membership_id=actor.id
+        )
+    paid = (
+        await session.scalars(
+            select(CoinEntry)
+            .where(CoinEntry.settlement_id == previous.id, CoinEntry.kind == CoinKind.PRONO.value)
+            .order_by(CoinEntry.id)
+        )
+    ).all()
+    for coin in paid:
+        assert coin.bet_id is not None
+        await coins.settle_bet(
+            session,
+            coin.membership_id,
+            -coin.amount,
+            laurel_kind=coin.laurel_kind,
+            prono_id=previous.prono_id,
+            bet_id=coin.bet_id,
+            settlement_id=settlement.id,
         )
     previous.reversed_by_id = settlement.id
 
@@ -200,6 +268,7 @@ async def _pay(
     stored: dict[str, Any],
     settlement: Settlement,
     actor: Membership,
+    in_coins: set[uuid.UUID],
 ) -> Outcome:
     lines = [_line(bet) for bet in bets]
     if "number" in stored:
@@ -218,14 +287,21 @@ async def _pay(
         early_bird_pct=org.early_bird_pct,
         early_bird_count=org.early_bird_count,
     )
-    await _write(session, outcome.entries, prono, settlement, actor)
+    await _write(session, outcome.entries, prono, settlement, actor, in_coins)
     payouts = {p.bet_id: p.total for p in outcome.payouts}
     now = clock.now()
     for bet in bets:
         bet.outcome = "won" if bet.id in payouts else "lost"
         bet.payout = payouts.get(bet.id, 0)
         bet.settled_at = now
+    _mark(bets, in_coins)
     return outcome
+
+
+def _mark(bets: list[Bet], in_coins: set[uuid.UUID]) -> None:
+    for bet in bets:
+        if bet.id in in_coins:
+            bet.in_coins = True
 
 
 async def _announce(
@@ -258,10 +334,11 @@ async def resolve(
     stored = _checked(prono, options, result)
     bets = await _bets(session, prono)
     await _lock_members(session, {bet.membership_id for bet in bets})
+    in_coins = await _in_coins(session, prono, bets)
 
     _apply(prono, options, stored)
     settlement = await _new_settlement(session, prono, "resolution", member, stored)
-    await _pay(session, prono, bets, stored, settlement, member)
+    await _pay(session, prono, bets, stored, settlement, member, in_coins)
     prono.resolved_at = clock.now()
     prono.resolved_by = member.id
     await set_state(session, prono, state, "resolved", member, {"result": stored})
@@ -282,11 +359,12 @@ async def correct(
         raise AppError("validation_error", {"result": "unchanged"})
     bets = await _bets(session, prono)
     await _lock_members(session, {bet.membership_id for bet in bets})
+    in_coins = await _in_coins(session, prono, bets)
 
     _apply(prono, options, stored)
     settlement = await _new_settlement(session, prono, "correction", member, stored)
-    await _reverse_payouts(session, previous, settlement, member)
-    await _pay(session, prono, bets, stored, settlement, member)
+    await _reverse_payouts(session, previous, settlement, member, in_coins)
+    await _pay(session, prono, bets, stored, settlement, member, in_coins)
     prono.resolved_at = clock.now()
     prono.resolved_by = member.id
     await record_event(
@@ -309,14 +387,16 @@ async def cancel_result(
     assert previous is not None, "a resolved prono has a settlement"
     bets = await _bets(session, prono)
     await _lock_members(session, {bet.membership_id for bet in bets})
+    in_coins = await _in_coins(session, prono, bets)
 
     _apply(prono, options, {})
     settlement = await _new_settlement(session, prono, "result_cancellation", member, {})
-    await _reverse_payouts(session, previous, settlement, member)
+    await _reverse_payouts(session, previous, settlement, member, in_coins)
     for bet in bets:
         bet.outcome = "pending"
         bet.payout = 0
         bet.settled_at = None
+    _mark(bets, in_coins)
     prono.resolved_at = None
     prono.resolved_by = None
     await set_state(
@@ -339,16 +419,18 @@ async def cancel(
     previous = await live_settlement(session, prono.id)
     bets = await _bets(session, prono)
     await _lock_members(session, {bet.membership_id for bet in bets})
+    in_coins = await _in_coins(session, prono, bets)
 
     settlement = await _new_settlement(session, prono, "cancellation", member, {})
     if previous is not None:
-        await _reverse_payouts(session, previous, settlement, member)
-    await _write(session, refunds(_line(bet) for bet in bets), prono, settlement, member)
+        await _reverse_payouts(session, previous, settlement, member, in_coins)
+    await _write(session, refunds(_line(bet) for bet in bets), prono, settlement, member, in_coins)
     now = clock.now()
     for bet in bets:
         bet.outcome = "refunded"
         bet.payout = 0
         bet.settled_at = now
+    _mark(bets, in_coins)
     prono.cancelled_at = now
     prono.cancelled_by = member.id
     await set_state(session, prono, state, "cancelled", member, {"reason": reason})

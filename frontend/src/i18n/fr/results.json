@@ -66,6 +66,7 @@
     "refunded": "MISE RENDUE",
     "lostStake": "MISE DE {{stake}} PERDUE",
     "noStake": "SANS MISE",
+    "noCoins": "PAS DE PIÈCES",
     "final": "RÉPARTITION FINALE DES LAURIERS MISÉS",
     "rightAnswer": "bonne réponse",
     "winners": "ILS AVAIENT VU JUSTE · {{count}}",

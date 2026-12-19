@@ -42,9 +42,10 @@ async def current_season_id(session: AsyncSession) -> int:
 
 
 async def _bet_season_id(session: AsyncSession, org_id: uuid.UUID, bet_id: uuid.UUID) -> int | None:
-    """Where a bet's laurels go: the season it was placed in, until the newsroom closes that
-    season; then the oldest season the newsroom has not closed yet. A season closes only once
-    its bets are settled (seasons.due), so only an open-ended prono's bet comes here late."""
+    """Where a bet's laurels go: the season it was placed in, even when it is settled after that
+    season's end, while the newsroom has not closed it yet (the trophy then counts them). Once
+    the season is closed, its bets pay in coins (results.py) and never come here; the oldest
+    season not closed is only a safeguard."""
     placed_at = select(Bet.placed_at).where(Bet.id == bet_id).scalar_subquery()
     closed = exists().where(SeasonClosure.org_id == org_id, SeasonClosure.season_id == Season.id)
     season_id: int | None = await session.scalar(

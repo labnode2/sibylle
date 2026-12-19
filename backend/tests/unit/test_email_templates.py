@@ -101,6 +101,37 @@ def test_a_single_laurel_is_singular() -> None:
     assert lead(notification, "fr") == "Résultat : Nice. Tu gagnes 1 laurier."
 
 
+@pytest.mark.parametrize(
+    ("result", "text"),
+    [
+        (
+            {"kind": "resolution", "outcome": "won", "payout": 40},
+            "Résultat : Nice. Ta saison de pari est close : tu gagnes 40 pièces.",
+        ),
+        (
+            {"kind": "correction", "outcome": "won", "payout": 1},
+            "Résultat corrigé : Nice. Ta saison de pari est close : tu gagnes 1 pièce.",
+        ),
+        (
+            {"kind": "cancellation", "outcome": "refunded", "payout": 0},
+            "Prono annulé : ta saison de pari est close, ta mise t'est rendue en pièces.",
+        ),
+        (
+            {"kind": "resolution", "outcome": "lost", "payout": 0},
+            "Résultat : Nice. Pas cette fois.",
+        ),
+    ],
+)
+def test_a_bet_of_a_closed_season_says_it_pays_in_coins(
+    result: dict[str, object], text: str
+) -> None:
+    from sibylle.db.models import Notification
+    from sibylle.notify.messages import lead
+
+    payload = {**ABOUT, **NOTIFICATIONS["result"], **result, "in_coins": True}
+    assert lead(Notification(type="result", payload=payload), "fr") == text
+
+
 WORDLE = {
     "org_id": "org",
     "org_title": "Sophia Office",

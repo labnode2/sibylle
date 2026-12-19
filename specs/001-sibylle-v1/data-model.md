@@ -150,8 +150,9 @@ Index : (`org_id`, `state`, `closes_at`) pour la une et le `worker` ; (`org_id`,
 | outcome | text | `pending`, `won`, `lost`, `refunded` |
 | payout | integer | total versé au règlement (gain de base + lève-tôt + part de cagnotte) |
 | settled_at | timestamptz | |
+| in_coins | boolean | sa saison a été close avant son règlement (ou avant un règlement suivant) : ses lauriers ne bougent plus, ce qu'il rapporte arrive en pièces (`coin_entries`). Posé à la clôture sur les paris de la saison encore en attente, remplacés compris, et par un règlement d'un pari dont la saison est close |
 
-Contraintes : un seul pari actif par membre et par prono (index unique partiel `WHERE superseded_at IS NULL`) ; un pari ne se modifie jamais (seuls `superseded_*`, `outcome`, `payout`, `settled_at` évoluent) ; un nouveau pari d'un prono `open_ended` n'est permis que si la `date_value` du pari actif est passée et que ce pari n'a pas été placé dans le mois civil en cours (Paris) : au plus un pari par mois et par prono.
+Contraintes : un seul pari actif par membre et par prono (index unique partiel `WHERE superseded_at IS NULL`) ; un pari ne se modifie jamais (seuls `superseded_*`, `outcome`, `payout`, `settled_at`, `in_coins` évoluent) ; un nouveau pari d'un prono `open_ended` n'est permis que si la `date_value` du pari actif est passée et que ce pari n'a pas été placé dans le mois civil en cours (Paris) : au plus un pari par mois et par prono.
 
 ### settlements (règlement)
 
@@ -200,7 +201,7 @@ Une annulation du résultat reprend les gains du règlement en vigueur (écritur
 |---|---|---|
 | id | bigint | PK, identité |
 | org_id, membership_id | uuid | |
-| season_id | smallint | saison de l'écriture : celle du pari pour un pari, tant que la rédaction ne l'a pas clôturée (sinon la plus ancienne qu'elle n'a pas clôturée) ; la saison suivante pour une remise au solde de départ ; la saison en cours sinon |
+| season_id | smallint | saison de l'écriture : celle du pari pour un pari, même réglé après la fin de sa saison tant que la rédaction ne l'a pas clôturée (ensuite il se règle en pièces et n'écrit plus ici) ; la saison suivante pour une remise au solde de départ ; la saison en cours sinon |
 | kind | text | voir ci-dessous |
 | amount | integer | effet sur le solde (signé) |
 | score_delta | integer | effet sur le score (signé) |
@@ -230,11 +231,11 @@ Aucune mise à jour ni suppression (droit `INSERT` seulement pour le rôle de l'
 
 ### season_closures
 
-PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que les trophées et les remises au solde, ce qui rend la clôture idempotente.
+PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que les trophées, les remises au solde et le passage en pièces des paris encore en attente (`bets.in_coins`), ce qui rend la clôture idempotente. La clôture n'attend aucun résultat : elle se fait dès la fin de la saison.
 
 ### trophies (trophée)
 
-`id`, `membership_id`, `season_id`, `score` (les lauriers en or à la fin de la saison), `rank` (classement de fin de saison, ex aequo au même rang), `podium` (rang ≤ 3), `created_at` ; unique (`membership_id`, `season_id`). Créé pour chaque membre qui a au moins un pari placé dans la saison.
+`id`, `membership_id`, `season_id`, `score` (les lauriers en or à la fin de la saison, les mises encore en jeu comptées comme rendues), `rank` (classement de fin de saison, ex aequo au même rang), `podium` (rang ≤ 3), `created_at` ; unique (`membership_id`, `season_id`). Créé pour chaque membre qui a au moins un pari placé dans la saison.
 
 ## Collection
 
@@ -252,14 +253,16 @@ PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que l
 |---|---|---|
 | id | bigint | PK, identité |
 | org_id, membership_id | uuid | |
-| kind | text | `weekly` (conversion du lundi), `purchase` (achat) |
+| kind | text | `weekly` (conversion du lundi), `purchase` (achat), `wheel` (la roue), `prono` (ce que rapporte un pari d'une saison close), `reversal` (ce qu'une correction ou une annulation en reprend) |
 | amount | integer | effet sur les pièces (signé) : + lauriers en or pour `weekly` (≥ 0), − prix pour `purchase` |
 | week_start | date | lundi de la conversion ; obligatoire pour `weekly`, vide sinon |
 | gold | integer | lauriers en or au moment de la conversion (`weekly`) |
 | item_key | text | objet acheté (`purchase`) |
+| prono_id, bet_id, settlement_id | uuid | pour `prono` et `reversal` : le pari et le règlement qui l'a écrite (`settlement_id` obligatoire pour ces deux types, vide sinon) |
+| laurel_kind | text | pour `prono` et `reversal` : le mouvement de lauriers qu'elle remplace (`base_gain`, `early_bird`, `pot_share`, `refund`) ; l'édition spéciale en tire le détail du gain |
 | created_at | timestamptz | |
 
-Comme le registre des lauriers : aucune mise à jour ni suppression, et `memberships.coins` est mis à jour dans la même transaction. Unique (`membership_id`, `week_start`) : une seule conversion par semaine. Une conversion à 0 pièce est écrite aussi, pour ne pas revenir sur ce membre. Index : (`membership_id`, `id`).
+Comme le registre des lauriers : aucune mise à jour ni suppression, et `memberships.coins` est mis à jour dans la même transaction. Unique (`membership_id`, `week_start`) : une seule conversion par semaine. Une conversion à 0 pièce est écrite aussi, pour ne pas revenir sur ce membre. Index : (`membership_id`, `id`), (`settlement_id`). Un `reversal` ne descend jamais sous zéro pièce : il reprend au plus ce que le membre a.
 
 ### weekly_deals (promotion de la semaine)
 

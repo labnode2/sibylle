@@ -1612,6 +1612,8 @@ export interface components {
             outcome: "pending" | "won" | "lost" | "refunded";
             /** Payout */
             payout: number;
+            /** In Coins */
+            in_coins: boolean;
         };
         /** Body_backchannel_logout_api_auth_backchannel_logout_post */
         Body_backchannel_logout_api_auth_backchannel_logout_post: {
@@ -2144,6 +2146,8 @@ export interface components {
             my_outcome: ("pending" | "won" | "lost" | "refunded") | null;
             /** My Payout */
             my_payout: number | null;
+            /** My In Coins */
+            my_in_coins: boolean | null;
         };
         /** Leaderboard */
         Leaderboard: {
@@ -3827,6 +3831,8 @@ export interface components {
             early_bird: number;
             /** Pot Share */
             pot_share: number;
+            /** In Coins */
+            in_coins: boolean;
         };
         /** WordleGuessIn */
         WordleGuessIn: {

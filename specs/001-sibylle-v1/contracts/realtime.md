@@ -50,7 +50,7 @@ Enveloppe commune : `{"type": "event", "topic": "<sujet>", "event": "<nom>", "at
 | `member.updated` | `org` | `{member: MemberPublic}` (pseudo, avatar, rôle) |
 | `member.joined`, `member.left` | `org` | `{member: MemberPublic}` |
 | `org.deleted` | `org` | `{org_id}` ; la rédaction en chef l'a supprimée : le client oublie la rédaction et revient à l'accueil |
-| `balance.changed` | `me` | `{org_id, balance, season_score}` |
+| `balance.changed` | `me` | `{org_id, balance, season_score}` ; envoyé aussi quand un pari d'une saison close paie ou reprend des pièces : le client recharge les compteurs |
 | `notification.created`, `notification.read` | `me` | `{org_id}` : une notification arrive pour le membre, ou il en a lu sur un autre appareil ; le client recharge les bulles des menus de cette rédaction et celle de la rédaction dans les listes de rédactions |
 | `notification.changed` | `me` (membres qui ont une notification non lue sur le prono) | `{org_id}` : le prono a changé d'état ou a été supprimé, ce qui peut faire compter ou non ses notifications (un nouveau prono clos n'est plus une nouvelle, un prono supprimé ne compte plus) ; le client recharge les mêmes bulles |
 | `coins.granted` | `me` | `{org_id, week_start, amount, coins}` ; le client recharge la rédaction et ouvre la fenêtre « Bonne nouvelle » |

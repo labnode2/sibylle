@@ -6,11 +6,12 @@
 import { useTranslation } from 'react-i18next';
 
 import { formatDate, formatNumber } from '../../i18n';
-import { Button, ButtonLink, Card, Icon, Laurel, Rule } from '../../ui/components';
+import { Button, ButtonLink, Card, Coins, Icon, Laurel, Rule } from '../../ui/components';
 import { AvatarStack, PixelImage } from '../../ui/PixelImage';
 import { copyText } from '../../ui/CopyButton';
 import { toast } from '../../ui/Toaster';
 import { picksAnAnswer, type PronoDetail } from '../pronos/api';
+import { InCoins } from '../pronos/InCoins';
 import type { SpecialEdition as Edition } from './api';
 import { ReportForm } from './ReportForm';
 import styles from './results.module.css';
@@ -23,10 +24,13 @@ function MyResult({ prono, edition }: { prono: PronoDetail; edition: Edition }) 
   if (!mine) return null;
   const won = edition.winners.find((w) => w.bet_id === mine.id);
   const cancelled = edition.kind === 'cancellation';
+  // Its season closed before the result: no laurels lost or won, what it brings comes in coins.
+  const inCoins = mine.in_coins;
 
   let stamp = t('edition.lost');
-  let amount = mine.stake ? `−${formatNumber(mine.stake)}` : '0';
+  let amount = mine.stake && !inCoins ? `−${formatNumber(mine.stake)}` : '0';
   let detail = mine.stake ? t('edition.lostStake', { stake: mine.stake }) : t('edition.noStake');
+  if (inCoins) detail = t('edition.noCoins');
   if (cancelled) {
     stamp = t('edition.refunded');
     amount = formatNumber(mine.stake);
@@ -49,13 +53,14 @@ function MyResult({ prono, edition }: { prono: PronoDetail; edition: Edition }) 
       <div className={styles.mineText}>
         <span className={styles.mineAnswer}>{t('edition.vision', { answer: mine.answer })}</span>
         {detail && <span className={styles.small}>{detail}</span>}
+        {inCoins && <InCoins settled />}
       </div>
       <div className={styles.mineScore}>
         <span className={`${styles.stamp} ${won || cancelled ? '' : styles.stampLost}`}>
           {stamp}
         </span>
         <span className={styles.amount}>
-          {amount} <Laurel />
+          {amount} {inCoins ? <Coins /> : <Laurel />}
         </span>
       </div>
     </Card>

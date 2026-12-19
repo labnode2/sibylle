@@ -1,4 +1,5 @@
-"""Coins (research.md J6): Monday's conversion of gold laurels, purchases, and the good news."""
+"""Coins (research.md J6): Monday's conversion of gold laurels, purchases, what the bets of a closed
+season bring, and the good news."""
 
 import uuid
 from collections.abc import Collection
@@ -21,7 +22,9 @@ async def in_play(
     session: AsyncSession, membership_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, int]:
     """Each member's stakes on pronos not settled yet. A stake replaced by a new date on an
-    open-ended prono no longer counts: it can only be lost, or refunded by a cancellation."""
+    open-ended prono no longer counts: it can only be lost, or refunded by a cancellation. Nor
+    does a stake of a closed season: it counted in that season's gold laurels, and the bet now
+    pays in coins."""
     if not membership_ids:
         return {}
     rows = await session.execute(
@@ -30,6 +33,7 @@ async def in_play(
             Bet.membership_id.in_(membership_ids),
             Bet.superseded_at.is_(None),
             Bet.outcome == "pending",
+            Bet.in_coins.is_(False),
         )
         .group_by(Bet.membership_id)
     )
@@ -60,6 +64,51 @@ async def append(
     session.add(entry)
     member.coins += amount
     await session.flush()
+    return entry
+
+
+async def settle_bet(
+    session: AsyncSession,
+    membership_id: uuid.UUID,
+    amount: int,
+    *,
+    laurel_kind: str | None,
+    prono_id: uuid.UUID,
+    bet_id: uuid.UUID,
+    settlement_id: uuid.UUID,
+) -> CoinEntry | None:
+    """What a settlement moves for a bet of a closed season, in coins rather than laurels: a
+    gain or a stake given back (`amount` > 0), or what a correction takes back (< 0), never
+    more than the member has left. Nothing is written when nothing moves."""
+    member = await ledger.lock_member(session, membership_id)
+    if amount < 0:
+        amount = -min(-amount, member.coins)
+    if not amount:
+        return None
+    entry = CoinEntry(
+        org_id=member.org_id,
+        membership_id=member.id,
+        kind=(CoinKind.PRONO if amount > 0 else CoinKind.REVERSAL).value,
+        amount=amount,
+        prono_id=prono_id,
+        bet_id=bet_id,
+        settlement_id=settlement_id,
+        laurel_kind=laurel_kind,
+    )
+    session.add(entry)
+    member.coins += amount
+    await session.flush()
+    # The header reloads the member's counters on this event, coins included.
+    await bus.publish(
+        session,
+        "balance.changed",
+        {
+            "org_id": str(member.org_id),
+            "balance": member.balance,
+            "season_score": member.season_score,
+        },
+        topics=[f"me:{member.account_id}"],
+    )
     return entry
 
 

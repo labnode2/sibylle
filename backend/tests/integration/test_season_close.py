@@ -11,10 +11,17 @@ from tests.contract.test_pronos import place, publish
 from tests.contract.test_results import option, url
 
 from sibylle import clock
-from sibylle.db.models import LedgerEntry, Membership, Season, SeasonClosure, Trophy
+from sibylle.db.models import (
+    CoinEntry,
+    LedgerEntry,
+    Membership,
+    Season,
+    SeasonClosure,
+    Trophy,
+)
 from sibylle.db.session import transaction
 from sibylle.domain.ledger import adjustment
-from sibylle.services import ledger
+from sibylle.services import coins, ledger
 from sibylle.services.ledger import check_caches
 from sibylle.worker.jobs import advance_pronos, close_finished_seasons
 
@@ -165,12 +172,37 @@ async def test_two_runs_at_once_close_the_season_once(
     assert set((await counters(org.id)).values()) == {(100, 0)}
 
 
-async def test_the_season_waits_for_the_results_of_its_bets(
+async def wallet(org_id: uuid.UUID) -> dict[str, tuple[int, int, int]]:
+    """Pseudo → (balance, season score, coins)."""
+    async with transaction() as session:
+        rows = await session.execute(
+            select(
+                Membership.pseudo, Membership.balance, Membership.season_score, Membership.coins
+            ).where(Membership.org_id == org_id)
+        )
+        return {pseudo: (balance, score, coins) for pseudo, balance, score, coins in rows}
+
+
+async def caches_match(org_id: uuid.UUID) -> None:
+    async with transaction() as session:
+        assert await check_caches(session, org_id) == []
+        rows = await session.execute(
+            select(
+                Membership.pseudo, Membership.coins, func.coalesce(func.sum(CoinEntry.amount), 0)
+            )
+            .outerjoin(CoinEntry, CoinEntry.membership_id == Membership.id)
+            .where(Membership.org_id == org_id)
+            .group_by(Membership.id)
+        )
+        assert all(coins == total for _, coins, total in rows)
+
+
+async def test_the_season_closes_without_waiting_for_its_results(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
-    """A bet of the season still waiting for its result holds the closure back. Once settled, it
-    counts in the season it was placed in; what is played in winter meanwhile stays out of the
-    trophy and out of the reset."""
+    """A bet still waiting at the end of the season does not hold the closure back: its stake
+    is engraved with the gold laurels, everyone starts winter from the starting balance, and its
+    result, when it comes, pays in coins. What is played in winter meanwhile stays."""
     fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
     org = await make_org(early_bird_pct=0)
     hugo = await person(org, "journalist", "Hugo")
@@ -185,7 +217,15 @@ async def test_the_season_waits_for_the_results_of_its_bets(
     await place(leo.client, str(org.id), autumn["id"], option_id=option(autumn, "Monaco"), stake=10)
 
     fake_clock.set(WINTER_2026)
-    assert await close_finished_seasons() == 0
+    assert await close_finished_seasons() == 1
+    # The stakes in play count as if given back.
+    assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True), "Léo": (100, 1, True)}
+    assert await wallet(org.id) == {name: (100, 0, 0) for name in ("Hugo", "Cami", "Léo")}
+    me = (await cami.client.get(f"/api/orgs/{org.id}")).json()["my_membership"]
+    assert (me["balance"], me["gold"]) == (100, 100)
+    pending = (await cami.client.get(url(org.id, autumn["id"]))).json()["my_bet"]
+    assert (pending["outcome"], pending["in_coins"]) == ("pending", True)
+
     # Meanwhile, in winter, Cami stakes 5 on a new prono and receives 7 laurels.
     winter = await publish(
         hugo.client,
@@ -199,21 +239,31 @@ async def test_the_season_waits_for_the_results_of_its_bets(
     fake_clock.set(datetime(2026, 12, 24, 12, tzinfo=PARIS))
     await advance_pronos()
     await resolve(hugo, org.id, autumn, "Nice")
-    assert (await counters(org.id))["Cami"][0] == 100 - 10 + 20 + 20 - 5 + 7
-    assert await close_finished_seasons() == 1
-    assert await trophies((2026, "autumn")) == {"Cami": (130, 1, True), "Léo": (90, 2, True)}
-    # Everyone back to 100 gold laurels, plus what winter brought: Cami's 5 are still in play.
-    balances = {name: balance for name, (balance, _) in (await counters(org.id)).items()}
-    assert balances == {"Hugo": 100, "Cami": 100 - 5 + 7, "Léo": 100}
-    async with transaction() as session:
-        assert await check_caches(session, org.id) == []
+    # Cami's gain, 20 of base and the pot of 20, comes in coins: her laurels and score stay.
+    assert await wallet(org.id) == {
+        "Hugo": (100, 0, 0),
+        "Cami": (100 - 5 + 7, 0, 40),
+        "Léo": (100, 0, 0),
+    }
+    detail = (await cami.client.get(url(org.id, autumn["id"]))).json()
+    assert (detail["my_bet"]["outcome"], detail["my_bet"]["payout"]) == ("won", 40)
+    assert detail["my_bet"]["in_coins"] is True
+    edition = detail["special_edition"]
+    assert edition["pot_lost"] is False
+    [winner] = edition["winners"]
+    assert (winner["base_gain"], winner["pot_share"], winner["in_coins"]) == (20, 20, True)
+    # The trophy stays as engraved; winter's bet still pays in laurels.
+    assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True), "Léo": (100, 1, True)}
+    mine = (await cami.client.get(url(org.id, winter["id"]))).json()["my_bet"]
+    assert mine["in_coins"] is False
+    await caches_match(org.id)
 
 
-async def test_an_open_ended_prono_does_not_hold_the_season_back(
+async def test_an_open_ended_prono_pays_in_coins_after_its_season(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
-    """Its stake, still in play, is engraved with the gold laurels and stays in play; the
-    result, when it comes, goes to the season then open."""
+    """Its stake, still in play, is engraved with the gold laurels and no longer counts after
+    the closure; the result, when it comes, pays in coins."""
     org = await make_org(early_bird_pct=0)
     hugo = await person(org, "journalist", "Hugo")
     cami = await person(org, "reader", "Cami")
@@ -226,31 +276,99 @@ async def test_an_open_ended_prono_does_not_hold_the_season_back(
     fake_clock.set(WINTER_2026)
     assert await close_finished_seasons() == 1
     assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True)}
-    assert (await counters(org.id))["Cami"] == (90, 0)
+    assert (await wallet(org.id))["Cami"] == (100, 0, 0)
+    async with transaction() as session:
+        assert await coins.in_play(session, [cami.member.id]) == {}
 
     resolved = await hugo.client.post(
         url(org.id, prono["id"], "resolve"), json={"result_date": day}
     )
     assert resolved.status_code == 200, resolved.text
-    assert (await counters(org.id))["Cami"] == (90 + 20 + 10, 20)
-    async with transaction() as session:
-        assert await check_caches(session, org.id) == []
+    assert (await wallet(org.id))["Cami"] == (100, 0, 20 + 10)
+    await caches_match(org.id)
 
 
-async def test_a_season_held_back_holds_back_the_next_ones(
+async def test_a_correction_after_the_closure_moves_coins_only(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
+    """A result designated in autumn and corrected in winter: the autumn laurels stay as the
+    trophy engraved them; the correction takes back in coins, never below zero, and pays the new
+    winners in coins. A second correction takes back those coins."""
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org(early_bird_pct=0)
+    hugo = await person(org, "editor", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    prono = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 19, 18, tzinfo=PARIS).isoformat(),
+    )
+    await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=10)
+    await place(leo.client, str(org.id), prono["id"], option_id=option(prono, "Monaco"), stake=10)
+    fake_clock.set(datetime(2026, 12, 20, 12, tzinfo=PARIS))
+    await advance_pronos()
+    await resolve(hugo, org.id, prono, "Nice")
+
+    fake_clock.set(WINTER_2026)
+    assert await close_finished_seasons() == 1
+    assert await trophies((2026, "autumn")) == {"Cami": (130, 1, True), "Léo": (90, 2, True)}
+    assert await wallet(org.id) == {name: (100, 0, 0) for name in ("Hugo", "Cami", "Léo")}
+
+    monaco = {"correct_option_ids": [option(prono, "Monaco")]}
+    corrected = await hugo.client.post(url(org.id, prono["id"], "correct"), json=monaco)
+    assert corrected.status_code == 200, corrected.text
+    # Cami had no coins to give back; Léo's 40 come in coins.
+    assert await wallet(org.id) == {
+        "Hugo": (100, 0, 0),
+        "Cami": (100, 0, 0),
+        "Léo": (100, 0, 40),
+    }
+    nice = {"correct_option_ids": [option(prono, "Nice")]}
+    corrected = await hugo.client.post(url(org.id, prono["id"], "correct"), json=nice)
+    assert corrected.status_code == 200, corrected.text
+    assert await wallet(org.id) == {
+        "Hugo": (100, 0, 0),
+        "Cami": (100, 0, 40),
+        "Léo": (100, 0, 0),
+    }
+    assert await trophies((2026, "autumn")) == {"Cami": (130, 1, True), "Léo": (90, 2, True)}
+    await caches_match(org.id)
+
+
+async def test_a_cancellation_after_the_closure_gives_the_stakes_back_in_coins(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org()
+    ines = await person(org, "editor", "Inès")
+    cami = await person(org, "reader", "Cami")
+    prono = await publish(ines.client, str(org.id))
+    await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=10)
+
+    fake_clock.set(WINTER_2026)
+    assert await close_finished_seasons() == 1
+    cancelled = await ines.client.post(
+        url(org.id, prono["id"], "cancel"), json={"reason": "Match reporté"}
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    assert (await wallet(org.id))["Cami"] == (100, 0, 10)
+    mine = (await cami.client.get(url(org.id, prono["id"]))).json()["my_bet"]
+    assert (mine["outcome"], mine["in_coins"]) == ("refunded", True)
+    await caches_match(org.id)
+
+
+async def test_seasons_over_close_one_after_the_other(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    """A worker back in spring closes autumn, then winter, even with a result still waiting."""
     org = await make_org()
     hugo = await person(org, "journalist", "Hugo")
     cami = await person(org, "reader", "Cami")
     prono = await publish(hugo.client, str(org.id))
     await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=10)
 
-    # Spring: autumn still waits for its result, and winter waits behind it.
     fake_clock.set(SPRING_2027)
-    assert await close_finished_seasons() == 0
-    await advance_pronos()
-    await resolve(hugo, org.id, prono, "Nice")
     assert await close_finished_seasons() == 2
     async with transaction() as session:
         closed = (
@@ -261,9 +379,10 @@ async def test_a_season_held_back_holds_back_the_next_ones(
                 .order_by(Season.starts_at)
             )
         ).all()
-        assert await check_caches(session, org.id) == []
     assert [tuple(row) for row in closed] == [(2026, "autumn"), (2026, "winter")]
+    assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True)}
     assert set((await counters(org.id)).values()) == {(100, 0)}
+    await caches_match(org.id)
 
 
 async def test_a_settlement_at_the_moment_of_closing_does_not_deadlock(

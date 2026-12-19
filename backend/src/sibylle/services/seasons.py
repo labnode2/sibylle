@@ -1,17 +1,22 @@
 """Closing a newsroom's season: trophies engraved with the gold laurels, back to the starting
 balance.
 
-A season closes once it is over and every bet placed in it has its result (an open-ended prono
-apart). The laurels of a bet go to the season it was placed in (ledger.append), so that what is
-played in the next season meanwhile stays out of the trophy and out of the reset.
+A season closes as soon as it is over, whatever its pronos still wait for: from then on its laurels
+no longer move. The stakes still in play count in the gold laurels engraved, as if given back,
+and everyone starts the next season from the starting balance. A bet of the season settled later
+pays in coins (`bets.in_coins`, results.py): its gain, its stake given back by a cancellation, or
+what a correction takes back. The laurels of a bet settled before the closure go to the season it
+was placed in (ledger.append), so that what is played in the next season meanwhile stays out of
+the trophy and out of the reset.
 
 A closure is one transaction that starts by writing its `season_closures` row: a second run (two
 workers, a restart) stops at that row and pays nothing twice.
 """
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import ColumnElement, and_, exists, func, select
+from sqlalchemy import ColumnElement, and_, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -22,7 +27,6 @@ from sibylle.db.models import (
     LedgerEntry,
     Membership,
     Organisation,
-    Prono,
     Season,
     SeasonClosure,
     Trophy,
@@ -52,30 +56,14 @@ async def ensure_seasons(session: AsyncSession) -> None:
 async def due(
     session: AsyncSession, org_id: uuid.UUID | None = None
 ) -> list[tuple[uuid.UUID, int]]:
-    """(newsroom, season) pairs to close, oldest first: each newsroom's oldest season over (that
-    it saw end) not closed yet, once every bet placed before that season's end has its result.
-    A bet on an open-ended prono does not hold it back: its stake is engraved with the gold
-    laurels. A season held back holds back the newsroom's later ones. `org_id` keeps one
-    newsroom only."""
+    """(newsroom, season) pairs to close: each newsroom's oldest season over (that it saw end)
+    not closed yet. A newsroom with several waits for the next run for the later ones, so that
+    they close in order. `org_id` keeps one newsroom only."""
     closed = exists().where(
         SeasonClosure.org_id == Organisation.id, SeasonClosure.season_id == Season.id
     )
-    waiting = (
-        select(Bet.id)
-        .join(Membership, Membership.id == Bet.membership_id)
-        .join(Prono, Prono.id == Bet.prono_id)
-        .where(
-            Membership.org_id == Organisation.id,
-            Bet.placed_at < Season.ends_at,
-            Bet.outcome == "pending",
-            Bet.superseded_at.is_(None),
-            Prono.open_ended.is_(False),
-        )
-        .correlate(Organisation, Season)
-        .exists()
-    )
     query = (
-        select(Organisation.id, Season.id, waiting)
+        select(Organisation.id, Season.id)
         .select_from(Organisation)
         .join(
             Season,
@@ -88,13 +76,23 @@ async def due(
         query = query.where(Organisation.id == org_id)
     pairs: list[tuple[uuid.UUID, int]] = []
     seen: set[uuid.UUID] = set()
-    for org, season_id, held in await session.execute(query):
-        if org in seen:
-            continue
-        seen.add(org)
-        if not held:
+    for org, season_id in await session.execute(query):
+        if org not in seen:
+            seen.add(org)
             pairs.append((org, season_id))
     return pairs
+
+
+async def closed_bounds(
+    session: AsyncSession, org_id: uuid.UUID
+) -> list[tuple[datetime, datetime]]:
+    """Start and end of each season the newsroom closed."""
+    rows = await session.execute(
+        select(Season.starts_at, Season.ends_at)
+        .join(SeasonClosure, SeasonClosure.season_id == Season.id)
+        .where(SeasonClosure.org_id == org_id)
+    )
+    return [(starts_at, ends_at) for starts_at, ends_at in rows]
 
 
 async def _sums(
@@ -109,31 +107,34 @@ async def _sums(
     return {member: int(total) for member, total in rows}
 
 
-async def gold_laurels(
-    session: AsyncSession, org_id: uuid.UUID, season: Season
-) -> dict[uuid.UUID, int]:
-    """Each member's gold laurels at the end of `season`: the green ones the ledger gives up to
-    that season, plus the stakes still in play on bets placed before its end. A member with no
-    laurels up to that season (arrived after it) is missing."""
+async def _green(session: AsyncSession, org_id: uuid.UUID, season: Season) -> dict[uuid.UUID, int]:
+    """Each member's green laurels at the end of `season`: what the ledger gives up to that
+    season. A member with no laurels up to that season (arrived after it) is missing."""
     up_to = and_(
         LedgerEntry.org_id == org_id,
         LedgerEntry.season_id.in_(select(Season.id).where(Season.starts_at <= season.starts_at)),
     )
-    green = await _sums(session, LedgerEntry.amount, up_to)
-    in_play = await session.execute(
+    return await _sums(session, LedgerEntry.amount, up_to)
+
+
+async def _in_play(
+    session: AsyncSession, org_id: uuid.UUID, season: Season
+) -> dict[uuid.UUID, int]:
+    """Each member's stakes still in play at the end of `season`, on bets placed in it. A
+    replaced stake does not count: it can only be lost, or given back by a cancellation."""
+    rows = await session.execute(
         select(Bet.membership_id, func.sum(Bet.stake))
         .join(Membership, Membership.id == Bet.membership_id)
         .where(
             Membership.org_id == org_id,
+            Bet.placed_at >= season.starts_at,
             Bet.placed_at < season.ends_at,
             Bet.outcome == "pending",
             Bet.superseded_at.is_(None),
         )
         .group_by(Bet.membership_id)
     )
-    for member, stakes in in_play:
-        green[member] = green.get(member, 0) + int(stakes)
-    return green
+    return {member: int(stakes) for member, stakes in rows}
 
 
 async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> bool:
@@ -168,19 +169,13 @@ async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> boo
     ).all()
 
     # The trophy engraves the gold laurels at the end of the season: what the ledger gives up
-    # to it (the bets placed in it included, whenever they were settled), plus the stakes still
-    # in play on open-ended pronos.
-    gold = await gold_laurels(session, org_id, season)
-    in_season = and_(LedgerEntry.org_id == org_id, LedgerEntry.season_id == season_id)
-    # Who played: a bet placed in the season, or a bet's laurels in it (an open-ended prono's
-    # bet from an earlier season, settled in this one).
-    moved = set(
-        (
-            await session.scalars(
-                select(LedgerEntry.membership_id).where(in_season, LedgerEntry.bet_id.is_not(None))
-            )
-        ).all()
-    )
+    # to it (the bets placed in it and settled so far included), plus the stakes still in play,
+    # counted as if given back.
+    green = await _green(session, org_id, season)
+    gold = dict(green)
+    for member_id, stakes in (await _in_play(session, org_id, season)).items():
+        gold[member_id] = gold.get(member_id, 0) + stakes
+    # Who played: a bet placed in the season.
     bettors = set(
         (
             await session.scalars(
@@ -194,11 +189,7 @@ async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> boo
             )
         ).all()
     )
-    players = [
-        (m, gold.get(m.id, 0))
-        for m in members
-        if m.status in _KEEPING and (m.id in bettors or m.id in moved)
-    ]
+    players = [(m, gold.get(m.id, 0)) for m in members if m.status in _KEEPING and m.id in bettors]
     for standing in rank(players):
         session.add(
             Trophy(
@@ -210,6 +201,20 @@ async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> boo
             )
         )
 
+    # Its laurels no longer move: the bets still waiting will pay in coins. Replaced bets too,
+    # whose stake a cancellation gives back.
+    await session.execute(
+        update(Bet)
+        .where(
+            Bet.membership_id.in_(locked),
+            Bet.placed_at >= season.starts_at,
+            Bet.placed_at < season.ends_at,
+            Bet.outcome == "pending",
+        )
+        .values(in_coins=True)
+        .execution_options(synchronize_session=False)
+    )
+
     current = await ledger.current_season_id(session)
     new_scores = await _sums(
         session,
@@ -220,13 +225,13 @@ async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> boo
         member.season_score = new_scores.get(member.id, 0)
     # Written before the resets: appending to the ledger reloads each member's row.
     await session.flush()
-    # Everyone's gold laurels back to the starting balance, in the next season: what was played
-    # there meanwhile stays, and a stake still in play counts in the gold laurels.
+    # Everyone's green laurels back to the starting balance, in the next season: what was played
+    # there meanwhile stays. A stake still in play is not kept: its bet now pays in coins.
     following = await ledger.season_id_of(session, next_season(season_of(season.starts_at)))
     for member in members:
-        if member.status not in _KEEPING or member.id not in gold:
+        if member.status not in _KEEPING or member.id not in green:
             continue
-        reset = season_reset(starting=org.starting_balance, current=gold[member.id])
+        reset = season_reset(starting=org.starting_balance, current=green[member.id])
         if reset.amount:
             await ledger.append(session, member.id, reset, season_id=following)
 

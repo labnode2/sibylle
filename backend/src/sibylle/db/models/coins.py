@@ -20,13 +20,17 @@ _KINDS = ", ".join(f"'{kind.value}'" for kind in CoinKind)
 
 
 class CoinEntry(Base):
-    """One movement of coins: Monday's conversion or a purchase. Append-only, like the ledger."""
+    """One movement of coins: Monday's conversion, a purchase, la roue, or what a bet brings once
+    its season is closed. Append-only, like the ledger."""
 
     __tablename__ = "coin_entries"
     __table_args__ = (
         CheckConstraint(f"kind IN ({_KINDS})", name="kind"),
         CheckConstraint("(kind = 'weekly') = (week_start IS NOT NULL)", name="week_start"),
         CheckConstraint("kind <> 'weekly' OR amount >= 0", name="weekly_amount"),
+        CheckConstraint(
+            "(kind IN ('prono', 'reversal')) = (settlement_id IS NOT NULL)", name="settlement"
+        ),
         # One conversion per member and per week, even when the worker runs twice.
         UniqueConstraint("membership_id", "week_start"),
         Index("ix_coin_entries_membership_id_id", "membership_id", "id"),
@@ -43,6 +47,14 @@ class CoinEntry(Base):
     gold: Mapped[int | None]
     # The catalog item of a purchase.
     item_key: Mapped[str | None] = mapped_column(Text)
+    # A bet of a closed season (`prono`, or its `reversal`): the settlement that wrote it, and
+    # the laurel movement it stands for (base_gain, early_bird, pot_share, refund).
+    prono_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pronos.id"))
+    bet_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("bets.id"))
+    settlement_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("settlements.id"), index=True
+    )
+    laurel_kind: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 
 

@@ -56,6 +56,7 @@ async def _latest_results(session: AsyncSession, member: Membership) -> list[dic
             "resolved_at": prono.resolved_at,
             "my_outcome": mine[prono.id].outcome if prono.id in mine else None,
             "my_payout": mine[prono.id].payout if prono.id in mine else None,
+            "my_in_coins": mine[prono.id].in_coins if prono.id in mine else None,
         }
         for prono, summary in zip(resolved, await pronos.summaries(session, resolved), strict=True)
     ]

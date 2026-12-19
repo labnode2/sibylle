@@ -1,5 +1,6 @@
 """Coins (research.md J6): laurels are for staking and ranking, coins for buying in the collection.
-La roue de la fortune gives some too (domain/wheel.py).
+La roue de la fortune gives some too (domain/wheel.py), and so does a bet settled after its season
+closed: its laurels no longer move, what it brings comes in coins (services/seasons.py).
 
 Every Monday at 00:00 (Paris), a member's gold laurels become as many coins, and the laurels stay.
 Gold laurels are the balance plus the stakes still in play, the green laurels being the balance.
@@ -12,10 +13,15 @@ class CoinKind(StrEnum):
     WEEKLY = "weekly"
     PURCHASE = "purchase"
     WHEEL = "wheel"
+    # What a bet brings once the newsroom closed its season (a gain, a stake given back), and
+    # what a later correction takes back.
+    PRONO = "prono"
+    REVERSAL = "reversal"
 
 
 def gold(balance: int, in_play: int) -> int:
-    """Gold laurels: what the member can stake, plus what they staked on pronos not settled yet."""
+    """Gold laurels: what the member can stake, plus what they staked on pronos not settled yet
+    (in the current season: a bet of a closed season stakes no laurels any more)."""
     return balance + in_play
 
 

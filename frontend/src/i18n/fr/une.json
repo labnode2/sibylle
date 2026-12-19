@@ -28,6 +28,7 @@
   "resultKicker": "RÉSULTAT · {{section}}",
   "result": "RÉSULTAT : {{result}}",
   "won": "GAGNÉ · +{{payout}} LAURIERS",
+  "wonCoins": "GAGNÉ · +{{payout}} PIÈCES",
   "lost": "PERDU",
   "leaderboard": "Le classement",
   "you": "{{pseudo}} (toi)",

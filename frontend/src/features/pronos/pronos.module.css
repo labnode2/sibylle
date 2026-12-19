@@ -282,6 +282,16 @@
   font-weight: 700;
 }
 
+/* « Saison close : réglé en pièces » and its « ? », on its own line under the bet. */
+.inCoins {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px/1.4 var(--font-mono);
+  color: var(--ink-2);
+}
+
 .people {
   display: flex;
   flex-direction: column;

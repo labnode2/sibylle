@@ -242,6 +242,7 @@ describe('la une', () => {
       resolved_at: at(hour),
       my_outcome: null,
       my_payout: null,
+      my_in_coins: null,
     });
     showUne({
       headline: story(0, 10),
@@ -274,6 +275,26 @@ describe('la une', () => {
       expect.stringContaining('Brève numéro 4'),
       expect.stringContaining('Le train était-il à l’heure ?'),
     ]);
+  });
+
+  it('says a result won after its season closed came in coins', () => {
+    const won = (id: string, question: string, coins: boolean) => ({
+      prono: prono(id, question),
+      result: 'Oui',
+      resolved_at: '2026-12-22T09:00:00Z',
+      my_outcome: 'won' as const,
+      my_payout: 40,
+      my_in_coins: coins,
+    });
+    showUne({
+      latest_results: [
+        won('r1', 'A-t-il neigé ?', true),
+        won('r2', 'Le pot a-t-il eu lieu ?', false),
+      ],
+      open_count: 0,
+    });
+    expect(screen.getByText('RÉSULTAT : Oui · GAGNÉ · +40 PIÈCES')).toBeInTheDocument();
+    expect(screen.getByText('RÉSULTAT : Oui · GAGNÉ · +40 LAURIERS')).toBeInTheDocument();
   });
 
   it('has no arrows in « En bref » with four stories or fewer', () => {

@@ -16,6 +16,7 @@ from sibylle import clock
 from sibylle.api.errors import AppError
 from sibylle.db.models import (
     Bet,
+    CoinEntry,
     LedgerEntry,
     Membership,
     Message,
@@ -37,6 +38,7 @@ from sibylle.domain.betting import (
     rebet_from,
     validate_prono,
 )
+from sibylle.domain.coins import CoinKind
 from sibylle.domain.ledger import LedgerKind
 from sibylle.domain.lifecycle import (
     Event,
@@ -642,6 +644,7 @@ def bet_view(
         "superseded": bet.superseded_at is not None,
         "outcome": bet.outcome,
         "payout": bet.payout,
+        "in_coins": bet.in_coins,
     }
 
 
@@ -737,14 +740,22 @@ async def special_edition(
     settlement = await live_settlement(session, prono.id)
     if settlement is None:
         return None
+    kinds = [k.value for k in PAYOUT_KINDS]
+    # In laurels, or in coins for a bet whose season was closed before the result.
     rows = (
         await session.execute(
             select(LedgerEntry.bet_id, LedgerEntry.kind, func.sum(LedgerEntry.amount))
-            .where(
-                LedgerEntry.settlement_id == settlement.id,
-                LedgerEntry.kind.in_([k.value for k in PAYOUT_KINDS]),
-            )
+            .where(LedgerEntry.settlement_id == settlement.id, LedgerEntry.kind.in_(kinds))
             .group_by(LedgerEntry.bet_id, LedgerEntry.kind)
+            .union_all(
+                select(CoinEntry.bet_id, CoinEntry.laurel_kind, func.sum(CoinEntry.amount))
+                .where(
+                    CoinEntry.settlement_id == settlement.id,
+                    CoinEntry.kind == CoinKind.PRONO.value,
+                    CoinEntry.laurel_kind.in_(kinds),
+                )
+                .group_by(CoinEntry.bet_id, CoinEntry.laurel_kind)
+            )
         )
     ).all()
     paid: dict[uuid.UUID | None, dict[str, int]] = {}
@@ -776,6 +787,7 @@ async def special_edition(
                 "base_gain": paid.get(bet.id, {}).get(LedgerKind.BASE_GAIN.value, 0),
                 "early_bird": paid.get(bet.id, {}).get(LedgerKind.EARLY_BIRD.value, 0),
                 "pot_share": paid.get(bet.id, {}).get(LedgerKind.POT_SHARE.value, 0),
+                "in_coins": bet.in_coins,
             }
             for bet in winners
         ],

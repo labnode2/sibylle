@@ -138,7 +138,8 @@ class PronoEvent(Base):
 
 
 class Bet(Base):
-    """A member's answer to a prono (« pari »). Never changed once placed."""
+    """A member's answer to a prono (« pari »). Never changed once placed, but for what its
+    settlements write: its outcome, payout and currency."""
 
     __tablename__ = "bets"
     __table_args__ = (
@@ -170,6 +171,9 @@ class Bet(Base):
     outcome: Mapped[str] = mapped_column(Text, default="pending", server_default="pending")
     payout: Mapped[int] = mapped_column(default=0, server_default="0")
     settled_at: Mapped[datetime | None]
+    # Its season closed before it was settled, or before a later settlement of it: its laurels
+    # no longer move, and what it brings comes in coins (services/seasons.py, results.py).
+    in_coins: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
 
 class Settlement(Base):
