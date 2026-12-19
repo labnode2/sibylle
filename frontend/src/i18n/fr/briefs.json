@@ -2,7 +2,6 @@
   "kicker": "BRÈVE · PAR {{author}}",
   "kickerUne": "À LA UNE · BRÈVE · PAR {{author}}",
   "image": "Illustration de la brève",
-  "read": "Lire la brève",
   "published": "Publiée le {{date}}",
   "layout": {
     "top": "En tête",

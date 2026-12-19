@@ -31,34 +31,28 @@
   overflow-wrap: anywhere;
 }
 
-.titleLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* The whole story opens the brief; what is under the text stays clickable on its own. */
-.titleLink::after {
-  content: '';
+/* The whole story opens the brief, its image included: a link laid over it (the cover's image and
+   text are positioned, so a stretched title would only cover its own plate). What is under the
+   text stays clickable on its own. */
+.hit {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
-.linked:hover .title {
-  text-decoration: underline;
-}
-
-.titleLink:focus-visible {
-  outline: none;
-}
-
-.linked:has(.titleLink:focus-visible) {
+.hit:focus-visible {
   outline: 2px solid var(--indigo);
   outline-offset: 4px;
 }
 
+/* A card underlines its title on hover; la une's headline stays as it is. */
+.linked:not(.lead):hover .title {
+  text-decoration: underline;
+}
+
 .actions {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

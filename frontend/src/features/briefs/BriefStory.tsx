@@ -3,8 +3,9 @@
 // without an image keeps its text: « En fond » then sets its title on an ink plate. Four sizes:
 // la une's headline (`lead`), a story of « En bref » or the list (`card`), the small story beside
 // the games on a phone (`mini`, its title alone), and its own page (`page`, the whole text).
-// Linked (`to`), the whole story opens the brief.
-import type { ReactNode } from 'react';
+// Linked (`to`), the whole story opens the brief, its image included: one link laid over it,
+// named by the title, and nothing changes on hover at la une.
+import { useId, type ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import type { Brief } from './api';
@@ -40,17 +41,13 @@ export function BriefStory({
 }) {
   const { layout, image_url: image } = brief;
   const Heading = heading;
-  const title = to ? (
-    <Link to={to} state={state} className={styles.titleLink}>
-      {brief.title}
-    </Link>
-  ) : (
-    brief.title
-  );
+  const titleId = useId();
   const head = (
     <>
       <span className={styles.kicker}>{kicker}</span>
-      <Heading className={styles.title}>{title}</Heading>
+      <Heading id={titleId} className={styles.title}>
+        {brief.title}
+      </Heading>
       {brief.subtitle && size !== 'mini' && <p className={styles.subtitle}>{brief.subtitle}</p>}
     </>
   );
@@ -72,6 +69,7 @@ export function BriefStory({
         to && styles.linked,
       )}
     >
+      {to && <Link to={to} state={state} className={styles.hit} aria-labelledby={titleId} />}
       {layout === 'cover' ? (
         <>
           <div className={styles.coverBox}>

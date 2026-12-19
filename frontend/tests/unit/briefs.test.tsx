@@ -181,10 +181,11 @@ describe('la une', () => {
     ).toBeInTheDocument();
     expect(within(headline).getByText('Après trois semaines de panne')).toBeInTheDocument();
     expect(within(headline).getByText('Le premier café est offert.')).toBeInTheDocument();
-    expect(within(headline).getByRole('link', { name: 'Lire la brève' })).toHaveAttribute(
-      'href',
-      '/o/org/breves/coffee',
-    );
+    // The whole story opens the brief: one link, named by its title, and no other link.
+    expect(within(headline).getAllByRole('link')).toHaveLength(1);
+    expect(
+      within(headline).getByRole('link', { name: 'La machine à café est réparée' }),
+    ).toHaveAttribute('href', '/o/org/breves/coffee');
     expect(headline.querySelector('img')).toHaveAttribute('src', '/api/orgs/org/uploads/photo');
 
     // In « En bref », the prono and the older brief, each leading to its page.
@@ -248,10 +249,14 @@ describe('la une', () => {
       open_count: 0,
     });
     const briefs = screen.getByRole('region', { name: 'EN BREF' });
+    // A card's name: its text, or the title that names a brief's link (laid over the story).
     const cards = () =>
       within(briefs)
         .getAllByRole('link')
-        .map((link) => link.textContent);
+        .map((link) => {
+          const by = link.getAttribute('aria-labelledby');
+          return (by ? document.getElementById(by)?.textContent : link.textContent) ?? '';
+        });
     expect(cards()).toEqual([
       expect.stringContaining('A-t-il plu lundi ?'),
       expect.stringContaining('Brève numéro 1'),

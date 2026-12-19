@@ -189,7 +189,8 @@ function briefTag(t: TFunction<'une'>, prono: FrontProno): string {
     .join(' · ');
 }
 
-/** A brief written by the newsroom, as la une's headline: in its presentation, with its text. */
+/** A brief written by the newsroom, as la une's headline: in its presentation, with its text;
+ *  the whole of it opens the brief. */
 function BriefHeadline({ orgId, story }: { orgId: string; story: BriefStoryOf }) {
   const { t } = useTranslation('une');
   const { brief } = story;
@@ -202,14 +203,7 @@ function BriefHeadline({ orgId, story }: { orgId: string; story: BriefStoryOf })
         to={to}
         state={{ from: 'une' }}
         kicker={t('briefs:kickerUne', { author: brief.created_by.pseudo.toUpperCase() })}
-      >
-        <Link to={to} state={{ from: 'une' }} className={styles.allOpen}>
-          {t('briefs:read')}
-        </Link>
-        <Link to={`/o/${orgId}/pronos`} className={styles.allOpen}>
-          {t('allArticles')}
-        </Link>
-      </BriefStory>
+      />
     </section>
   );
 }

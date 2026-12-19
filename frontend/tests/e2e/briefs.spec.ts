@@ -73,7 +73,7 @@ test('a brief on la une', async ({ browser }, testInfo) => {
   await expect(
     cami.getByRole('link', { name: /Qui gagne le baby-foot/ }).filter({ visible: true }),
   ).toBeVisible();
-  await headline.getByRole('link', { name: 'Lire la brève' }).click();
+  await headline.getByRole('link', { name: 'La machine à café est réparée' }).click();
   await expect(cami.getByText('Le premier café est offert.')).toBeVisible();
   await expect(cami.getByRole('link', { name: 'Modifier' })).toHaveCount(0);
   await expect(cami.getByRole('button', { name: 'Supprimer la brève' })).toHaveCount(0);
