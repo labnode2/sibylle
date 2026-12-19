@@ -211,17 +211,16 @@ export function useProposalDecision(orgId: string, pronoId: string) {
   };
 }
 
-export type ReactionKind = 'jackpot' | 'yes' | 'enfin' | 'serieux' | 'malaise';
-
+/** Adds (`on`) or takes back one's reaction with an emoji, any one (research.md J21). */
 export function useReact(orgId: string, pronoId: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ kind, on }: { kind: ReactionKind; on: boolean }) => {
-      const params = { path: { org_id: orgId, prono_id: pronoId, kind } };
+    mutationFn: async ({ emoji, on }: { emoji: string; on: boolean }) => {
+      const params = { path: { org_id: orgId, prono_id: pronoId, emoji } };
       await unwrap(
         on
-          ? api.PUT('/api/orgs/{org_id}/pronos/{prono_id}/reactions/{kind}', { params })
-          : api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/reactions/{kind}', { params }),
+          ? api.PUT('/api/orgs/{org_id}/pronos/{prono_id}/reactions/{emoji}', { params })
+          : api.DELETE('/api/orgs/{org_id}/pronos/{prono_id}/reactions/{emoji}', { params }),
       );
     },
     onSettled: () => client.invalidateQueries({ queryKey: pronoKey(orgId, pronoId) }),

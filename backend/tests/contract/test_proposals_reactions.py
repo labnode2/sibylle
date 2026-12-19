@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import pytest
@@ -145,30 +146,80 @@ async def test_reactions(make_org: MakeOrg, person: MakePerson) -> None:
     prono = await publish(hugo.client, str(org.id))
     react = url(org.id, prono["id"], "reactions")
 
-    assert (await cami.client.put(f"{react}/jackpot")).status_code == 204
-    assert (await cami.client.put(f"{react}/jackpot")).status_code == 204  # twice: still one
-    assert (await leo.client.put(f"{react}/jackpot")).status_code == 204
-    assert (await leo.client.put(f"{react}/enfin")).status_code == 204
+    assert (await cami.client.put(f"{react}/🐙")).status_code == 204
+    assert (await cami.client.put(f"{react}/🐙")).status_code == 204  # twice: still one
+    assert (await leo.client.put(f"{react}/🎰")).status_code == 204
+    assert (await leo.client.put(f"{react}/🐙")).status_code == 204
+    # Any emoji, a skin tone or a family too, percent-encoded as browsers send it.
+    assert (await leo.client.put(f"{react}/{quote('👍🏽')}")).status_code == 204
+    assert (await leo.client.put(f"{react}/{quote('👨‍👩‍👧')}")).status_code == 204
+    # In the order first given.
     seen_by_cami = (await cami.client.get(url(org.id, prono["id"]))).json()
-    assert seen_by_cami["reactions"] == {"jackpot": 2, "enfin": 1}
-    assert seen_by_cami["my_reactions"] == ["jackpot"]
-    assert sorted((await leo.client.get(url(org.id, prono["id"]))).json()["my_reactions"]) == [
-        "enfin",
-        "jackpot",
+    assert list(seen_by_cami["reactions"].items()) == [
+        ("🐙", 2),
+        ("🎰", 1),
+        ("👍🏽", 1),
+        ("👨‍👩‍👧", 1),
+    ]
+    assert seen_by_cami["my_reactions"] == ["🐙"]
+    # Who gave each: the others, in the order given.
+    assert seen_by_cami["reactors"] == {
+        "🐙": ["Léo"],
+        "🎰": ["Léo"],
+        "👍🏽": ["Léo"],
+        "👨‍👩‍👧": ["Léo"],
+    }
+    assert (await leo.client.get(url(org.id, prono["id"]))).json()["reactors"] == {
+        "🐙": ["Cami"],
+        "🎰": [],
+        "👍🏽": [],
+        "👨‍👩‍👧": [],
+    }
+    assert (await leo.client.get(url(org.id, prono["id"]))).json()["my_reactions"] == [
+        "🐙",
+        "🎰",
+        "👍🏽",
+        "👨‍👩‍👧",
     ]
 
     # A second press takes it back.
-    assert (await cami.client.delete(f"{react}/jackpot")).status_code == 204
-    assert (await cami.client.delete(f"{react}/jackpot")).status_code == 204
+    assert (await cami.client.delete(f"{react}/🐙")).status_code == 204
+    assert (await cami.client.delete(f"{react}/🐙")).status_code == 204
     seen_by_cami = (await cami.client.get(url(org.id, prono["id"]))).json()
     assert (seen_by_cami["reactions"], seen_by_cami["my_reactions"]) == (
-        {"jackpot": 1, "enfin": 1},
+        {"🐙": 1, "🎰": 1, "👍🏽": 1, "👨‍👩‍👧": 1},
         [],
     )
 
-    assert (await cami.client.put(f"{react}/colere")).status_code == 422
+    # Only one emoji: no word, the old keys neither, nor two emojis or a heart without its
+    # variation selector.
+    for text in ("jackpot", "colere", "🐙🐙", quote("❤"), "a"):
+        response = await cami.client.put(f"{react}/{text}")
+        assert response.status_code == 422, text
+        assert response.json()["error"]["fields"] == {"emoji": "not_an_emoji"}
     proposal = await publish(cami.client, str(org.id))
-    on_proposal = await cami.client.put(f"{url(org.id, proposal['id'], 'reactions')}/yes")
+    on_proposal = await cami.client.put(f"{url(org.id, proposal['id'], 'reactions')}/💪")
     assert on_proposal.status_code == 409
     outsider = await person(await make_org("Autre rédaction"))
-    assert (await outsider.client.put(f"{react}/yes")).status_code == 404
+    assert (await outsider.client.put(f"{react}/💪")).status_code == 404
+
+
+async def test_twenty_other_emojis_on_a_prono(make_org: MakeOrg, person: MakePerson) -> None:
+    org = await make_org()
+    hugo = await person(org, "journalist")
+    cami = await person(org, "reader", "Cami")
+    prono = await publish(hugo.client, str(org.id))
+    react = url(org.id, prono["id"], "reactions")
+    # 😀 to 😓: twenty different emojis besides the quick ones.
+    for emoji in (chr(0x1F600 + i) for i in range(20)):
+        assert (await hugo.client.put(f"{react}/{emoji}")).status_code == 204
+
+    refused = await cami.client.put(f"{react}/🐙")
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "too_many_reactions"
+    # One already there, or a quick reaction, still goes.
+    assert (await cami.client.put(f"{react}/😀")).status_code == 204
+    assert (await cami.client.put(f"{react}/😬")).status_code == 204
+    # Once one is taken back by all, its place is free again.
+    assert (await hugo.client.delete(f"{react}/😓")).status_code == 204
+    assert (await cami.client.put(f"{react}/🐙")).status_code == 204

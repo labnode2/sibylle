@@ -1,6 +1,6 @@
 """Briefs (« brèves »): the newsroom's short articles, written by journalists and the editor, read
 by everyone. Each takes its place on la une among the open pronos by its publication time, and
-has its discussion, as a prono does (services.discussion)."""
+has its discussion and its reactions, as a prono does (services.discussion, services.reactions)."""
 
 import base64
 import uuid
@@ -14,7 +14,7 @@ from sibylle.api.errors import AppError
 from sibylle.db.models import Brief, Membership, Message, Upload
 from sibylle.domain.permissions import Action, can
 from sibylle.realtime import bus
-from sibylle.services import notifications
+from sibylle.services import notifications, reactions
 from sibylle.services.orgs import public_member
 
 # The fields a brief is written with, and edited by.
@@ -49,8 +49,11 @@ async def _announce(session: AsyncSession, brief: Brief, event: str) -> None:
     await bus.publish(session, event, {"brief_id": str(brief.id)}, topics=[f"org:{brief.org_id}"])
 
 
-async def get_brief(session: AsyncSession, member: Membership, brief_id: uuid.UUID) -> Brief:
-    brief = await session.scalar(_visible(member).where(Brief.id == brief_id))
+async def get_brief(
+    session: AsyncSession, member: Membership, brief_id: uuid.UUID, *, lock: bool = False
+) -> Brief:
+    query = _visible(member).where(Brief.id == brief_id)
+    brief = await session.scalar(query.with_for_update() if lock else query)
     if brief is None:
         raise AppError("not_found")
     return brief
@@ -182,5 +185,14 @@ async def views(
 
 
 async def view(session: AsyncSession, member: Membership, brief: Brief) -> dict[str, Any]:
+    """A brief's page: what the lists show, and its reactions."""
     [one] = await views(session, member, [brief])
-    return one
+    return {**one, **await reactions.view(session, member, brief)}
+
+
+async def react(
+    session: AsyncSession, member: Membership, brief_id: uuid.UUID, emoji: str, *, on: bool
+) -> None:
+    """Adds (`on`) or takes back a reaction under a brief (services.reactions)."""
+    brief = await get_brief(session, member, brief_id, lock=on)
+    await reactions.react(session, member, brief, emoji, on=on)

@@ -619,7 +619,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/orgs/{org_id}/pronos/{prono_id}/reactions/{kind}": {
+    "/api/orgs/{org_id}/pronos/{prono_id}/reactions/{emoji}": {
         parameters: {
             query?: never;
             header?: never;
@@ -628,10 +628,10 @@ export interface paths {
         };
         get?: never;
         /** Add Reaction */
-        put: operations["add_reaction_api_orgs__org_id__pronos__prono_id__reactions__kind__put"];
+        put: operations["add_reaction_api_orgs__org_id__pronos__prono_id__reactions__emoji__put"];
         post?: never;
         /** Remove Reaction */
-        delete: operations["remove_reaction_api_orgs__org_id__pronos__prono_id__reactions__kind__delete"];
+        delete: operations["remove_reaction_api_orgs__org_id__pronos__prono_id__reactions__emoji__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -672,6 +672,24 @@ export interface paths {
         head?: never;
         /** Edit Brief */
         patch: operations["edit_brief_api_orgs__org_id__briefs__brief_id__patch"];
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/briefs/{brief_id}/reactions/{emoji}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Add Reaction */
+        put: operations["add_reaction_api_orgs__org_id__briefs__brief_id__reactions__emoji__put"];
+        post?: never;
+        /** Remove Reaction */
+        delete: operations["remove_reaction_api_orgs__org_id__briefs__brief_id__reactions__emoji__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/orgs/{org_id}/pronos/{prono_id}/messages": {
@@ -1604,6 +1622,57 @@ export interface components {
         Body_upload_image_api_orgs__org_id__uploads_post: {
             /** File */
             file: string;
+        };
+        /**
+         * BriefDetail
+         * @description A brief's page: its reactions too, as on a prono's (`PronoDetail`).
+         */
+        BriefDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Description */
+            description: string | null;
+            /**
+             * Layout
+             * @enum {string}
+             */
+            layout: "top" | "side" | "cover";
+            /** Image Id */
+            image_id: string | null;
+            /** Image Url */
+            image_url: string | null;
+            created_by: components["schemas"]["MemberPublic"];
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Message Count */
+            message_count: number;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Reactions */
+            reactions: {
+                [key: string]: number;
+            };
+            /** My Reactions */
+            my_reactions: string[];
+            /** Reactors */
+            reactors: {
+                [key: string]: string[];
+            };
         };
         /** BriefIn */
         BriefIn: {
@@ -2895,6 +2964,10 @@ export interface components {
             };
             /** My Reactions */
             my_reactions: string[];
+            /** Reactors */
+            reactors: {
+                [key: string]: string[];
+            };
             /** Rejected Reason */
             rejected_reason?: string | null;
             /**
@@ -5297,14 +5370,14 @@ export interface operations {
             };
         };
     };
-    add_reaction_api_orgs__org_id__pronos__prono_id__reactions__kind__put: {
+    add_reaction_api_orgs__org_id__pronos__prono_id__reactions__emoji__put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 org_id: string;
                 prono_id: string;
-                kind: "jackpot" | "yes" | "enfin" | "serieux" | "malaise";
+                emoji: string;
             };
             cookie?: never;
         };
@@ -5328,14 +5401,14 @@ export interface operations {
             };
         };
     };
-    remove_reaction_api_orgs__org_id__pronos__prono_id__reactions__kind__delete: {
+    remove_reaction_api_orgs__org_id__pronos__prono_id__reactions__emoji__delete: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 org_id: string;
                 prono_id: string;
-                kind: "jackpot" | "yes" | "enfin" | "serieux" | "malaise";
+                emoji: string;
             };
             cookie?: never;
         };
@@ -5414,7 +5487,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BriefOut"];
+                    "application/json": components["schemas"]["BriefDetail"];
                 };
             };
             /** @description Validation Error */
@@ -5446,7 +5519,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BriefOut"];
+                    "application/json": components["schemas"]["BriefDetail"];
                 };
             };
             /** @description Validation Error */
@@ -5512,8 +5585,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BriefOut"];
+                    "application/json": components["schemas"]["BriefDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_reaction_api_orgs__org_id__briefs__brief_id__reactions__emoji__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_reaction_api_orgs__org_id__briefs__brief_id__reactions__emoji__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                brief_id: string;
+                emoji: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

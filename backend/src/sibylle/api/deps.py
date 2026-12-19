@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import Depends, Request, Response
+from fastapi import Depends, Path, Request, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -212,3 +212,7 @@ class Limits:
 def limits(request: Request) -> Limits:
     found: Limits = request.app.state.limits
     return found
+
+
+# A reaction: any one emoji (domain/reactions.py), percent-encoded in the path.
+Emoji = Annotated[str, Path(min_length=1, max_length=32)]

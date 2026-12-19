@@ -470,8 +470,11 @@ class PronoDetail(PronoSummary):
     can_delete: bool
     # With `can_edit`, what the member's edit cannot change: empty until the first bet.
     locked_fields: list[LockedField]
+    # Each emoji given and by how many members, in the order first given; the member's own; and
+    # for each, the pseudos of the others who gave it, in the order given (services.reactions).
     reactions: dict[str, int]
     my_reactions: list[str]
+    reactors: dict[str, list[str]]
     # Why a journalist turned the proposal down; its author sees it.
     rejected_reason: str | None = None
     my_reports: list[ReportOut] = []
@@ -609,9 +612,6 @@ class RejectIn(BaseModel):
     reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = None
 
 
-ReactionKind = Literal["jackpot", "yes", "enfin", "serieux", "malaise"]
-
-
 class CancelIn(BaseModel):
     reason: Reason | None = None
 
@@ -736,6 +736,14 @@ class BriefOut(BaseModel):
     message_count: int
     # The newsroom (journalists and the editor) edits and deletes it.
     can_edit: bool
+
+
+class BriefDetail(BriefOut):
+    """A brief's page: its reactions too, as on a prono's (`PronoDetail`)."""
+
+    reactions: dict[str, int]
+    my_reactions: list[str]
+    reactors: dict[str, list[str]]
 
 
 class BriefList(BaseModel):

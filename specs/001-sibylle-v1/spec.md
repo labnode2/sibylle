@@ -115,7 +115,7 @@ La une s'ouvre sur le prono dont la clôture est la plus proche, puis déroule l
 
 1. **Given** plusieurs pronos ouverts, **When** Cami ouvre la une, **Then** le prono à la une est celui dont la clôture est la plus proche, suivi des blocs dans l'ordre prévu.
 2. **Given** un·e lecteur·rice, **When** il ou elle propose un prono, **Then** le prono attend une validation et les journalistes en sont informés ; validé, il est publié ; refusé, son auteur·rice en est informé·e.
-3. **Given** un prono, **When** Cami ajoute une réaction rapide, **Then** le compteur de cette réaction augmente pour tout le monde ; un second appui la retire.
+3. **Given** un prono, **When** Cami ajoute une réaction rapide, **Then** le compteur de cette réaction augmente pour tout le monde ; un second appui la retire. Elle peut aussi choisir n'importe quel autre emoji avec « Ajouter une réaction ».
 4. **Given** des rubriques créées par la rédaction, **When** Cami filtre par rubrique, **Then** elle ne voit que les pronos de cette rubrique.
 
 ---
@@ -403,8 +403,8 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 **La une**
 
 - **FR-080**: La une DOIT afficher, dans l'ordre : les articles (pronos ouverts et brèves) du plus récemment publié au plus ancien, le premier en titre principal, les pronos à désigner (pour les journalistes), les derniers résultats, le haut du classement, les jeux de la semaine, le mot de la rédaction en chef. Un prono quitte la une à sa clôture ; une brève n'a pas de fin et en sort quand de plus récents la repoussent.
-- **FR-082**: Les journalistes et la rédaction en chef DOIVENT pouvoir publier, modifier et supprimer une brève (court article) : une image, un titre, un sous-titre et un texte (seul le titre est obligatoire), et une présentation parmi trois (image en tête, image à côté, image en fond). Les lecteur·rices les lisent sur la une et dans « Articles » (l'ancien onglet « Pronos »), qui les range sous le filtre « Brèves ». Chaque brève a sa discussion, exactement comme un prono (FR-140 à FR-143), ouverte dès sa publication : messages, « J'aime », tags et leurs notifications (`mention`, `discussion`), qui mènent à la brève ; supprimer une brève efface sa discussion.
-- **FR-081**: Chaque membre DOIT pouvoir réagir à un prono avec un jeu fixe de réactions rapides, et en discuter (FR-140 à FR-143).
+- **FR-082**: Les journalistes et la rédaction en chef DOIVENT pouvoir publier, modifier et supprimer une brève (court article) : une image, un titre, un sous-titre et un texte (seul le titre est obligatoire), et une présentation parmi trois (image en tête, image à côté, image en fond). Les lecteur·rices les lisent sur la une et dans « Articles » (l'ancien onglet « Pronos »), qui les range sous le filtre « Brèves ». Chaque brève a sa discussion et ses réactions, exactement comme un prono (FR-081, FR-140 à FR-143), ouvertes dès sa publication : messages, « J'aime », tags et leurs notifications (`mention`, `discussion`), qui mènent à la brève ; supprimer une brève efface sa discussion et ses réactions.
+- **FR-081**: Chaque membre DOIT pouvoir réagir à un prono avec n'importe quel emoji, une fois chacun, et en discuter (FR-140 à FR-143). Cinq réactions rapides sont toujours proposées en tête ; au plus vingt autres emojis différents par prono. Chacun peut voir qui a réagi avec chaque emoji (research.md J21).
 
 **Profil et collection**
 
@@ -505,7 +505,7 @@ Cami veut montrer sa carte de presse sur son blog. Sous sa carte, elle active «
 - Une correction de résultat peut rendre un solde négatif ; le membre ne peut plus miser tant qu'il l'est.
 - Pixel mystère : une fois un jeu terminé, le dessin suivant préparé par la rédaction démarre au premier 12:00 au moins 4 h plus tard (carte #93) ; quand tout le monde a trouvé, le dessin se termine aussitôt mais le suivant attend comme si tout le monde n'avait pas trouvé : 12:00 après la fin qu'avait le dessin, règle des 50 % comprise (carte #102).
 - Le catalogue de la collection (couleurs et cadres à acheter, boules à débloquer) et les prix en pièces sont définis par la plateforme et identiques pour toutes les rédactions ; les codes secrets aussi.
-- Le jeu fixe de réactions rapides est défini par la plateforme (cinq emoji en pixel art, fixes et animés, research.md J17).
+- Les cinq réactions rapides sont définies par la plateforme (🎰 💪 🙌 🤨 😬, research.md J21, d'après les emoji en pixel art de J17) ; tous les autres emojis sont permis.
 - Sans limite stricte de membres par organisation ; l'appli est conçue pour 10 à 50 membres et doit rester fluide jusqu'à 100.
 - L'appli est hébergée sur une machine à domicile, exposée par frp depuis un VPS qui porte le nom de domaine ; les coupures de courant ou de connexion à domicile sont acceptées pour un jeu sans enjeu.
 - Les e-mails partent par Brevo ; l'heure de référence est celle de Paris.

@@ -20,6 +20,7 @@ dependencies = [
     "python-multipart>=0.0.17",
     "httpx>=0.28",
     "PyJWT[crypto]>=2.10",
+    "emoji>=2.15",
 ]
 
 [project.scripts]

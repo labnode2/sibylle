@@ -77,7 +77,7 @@ async def test_a_cancelled_prono_is_deleted(
     hanging = [
         await cami.client.get(url(org.id, prono["id"], "messages")),
         await cami.client.post(url(org.id, prono["id"], "messages"), json={"body": "Encore ?"}),
-        await cami.client.put(url(org.id, prono["id"], "reactions/yes")),
+        await cami.client.put(url(org.id, prono["id"], "reactions/💪")),
         await cami.client.post(url(org.id, prono["id"], "reports"), json={"kind": "content"}),
         await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nul"), stake=1),
         await ines.client.post(url(org.id, prono["id"], "cancel"), json={}),

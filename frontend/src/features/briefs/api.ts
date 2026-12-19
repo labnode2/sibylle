@@ -6,6 +6,8 @@ import type { components } from '../../api/schema';
 import { frontPageKey } from '../une/api';
 
 export type Brief = components['schemas']['BriefOut'];
+/** A brief's page: its reactions too. */
+export type BriefDetail = components['schemas']['BriefDetail'];
 export type BriefIn = components['schemas']['BriefIn'];
 export type BriefPatch = components['schemas']['BriefPatch'];
 export type BriefLayout = Brief['layout'];
@@ -53,14 +55,19 @@ export function useBrief(orgId: string, briefId: string) {
       void client.invalidateQueries({ queryKey: briefKey(orgId, briefId) });
     }
   });
-  // The discussion reloads itself; the brief only takes its new number of messages.
+  // The discussion reloads itself; the brief only takes its new number of messages. A
+  // reaction reads the brief again (who gave what depends on the reader).
   useTopic(`brief:${briefId}`, (event) => {
-    const count = event.data.message_count;
-    if (event.event.startsWith('message.') && typeof count === 'number') {
-      client.setQueryData<Brief>(briefKey(orgId, briefId), (brief) =>
-        brief ? { ...brief, message_count: count } : brief,
-      );
+    if (event.event.startsWith('message.')) {
+      const count = event.data.message_count;
+      if (typeof count === 'number') {
+        client.setQueryData<BriefDetail>(briefKey(orgId, briefId), (brief) =>
+          brief ? { ...brief, message_count: count } : brief,
+        );
+      }
+      return;
     }
+    void client.invalidateQueries({ queryKey: briefKey(orgId, briefId) });
   });
   return useQuery({
     queryKey: briefKey(orgId, briefId),
@@ -125,5 +132,21 @@ export function useDeleteBrief(orgId: string, briefId: string) {
       refresh();
     },
     meta: { success: 'briefs:toast.deleted' },
+  });
+}
+
+/** Adds (`on`) or takes back one's reaction under a brief, any emoji (research.md J21). */
+export function useBriefReact(orgId: string, briefId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ emoji, on }: { emoji: string; on: boolean }) => {
+      const params = { path: { org_id: orgId, brief_id: briefId, emoji } };
+      await unwrap(
+        on
+          ? api.PUT('/api/orgs/{org_id}/briefs/{brief_id}/reactions/{emoji}', { params })
+          : api.DELETE('/api/orgs/{org_id}/briefs/{brief_id}/reactions/{emoji}', { params }),
+      );
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: briefKey(orgId, briefId) }),
   });
 }

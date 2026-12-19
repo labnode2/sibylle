@@ -1,6 +1,7 @@
 // A brief's page: the brief in its presentation, its whole text, when it was published, and for
 // the newsroom « Modifier » and « Supprimer la brève » (after a confirmation, it leaves la une and
-// the list for everyone, its discussion with it). Beside it on a computer, under it on a phone,
+// the list for everyone, its discussion and reactions with it). Under it, its reactions, as under a
+// prono (any emoji, research.md J21). Beside it on a computer, under it on a phone,
 // its discussion, laid out as a prono's: messages, « J'aime », tags; opening the page reads its
 // notifications. The way back leads to the page that opened it: la une, or « Articles ».
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { useReadBrief } from '../notifications/api';
 import { useOrg } from '../orgs/api';
 import { Discussion } from '../pronos/Discussion';
 import pronoStyles from '../pronos/pronos.module.css';
+import { BriefReactions } from '../pronos/ReactionBar';
 import { useBrief, useDeleteBrief, type Brief } from './api';
 import { BriefStory } from './BriefStory';
 import styles from './briefs.module.css';
@@ -103,6 +105,7 @@ export function BriefPage() {
           >
             <p className={styles.pageMeta}>{t('published', { date: published })}</p>
           </BriefStory>
+          <BriefReactions orgId={orgId} briefId={data.id} />
           {data.can_edit && (
             <div className={pronoStyles.actions}>
               <ButtonLink variant="secondary" to={`/o/${orgId}/breves/${data.id}/modifier`}>

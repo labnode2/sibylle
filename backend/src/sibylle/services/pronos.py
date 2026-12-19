@@ -9,8 +9,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, and_, delete, func, or_, select, tuple_, update
-from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy import Select, and_, func, or_, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
@@ -24,7 +23,6 @@ from sibylle.db.models import (
     Prono,
     PronoEvent,
     PronoOption,
-    Reaction,
     Report,
     Section,
     Settlement,
@@ -39,7 +37,6 @@ from sibylle.domain.betting import (
     rebet_from,
     validate_prono,
 )
-from sibylle.domain.content import REACTION_KINDS
 from sibylle.domain.ledger import LedgerKind
 from sibylle.domain.lifecycle import (
     Event,
@@ -52,7 +49,7 @@ from sibylle.domain.lifecycle import (
 from sibylle.domain.permissions import Action, can
 from sibylle.domain.seasons import PARIS
 from sibylle.realtime import bus
-from sibylle.services import notifications
+from sibylle.services import notifications, reactions
 from sibylle.services.orgs import public_member
 
 HIDDEN_STATES = (State.PROPOSED.value, State.REJECTED.value)
@@ -379,43 +376,14 @@ async def delete_prono(session: AsyncSession, member: Membership, prono_id: uuid
     )
 
 
-async def reaction_counts(session: AsyncSession, prono_id: uuid.UUID) -> dict[str, int]:
-    rows = await session.execute(
-        select(Reaction.kind, func.count())
-        .where(Reaction.prono_id == prono_id)
-        .group_by(Reaction.kind)
-    )
-    counts = {kind: int(count) for kind, count in rows}
-    return {kind: counts[kind] for kind in REACTION_KINDS if kind in counts}
-
-
 async def react(
-    session: AsyncSession, member: Membership, prono_id: uuid.UUID, kind: str, *, on: bool
+    session: AsyncSession, member: Membership, prono_id: uuid.UUID, emoji: str, *, on: bool
 ) -> None:
-    """Adds (`on`) or takes back a quick reaction; doing it twice changes nothing."""
-    prono = await get_prono(session, member, prono_id)
+    """Adds (`on`) or takes back a reaction under a published prono (services.reactions)."""
+    prono = await get_prono(session, member, prono_id, lock=on)
     if prono.state in HIDDEN_STATES:
         raise AppError("invalid_state")
-    if on:
-        await session.execute(
-            insert(Reaction)
-            .values(prono_id=prono.id, membership_id=member.id, kind=kind, created_at=clock.now())
-            .on_conflict_do_nothing()
-        )
-    else:
-        await session.execute(
-            delete(Reaction).where(
-                Reaction.prono_id == prono.id,
-                Reaction.membership_id == member.id,
-                Reaction.kind == kind,
-            )
-        )
-    await bus.publish(
-        session,
-        "reaction.changed",
-        {"prono_id": str(prono.id), "reactions": await reaction_counts(session, prono.id)},
-        topics=[f"prono:{prono.id}"],
-    )
+    await reactions.react(session, member, prono, emoji, on=on)
 
 
 def _may_write(member: Membership, prono: Prono) -> bool:
@@ -825,15 +793,6 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
         if mine is not None and prono.state == State.OPEN
         else None
     )
-    mine_reacted = set(
-        (
-            await session.scalars(
-                select(Reaction.kind).where(
-                    Reaction.prono_id == prono.id, Reaction.membership_id == member.id
-                )
-            )
-        ).all()
-    )
     events = (
         await session.scalars(
             select(PronoEvent)
@@ -867,8 +826,7 @@ async def detail(session: AsyncSession, member: Membership, prono: Prono) -> dic
         "can_edit": editable,
         "can_delete": may_delete(member, prono),
         "locked_fields": list(locked_fields(prono.state, prono.bet_count)) if editable else [],
-        "reactions": await reaction_counts(session, prono.id),
-        "my_reactions": [kind for kind in REACTION_KINDS if kind in mine_reacted],
+        **await reactions.view(session, member, prono),
         "rejected_reason": prono.rejected_reason,
         # The member's own reports on this prono, and what became of them.
         "my_reports": (
