@@ -108,14 +108,19 @@ async def _newsroom(session: AsyncSession, org: Organisation, member: Membership
                 "kind": entry.kind,
                 "amount": entry.amount,
                 "week_start": entry.week_start,
+                # The season whose end converted the gold laurels.
+                "season": {"year": year, "name": name} if year is not None else None,
                 "gold": entry.gold,
                 "item_key": entry.item_key,
                 "prono_id": entry.prono_id,
                 "laurel_kind": entry.laurel_kind,
                 "created_at": entry.created_at,
             }
-            for entry in await session.scalars(
-                select(CoinEntry).where(CoinEntry.membership_id == member.id).order_by(CoinEntry.id)
+            for entry, year, name in await session.execute(
+                select(CoinEntry, Season.year, Season.name)
+                .outerjoin(Season, Season.id == CoinEntry.season_id)
+                .where(CoinEntry.membership_id == member.id)
+                .order_by(CoinEntry.id)
             )
         ],
         "collection": [

@@ -60,7 +60,7 @@ Enveloppe commune : `{"type": "event", "topic": "<sujet>", "event": "<nom>", "at
 | `games.pixel.finished` | `org` | `{puzzle_id, word}` |
 | `games.pixel.edited` | `org` | `{puzzle_id}` : l'auteur·rice a changé la description du dessin en cours ; le client recharge les jeux |
 | `games.schedule.changed` | `org` | `{week_start, games}` : la rédaction en chef a changé les jeux de la semaine en cours ; le client recharge les jeux |
-| `season.closed` | `org` | `{season: {year, name}}` ; le client recharge profil, collection et classements |
+| `season.closed` | `org` | `{season: {year, name}}` ; le client recharge profil, collection, classements et compteurs, et montre la fenêtre de fin de saison |
 
 ## Bus interne
 

@@ -142,9 +142,13 @@ décrites dans `specs/002-keycloak-auth/contracts/auth.md`, qui remplace ici `PO
 | POST | `/orgs/{org}/catalog/{item}/purchase` | Membre | `{price?}` (le prix affiché) → `201 {owned_item, coins}` ; payé en pièces, au prix de la semaine ; `insufficient_coins` ; `409 price_changed` si `price` n'est plus le prix de la semaine |
 | GET | `/orgs/{org}/coins/weekly` | Membre | → `WeeklyCoins` ou `null` : la dernière conversion pas encore annoncée (montant > 0) |
 | POST | `/orgs/{org}/coins/weekly/seen` | Membre | `{week_start}` → `204` ; la fenêtre ne revient plus pour cette semaine ni les précédentes |
+| GET | `/orgs/{org}/coins/season` | Membre | → `SeasonCoins` ou `null` : la dernière fin de saison pas encore annoncée au membre |
+| POST | `/orgs/{org}/coins/season/seen` | Membre | `{year, name}` → `204` ; la fenêtre ne revient plus pour cette saison ni les précédentes ; `422` pour une saison inconnue ou pas finie |
 | POST | `/orgs/{org}/secret-codes/redeem` | Membre | `{code}` → `201 {item}` ; limité en débit |
 
 `WeeklyCoins` = `{week_start, gold, amount}` : le lundi de la conversion, les lauriers en or de ce moment-là et les pièces reçues.
+
+`SeasonCoins` = `{season: {year, name}, gold, amount, trophy: {rank, podium, players} | null}` : la saison finie, ses lauriers en or (ceux du trophée) et les pièces qu'ils sont devenus ; `trophy` pour qui a joué dans la saison, avec son rang et le nombre de membres qui ont reçu une boule.
 
 ## Jeux de la semaine
 

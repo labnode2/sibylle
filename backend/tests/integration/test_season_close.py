@@ -1,16 +1,19 @@
 import asyncio
+import importlib.util
 import uuid
 from datetime import datetime, timedelta
+from types import ModuleType
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import func, select, update
-from tests.conftest import MakeMember, MakeOrg, MakePerson, Person
+from sqlalchemy import and_, func, select, text, update
+from tests.conftest import ClientFor, MakeMember, MakeOrg, MakePerson, Person
 from tests.contract.helpers import waiting_on_a_lock
 from tests.contract.test_pronos import place, publish
 from tests.contract.test_results import option, url
 
 from sibylle import clock
+from sibylle.db.migrate import MIGRATIONS
 from sibylle.db.models import (
     CoinEntry,
     LedgerEntry,
@@ -20,6 +23,7 @@ from sibylle.db.models import (
     Trophy,
 )
 from sibylle.db.session import transaction
+from sibylle.domain.coins import CoinKind
 from sibylle.domain.ledger import adjustment
 from sibylle.services import coins, ledger
 from sibylle.services.ledger import check_caches
@@ -66,7 +70,9 @@ async def counters(org_id: uuid.UUID) -> dict[str, tuple[int, int]]:
         return {pseudo: (balance, score) for pseudo, balance, score in rows}
 
 
-async def count(model: type[LedgerEntry] | type[Trophy] | type[SeasonClosure]) -> int:
+async def count(
+    model: type[LedgerEntry] | type[Trophy] | type[SeasonClosure] | type[CoinEntry],
+) -> int:
     async with transaction() as session:
         return int(await session.scalar(select(func.count()).select_from(model)) or 0)
 
@@ -131,6 +137,16 @@ async def test_the_end_of_the_season(
             )
         ).all()
     assert list(resets) == [-51, 1, 10, 20]  # Cami, Léo, Manon, Paul; Hugo and Zoé had 100
+    # The gold laurels became as many coins, for those who did not play too.
+    assert {name: coins for name, (_, _, coins) in (await wallet(org.id)).items()} == {
+        "Hugo": 100,
+        "Cami": 151,
+        "Léo": 99,
+        "Manon": 90,
+        "Paul": 80,
+        "Zoé": 100,
+    }
+    await caches_match(org.id)
 
     # The newsroom was created in November: earlier seasons are not closed for it.
     async with transaction() as session:
@@ -144,9 +160,17 @@ async def test_the_end_of_the_season(
     assert [tuple(row) for row in closed] == [(2026, "autumn")]
 
     # A second run, or two at once after a restart, pays nothing twice.
-    entries, closures = await count(LedgerEntry), await count(SeasonClosure)
+    entries, closures, coin_entries = (
+        await count(LedgerEntry),
+        await count(SeasonClosure),
+        await count(CoinEntry),
+    )
     assert await asyncio.gather(close_finished_seasons(), close_finished_seasons()) == [0, 0]
-    assert (await count(LedgerEntry), await count(SeasonClosure)) == (entries, closures)
+    assert (await count(LedgerEntry), await count(SeasonClosure), await count(CoinEntry)) == (
+        entries,
+        closures,
+        coin_entries,
+    )
     assert await count(Trophy) == 4
 
 
@@ -220,7 +244,8 @@ async def test_the_season_closes_without_waiting_for_its_results(
     assert await close_finished_seasons() == 1
     # The stakes in play count as if given back.
     assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True), "Léo": (100, 1, True)}
-    assert await wallet(org.id) == {name: (100, 0, 0) for name in ("Hugo", "Cami", "Léo")}
+    # Those gold laurels became as many coins.
+    assert await wallet(org.id) == {name: (100, 0, 100) for name in ("Hugo", "Cami", "Léo")}
     me = (await cami.client.get(f"/api/orgs/{org.id}")).json()["my_membership"]
     assert (me["balance"], me["gold"]) == (100, 100)
     pending = (await cami.client.get(url(org.id, autumn["id"]))).json()["my_bet"]
@@ -241,9 +266,9 @@ async def test_the_season_closes_without_waiting_for_its_results(
     await resolve(hugo, org.id, autumn, "Nice")
     # Cami's gain, 20 of base and the pot of 20, comes in coins: her laurels and score stay.
     assert await wallet(org.id) == {
-        "Hugo": (100, 0, 0),
-        "Cami": (100 - 5 + 7, 0, 40),
-        "Léo": (100, 0, 0),
+        "Hugo": (100, 0, 100),
+        "Cami": (100 - 5 + 7, 0, 100 + 40),
+        "Léo": (100, 0, 100),
     }
     detail = (await cami.client.get(url(org.id, autumn["id"]))).json()
     assert (detail["my_bet"]["outcome"], detail["my_bet"]["payout"]) == ("won", 40)
@@ -311,7 +336,7 @@ async def test_an_open_ended_prono_pays_in_coins_after_its_season(
     fake_clock.set(WINTER_2026)
     assert await close_finished_seasons() == 1
     assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True)}
-    assert (await wallet(org.id))["Cami"] == (100, 0, 0)
+    assert (await wallet(org.id))["Cami"] == (100, 0, 100)
     async with transaction() as session:
         assert await coins.in_play(session, [cami.member.id]) == {}
 
@@ -319,7 +344,7 @@ async def test_an_open_ended_prono_pays_in_coins_after_its_season(
         url(org.id, prono["id"], "resolve"), json={"result_date": day}
     )
     assert resolved.status_code == 200, resolved.text
-    assert (await wallet(org.id))["Cami"] == (100, 0, 20 + 10)
+    assert (await wallet(org.id))["Cami"] == (100, 0, 100 + 20 + 10)
     await caches_match(org.id)
 
 
@@ -348,24 +373,31 @@ async def test_a_correction_after_the_closure_moves_coins_only(
     fake_clock.set(WINTER_2026)
     assert await close_finished_seasons() == 1
     assert await trophies((2026, "autumn")) == {"Cami": (130, 1, True), "Léo": (90, 2, True)}
-    assert await wallet(org.id) == {name: (100, 0, 0) for name in ("Hugo", "Cami", "Léo")}
+    # The gold laurels became as many coins; Cami spends 100 of hers.
+    assert await wallet(org.id) == {
+        "Hugo": (100, 0, 100),
+        "Cami": (100, 0, 130),
+        "Léo": (100, 0, 90),
+    }
+    async with transaction() as session:
+        await coins.append(session, cami.member.id, CoinKind.PURCHASE, -100, item_key="color-1")
 
     monaco = {"correct_option_ids": [option(prono, "Monaco")]}
     corrected = await hugo.client.post(url(org.id, prono["id"], "correct"), json=monaco)
     assert corrected.status_code == 200, corrected.text
-    # Cami had no coins to give back; Léo's 40 come in coins.
+    # Cami gives back the 30 coins she has left of her 40; Léo's 40 come in coins.
     assert await wallet(org.id) == {
-        "Hugo": (100, 0, 0),
+        "Hugo": (100, 0, 100),
         "Cami": (100, 0, 0),
-        "Léo": (100, 0, 40),
+        "Léo": (100, 0, 90 + 40),
     }
     nice = {"correct_option_ids": [option(prono, "Nice")]}
     corrected = await hugo.client.post(url(org.id, prono["id"], "correct"), json=nice)
     assert corrected.status_code == 200, corrected.text
     assert await wallet(org.id) == {
-        "Hugo": (100, 0, 0),
+        "Hugo": (100, 0, 100),
         "Cami": (100, 0, 40),
-        "Léo": (100, 0, 0),
+        "Léo": (100, 0, 90),
     }
     assert await trophies((2026, "autumn")) == {"Cami": (130, 1, True), "Léo": (90, 2, True)}
     await caches_match(org.id)
@@ -387,7 +419,8 @@ async def test_a_cancellation_after_the_closure_gives_the_stakes_back_in_coins(
         url(org.id, prono["id"], "cancel"), json={"reason": "Match reporté"}
     )
     assert cancelled.status_code == 200, cancelled.text
-    assert (await wallet(org.id))["Cami"] == (100, 0, 10)
+    # Her 100 gold laurels at the end of autumn, then her stake given back.
+    assert (await wallet(org.id))["Cami"] == (100, 0, 100 + 10)
     mine = (await cami.client.get(url(org.id, prono["id"]))).json()["my_bet"]
     assert (mine["outcome"], mine["in_coins"]) == ("refunded", True)
     await caches_match(org.id)
@@ -417,6 +450,11 @@ async def test_seasons_over_close_one_after_the_other(
     assert [tuple(row) for row in closed] == [(2026, "autumn"), (2026, "winter")]
     assert await trophies((2026, "autumn")) == {"Cami": (100, 1, True)}
     assert set((await counters(org.id)).values()) == {(100, 0)}
+    # Each season's end converted its gold laurels: 100 in autumn, 100 again in winter.
+    assert {name: coins for name, (_, _, coins) in (await wallet(org.id)).items()} == {
+        "Hugo": 200,
+        "Cami": 200,
+    }
     await caches_match(org.id)
 
 
@@ -448,3 +486,189 @@ async def test_a_settlement_at_the_moment_of_closing_does_not_deadlock(
             .with_for_update()
         )
     assert await closing == 1
+
+
+async def test_the_end_of_the_season_is_told_once(
+    make_org: MakeOrg, person: MakePerson, client_for: ClientFor, fake_clock: clock.FakeClock
+) -> None:
+    """The pop-up of the season's end: the trophy and its rank for those who played, the gold
+    laurels and the coins they became for everyone, until the member says it was seen."""
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org(early_bird_pct=0)
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    prono = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 19, 18, tzinfo=PARIS).isoformat(),
+    )
+    await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=10)
+    await place(leo.client, str(org.id), prono["id"], option_id=option(prono, "Monaco"), stake=10)
+    fake_clock.set(datetime(2026, 12, 20, 12, tzinfo=PARIS))
+    await advance_pronos()
+    await resolve(hugo, org.id, prono, "Nice")
+    news = f"/api/orgs/{org.id}/coins/season"
+    assert (await cami.client.get(news)).json() is None
+
+    fake_clock.set(WINTER_2026)
+    assert await close_finished_seasons() == 1
+    autumn = {"year": 2026, "name": "autumn"}
+    assert (await cami.client.get(news)).json() == {
+        "season": autumn,
+        "gold": 130,
+        "amount": 130,
+        "trophy": {"rank": 1, "podium": True, "players": 2},
+    }
+    assert (await leo.client.get(news)).json() == {
+        "season": autumn,
+        "gold": 90,
+        "amount": 90,
+        "trophy": {"rank": 2, "podium": True, "players": 2},
+    }
+    # Hugo did not play: no trophy, his laurels became coins all the same.
+    assert (await hugo.client.get(news)).json() == {
+        "season": autumn,
+        "gold": 100,
+        "amount": 100,
+        "trophy": None,
+    }
+
+    # The data export says which season's end converted the laurels.
+    [newsroom] = (await cami.client.get("/api/me/export")).json()["newsrooms"]
+    assert [(e["kind"], e["amount"], e["season"]) for e in newsroom["coins"]] == [
+        ("season", 130, autumn)
+    ]
+
+    # A season not over, or unknown, cannot be marked as seen.
+    for season in ({"year": 2026, "name": "winter"}, {"year": 1990, "name": "spring"}):
+        refused = await cami.client.post(f"{news}/seen", json=season)
+        assert refused.status_code == 422, refused.text
+    seen = await cami.client.post(f"{news}/seen", json=autumn)
+    assert seen.status_code == 204, seen.text
+    assert (await cami.client.get(news)).json() is None
+    # Seen by Cami only.
+    assert (await leo.client.get(news)).json()["season"] == autumn
+
+    # The next season's end is news again; marking an older one as seen changes nothing.
+    fake_clock.set(SPRING_2027)
+    assert await close_finished_seasons() == 1
+    # Their sessions ran out over the winter: they sign in again.
+    cami.client, leo.client = await client_for(cami.account), await client_for(leo.account)
+    winter = {"year": 2026, "name": "winter"}
+    assert (await cami.client.get(news)).json() == {
+        "season": winter,
+        "gold": 100,
+        "amount": 100,
+        "trophy": None,
+    }
+    assert (await cami.client.post(f"{news}/seen", json=autumn)).status_code == 204
+    assert (await cami.client.get(news)).json()["season"] == winter
+    # Léo, who never closed the autumn's pop-up, is told of the latest end only.
+    assert (await leo.client.get(news)).json()["season"] == winter
+    assert (await leo.client.post(f"{news}/seen", json=winter)).status_code == 204
+    assert (await leo.client.get(news)).json() is None
+
+
+def _load_revision(name: str) -> ModuleType:
+    """A migration's module: their names start with a digit, out of reach of `import`."""
+    path = MIGRATIONS / "versions" / name
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+async def test_the_migration_converts_the_seasons_closed_before_it(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    """Revision 0051 converts the seasons that the code before it closed, which engraved the
+    trophies and reset the balances without coins: it writes what a closure writes now, the
+    stakes still in play included, and nothing for a member who left their data behind."""
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org(early_bird_pct=0)
+    hugo = await person(org, "journalist", "Hugo")
+    cami, leo, manon, paul = [
+        await person(org, "reader", n) for n in ("Cami", "Léo", "Manon", "Paul")
+    ]
+    settled = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 19, 18, tzinfo=PARIS).isoformat(),
+    )
+    waiting = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 23, 12, tzinfo=PARIS).isoformat(),
+    )
+    await place(
+        cami.client, str(org.id), settled["id"], option_id=option(settled, "Nice"), stake=10
+    )
+    await place(
+        leo.client, str(org.id), settled["id"], option_id=option(settled, "Monaco"), stake=10
+    )
+    await place(
+        manon.client, str(org.id), waiting["id"], option_id=option(waiting, "Nul"), stake=25
+    )
+    await place(paul.client, str(org.id), waiting["id"], option_id=option(waiting, "Nice"), stake=5)
+    fake_clock.set(datetime(2026, 12, 20, 12, tzinfo=PARIS))
+    await advance_pronos()
+    await resolve(hugo, org.id, settled, "Nice")
+    # Léo leaves, Paul's data is erased: one keeps his balance, the other has nobody to give it to.
+    async with transaction() as session:
+        await session.execute(
+            update(Membership).where(Membership.id == leo.member.id).values(status="left")
+        )
+        await session.execute(
+            update(Membership).where(Membership.id == paul.member.id).values(status="anonymized")
+        )
+
+    fake_clock.set(WINTER_2026)
+    assert await close_finished_seasons() == 1
+
+    async def converted() -> dict[str, tuple[int, int | None, int | None]]:
+        """Pseudo → (coins, gold laurels converted, the season's coins)."""
+        async with transaction() as session:
+            rows = await session.execute(
+                select(Membership.pseudo, Membership.coins, CoinEntry.gold, CoinEntry.amount)
+                .outerjoin(
+                    CoinEntry,
+                    and_(
+                        CoinEntry.membership_id == Membership.id,
+                        CoinEntry.kind == CoinKind.SEASON.value,
+                    ),
+                )
+                .where(Membership.org_id == org.id)
+            )
+            return {pseudo: (coins, gold, amount) for pseudo, coins, gold, amount in rows}
+
+    closure = await converted()
+    assert closure == {
+        "Hugo": (100, 100, 100),
+        "Cami": (130, 130, 130),
+        "Léo": (90, 90, 90),
+        "Manon": (100, 100, 100),  # her stake still in play, as engraved on her trophy
+        "Paul": (0, None, None),
+    }
+
+    # The code before 0051: the same closure, without its coins (the only ones here; the table
+    # takes no DELETE). Winter goes on meanwhile.
+    async with transaction() as session:
+        await session.execute(text("TRUNCATE coin_entries"))
+        await session.execute(update(Membership).values(coins=0))
+    winter = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2027, 1, 10, 12, tzinfo=PARIS).isoformat(),
+    )
+    await place(cami.client, str(org.id), winter["id"], option_id=option(winter, "Nul"), stake=5)
+    async with transaction() as session:
+        await ledger.append(session, hugo.member.id, adjustment(7), reason="Cadeau")
+
+    revision = _load_revision("0051_season_end_coins.py")
+    async with transaction() as session:
+        await session.execute(text(revision.CONVERT_CLOSED))
+        await session.execute(text(revision.ADD_COINS))
+    assert await converted() == closure
+    await caches_match(org.id)

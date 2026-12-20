@@ -1043,6 +1043,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orgs/{org_id}/coins/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Season */
+        get: operations["get_season_api_orgs__org_id__coins_season_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orgs/{org_id}/coins/season/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Season Seen */
+        post: operations["season_seen_api_orgs__org_id__coins_season_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orgs/{org_id}/games": {
         parameters: {
             query?: never;
@@ -3447,6 +3481,31 @@ export interface components {
             score: number;
             /** Rank */
             rank: number;
+        };
+        /**
+         * SeasonCoins
+         * @description A season's end: the gold laurels it ended with (engraved on the trophy when the member
+         *     played) and the coins they became; everyone then started again from the starting balance.
+         */
+        SeasonCoins: {
+            season: components["schemas"]["SeasonRef"];
+            /** Gold */
+            gold: number;
+            /** Amount */
+            amount: number;
+            trophy: components["schemas"]["SeasonEndTrophy"] | null;
+        };
+        /**
+         * SeasonEndTrophy
+         * @description The trophy of a season's end: its rank, ties sharing it, and how many got one.
+         */
+        SeasonEndTrophy: {
+            /** Rank */
+            rank: number;
+            /** Podium */
+            podium: boolean;
+            /** Players */
+            players: number;
         };
         /** SeasonOut */
         SeasonOut: {
@@ -6458,6 +6517,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WeeklySeenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_season_api_orgs__org_id__coins_season_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonCoins"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    season_seen_api_orgs__org_id__coins_season_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonRef"];
             };
         };
         responses: {

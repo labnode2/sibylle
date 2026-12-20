@@ -1,13 +1,14 @@
-"""Closing a newsroom's season: trophies engraved with the gold laurels, back to the starting
-balance.
+"""Closing a newsroom's season: trophies engraved with the gold laurels, those laurels turned into
+as many coins, back to the starting balance.
 
 A season closes as soon as it is over, whatever its pronos still wait for: from then on its laurels
-no longer move. The stakes still in play count in the gold laurels engraved, as if given back,
-and everyone starts the next season from the starting balance. A bet of the season settled later
-pays in coins (`bets.in_coins`, results.py): its gain, its stake given back by a cancellation, or
-what a correction takes back. The laurels of a bet settled before the closure go to the season it
-was placed in (ledger.append), so that what is played in the next season meanwhile stays out of
-the trophy and out of the reset.
+no longer move. The stakes still in play count in the gold laurels engraved, as if given back;
+each member's gold laurels become as many coins (`coin_entries` of kind `season`, a pop-up tells
+them once: coins.season_news), and everyone starts the next season from the starting balance. A
+bet of the season settled later pays in coins (`bets.in_coins`, results.py): its gain, its stake
+given back by a cancellation, or what a correction takes back. The laurels of a bet settled
+before the closure go to the season it was placed in (ledger.append), so that what is played in
+the next season meanwhile stays out of the trophy and out of the reset.
 
 A closure is one transaction that starts by writing its `season_closures` row: a second run (two
 workers, a restart) stops at that row and pays nothing twice.
@@ -24,6 +25,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 from sibylle import clock
 from sibylle.db.models import (
     Bet,
+    CoinEntry,
     LedgerEntry,
     Membership,
     Organisation,
@@ -31,6 +33,7 @@ from sibylle.db.models import (
     SeasonClosure,
     Trophy,
 )
+from sibylle.domain.coins import CoinKind, season_amount
 from sibylle.domain.leaderboard import on_podium, rank
 from sibylle.domain.ledger import season_reset
 from sibylle.domain.seasons import next_season, season_bounds, season_of
@@ -200,6 +203,23 @@ async def close(session: AsyncSession, org_id: uuid.UUID, season_id: int) -> boo
                 podium=on_podium(standing.rank),
             )
         )
+    # Those gold laurels become as many coins, for everyone who keeps a balance and had laurels by
+    # the end of the season, whether they played or not, as on Mondays.
+    for member in members:
+        if member.status not in _KEEPING or member.id not in green:
+            continue
+        amount = season_amount(gold[member.id])
+        session.add(
+            CoinEntry(
+                org_id=org_id,
+                membership_id=member.id,
+                kind=CoinKind.SEASON.value,
+                amount=amount,
+                gold=gold[member.id],
+                season_id=season_id,
+            )
+        )
+        member.coins += amount
 
     # Its laurels no longer move: the bets still waiting will pay in coins. Replaced bets too,
     # whose stake a cancellation gives back.

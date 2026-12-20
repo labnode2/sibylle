@@ -960,6 +960,24 @@ class SeasonRef(BaseModel):
     name: Literal["spring", "summer", "autumn", "winter"]
 
 
+class SeasonEndTrophy(BaseModel):
+    """The trophy of a season's end: its rank, ties sharing it, and how many got one."""
+
+    rank: int
+    podium: bool
+    players: int
+
+
+class SeasonCoins(BaseModel):
+    """A season's end: the gold laurels it ended with (engraved on the trophy when the member
+    played) and the coins they became; everyone then started again from the starting balance."""
+
+    season: SeasonRef
+    gold: int
+    amount: int
+    trophy: SeasonEndTrophy | None
+
+
 class WheelPlaque(BaseModel):
     """A gold plaque of the Scoop: its number in the newsroom and its day. `id`: its spin's, which
     the press card's showcase refers to."""

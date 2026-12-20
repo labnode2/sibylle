@@ -7,6 +7,7 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    SmallInteger,
     Text,
     UniqueConstraint,
 )
@@ -20,19 +21,23 @@ _KINDS = ", ".join(f"'{kind.value}'" for kind in CoinKind)
 
 
 class CoinEntry(Base):
-    """One movement of coins: Monday's conversion, a purchase, la roue, or what a bet brings once
-    its season is closed. Append-only, like the ledger."""
+    """One movement of coins: Monday's conversion, a season's end, a purchase, la roue, or what a
+    bet brings once its season is closed. Append-only, like the ledger."""
 
     __tablename__ = "coin_entries"
     __table_args__ = (
         CheckConstraint(f"kind IN ({_KINDS})", name="kind"),
         CheckConstraint("(kind = 'weekly') = (week_start IS NOT NULL)", name="week_start"),
         CheckConstraint("kind <> 'weekly' OR amount >= 0", name="weekly_amount"),
+        CheckConstraint("(kind = 'season') = (season_id IS NOT NULL)", name="season_id"),
+        CheckConstraint("kind <> 'season' OR amount >= 0", name="season_amount"),
         CheckConstraint(
             "(kind IN ('prono', 'reversal')) = (settlement_id IS NOT NULL)", name="settlement"
         ),
         # One conversion per member and per week, even when the worker runs twice.
         UniqueConstraint("membership_id", "week_start"),
+        # One conversion per member and per season's end.
+        UniqueConstraint("membership_id", "season_id"),
         Index("ix_coin_entries_membership_id_id", "membership_id", "id"),
     )
 
@@ -42,9 +47,11 @@ class CoinEntry(Base):
     kind: Mapped[str] = mapped_column(Text)
     # Effect on the member's coins.
     amount: Mapped[int]
-    # The Monday of a conversion, and the gold laurels it converted.
+    # The Monday of a conversion, and the gold laurels it converted (a season's end's too).
     week_start: Mapped[date | None]
     gold: Mapped[int | None]
+    # The season whose end converted the gold laurels.
+    season_id: Mapped[int | None] = mapped_column(SmallInteger, ForeignKey("seasons.id"))
     # The catalog item of a purchase.
     item_key: Mapped[str | None] = mapped_column(Text)
     # A bet of a closed season (`prono`, or its `reversal`): the settlement that wrote it, and

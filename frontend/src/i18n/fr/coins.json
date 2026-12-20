@@ -6,5 +6,38 @@
   "total_one": "Tu as maintenant {{coins}} pièce à dépenser dans la collection.",
   "total_other": "Tu as maintenant {{coins}} pièces à dépenser dans la collection.",
   "spend": "Voir la collection",
-  "close": "Fermer"
+  "close": "Fermer",
+  "season": {
+    "kicker": "FIN DE LA SAISON · {{season}} {{year}}",
+    "names": {
+      "spring": "PRINTEMPS",
+      "summer": "ÉTÉ",
+      "autumn": "AUTOMNE",
+      "winter": "HIVER"
+    },
+    "of": {
+      "spring": "de printemps",
+      "summer": "d'été",
+      "autumn": "d'automne",
+      "winter": "d'hiver"
+    },
+    "starts": {
+      "spring": "Le printemps commence",
+      "summer": "L'été commence",
+      "autumn": "L'automne commence",
+      "winter": "L'hiver commence"
+    },
+    "played": "Félicitations pour ta saison !",
+    "watched": "La saison {{of}} est terminée",
+    "engraved_one": "Ta boule {{of}} grave tes {{gold}} laurier en or.",
+    "engraved_other": "Ta boule {{of}} grave tes {{gold}} lauriers en or.",
+    "rank_ordinal_one": "Tu termines à la {{count}}re place sur {{players}} !",
+    "rank_ordinal_other": "Tu termines à la {{count}}e place sur {{players}}.",
+    "noBall": "Pas de boule cette fois : elle se gagne en pariant au moins une fois dans la saison.",
+    "coins_one": "Tes lauriers en or deviennent {{amount}} pièce, à dépenser dans la collection.",
+    "coins_other": "Tes lauriers en or deviennent {{amount}} pièces, à dépenser dans la collection.",
+    "reset": "{{starts}} : tout le monde repart à {{balance}} lauriers verts. Bonne chance !",
+    "collection": "Voir ma collection",
+    "go": "C'est parti !"
+  }
 }

@@ -1,8 +1,8 @@
 // A newsroom's frame: loads it, then fills the shell's desktop slots (« Installer l'appli » in a
 // browser's tab, laurels and coins, my avatar and pseudo, which open my account's menu, the
-// newsroom's small card, « Tuto » on la une), and shows the good news of Monday's coins, then the
-// installed app's offer of notifications. When the editor deletes the newsroom, everyone on its
-// pages goes back home.
+// newsroom's small card, « Tuto » on la une), and shows the news of a season's end, the good news
+// of Monday's coins, then the installed app's offer of notifications. When the editor deletes the
+// newsroom, everyone on its pages goes back home.
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
@@ -11,7 +11,13 @@ import { ApiError } from '../api/client';
 import { useTopic } from '../api/realtime';
 import { deleteOrgKey, forgetOrg, useReports } from '../features/admin/api';
 import { useMe, useWelcomed } from '../features/auth/api';
-import { useWeeklyCoins, weeklyCoinsKey } from '../features/coins/api';
+import {
+  seasonCoinsKey,
+  useSeasonCoins,
+  useWeeklyCoins,
+  weeklyCoinsKey,
+} from '../features/coins/api';
+import { SeasonEndDialog } from '../features/coins/SeasonEndDialog';
 import { WeeklyCoinsDialog } from '../features/coins/WeeklyCoinsDialog';
 import { InstallButton } from '../features/install/InstallButton';
 import { unreadKey, useBubbleEvents, useUnread } from '../features/notifications/api';
@@ -28,10 +34,12 @@ import { AccountMenu } from './AccountMenu';
 import { AppShell } from './AppShell';
 
 /** A newsroom's pop-ups, one at a time: the welcome that explains the game until it is closed,
- *  then Monday's good news, then the installed app's offer to turn notifications on. */
+ *  then the news of a season's end (its trophy, its coins, back to the starting balance), then
+ *  Monday's good news, then the installed app's offer to turn notifications on. */
 function Dialogs({ org, coins }: { org: Org; coins: number }) {
   const me = useMe();
   const welcomed = useWelcomed();
+  const season = useSeasonCoins(org.id);
   const weekly = useWeeklyCoins(org.id);
   if (!me.data) return null;
   if (!me.data.welcomed) {
@@ -42,6 +50,10 @@ function Dialogs({ org, coins }: { org: Org; coins: number }) {
         onClose={() => welcomed.mutate()}
       />
     );
+  }
+  if (season.isPending) return null;
+  if (season.data) {
+    return <SeasonEndDialog orgId={org.id} startingBalance={org.starting_balance} />;
   }
   return (
     <>
@@ -64,6 +76,12 @@ export function OrgLayout() {
     // the news it carried (a new prono, a result to designate).
     if (event.event === 'prono.state_changed' || event.event === 'prono.resolved') {
       void client.invalidateQueries({ queryKey: unreadKey(orgId) });
+    }
+    // The season closes while the app is open: the counters start again from the starting
+    // balance, the coins grow, and the news of its end shows.
+    if (event.event === 'season.closed') {
+      void client.invalidateQueries({ queryKey: orgKey(orgId) });
+      void client.invalidateQueries({ queryKey: seasonCoinsKey(orgId) });
     }
     if (event.event !== 'org.deleted') return;
     const title = client.getQueryData<Org>(orgKey(orgId))?.title;

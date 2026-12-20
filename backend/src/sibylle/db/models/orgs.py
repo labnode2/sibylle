@@ -2,7 +2,15 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -108,6 +116,9 @@ class Membership(Base):
     # Cache of coin_entries, and the last Monday whose conversion the member was told about.
     coins: Mapped[int] = mapped_column(default=0, server_default="0")
     coins_seen_week: Mapped[date | None]
+    # The last season whose end (trophy, coins, back to the starting balance) the member was told
+    # about.
+    season_seen_id: Mapped[int | None] = mapped_column(SmallInteger, ForeignKey("seasons.id"))
     # La roue de la fortune (domain/wheel.py): the spins kept for later, besides the day's free
     # one, and the Wordle wins still to pay twice.
     wheel_spins: Mapped[int] = mapped_column(default=0, server_default="0")

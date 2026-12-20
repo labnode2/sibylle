@@ -1,7 +1,8 @@
 // Quickstart V5: the rankings (gold laurels all time, pronos won over the month, the season or all
 // time), a live refresh after a result, and the end of the autumn season (simulated clock on
-// 21 December 2026 at 00:00:30, Paris time). The simulated clock starts on a fixed day of that
-// autumn, whatever the real date: run from 14 December on, its jumps left the autumn too early.
+// 21 December 2026 at 00:00:30, Paris time), with its news: the ball, the coins, back to 100.
+// The simulated clock starts on a fixed day of that autumn, whatever the real date: run from
+// 14 December on, its jumps left the autumn too early.
 import { expect, test, type Page } from '@playwright/test';
 
 import {
@@ -147,6 +148,22 @@ test('rankings, a live refresh and the end of the season', async ({ browser }, t
   // Run again (a restarted worker): nothing is paid twice.
   expect(sibylle('seasons', 'close', '--org', orgId)).toContain('close_finished_seasons: 0');
 
+  // The news of the season's end shows at once on the open pages: the ball and its rank, the gold
+  // laurels turned into as many coins, and everyone back to the starting balance.
+  const news = cami.getByRole('dialog', { name: 'Félicitations pour ta saison\u00a0!' });
+  await expect(news).toBeVisible();
+  await expect(news).toContainText('FIN DE LA SAISON · AUTOMNE 2026');
+  await expect(news).toContainText('Tu termines à la 1re place sur 2');
+  await expect(news).toContainText('Tes lauriers en or deviennent 134 pièces');
+  await expect(news).toContainText("L'hiver commence\u00a0: tout le monde repart à 100 lauriers");
+  await news.getByRole('button', { name: "C'est parti\u00a0!" }).click();
+  await expect(news).toBeHidden();
+  const his = leo.getByRole('dialog', { name: 'Félicitations pour ta saison\u00a0!' });
+  await expect(his).toContainText('Tu termines à la 2e place sur 2.');
+  await expect(his).toContainText('Tes lauriers en or deviennent 114 pièces');
+  await his.getByRole('button', { name: "C'est parti\u00a0!" }).click();
+  await expect(his).toBeHidden();
+
   await expect(cami.getByText(/^SAISON D'HIVER 2026 · JUSQU'AU 20 MARS$/)).toBeVisible();
   await expect.poll(() => board(cami)).toEqual(['1 Cami (toi) 100', '1 Inès 100', '1 Léo 100']);
   expect(await laurels(cami, orgId)).toEqual([100, 0]);
@@ -166,4 +183,15 @@ test('rankings, a live refresh and the end of the season', async ({ browser }, t
   await expect(cami.getByText('AUTOMNE 2026 · 134 LAURIERS EN OR · 1E')).toBeAttached();
   await leo.goto(`/o/${orgId}/profil`);
   await expect(leo.getByText('AUTOMNE 2026 · 114 LAURIERS EN OR · 2E')).toBeAttached();
+  // Seen once: the news does not come back.
+  await expect(cami.getByRole('dialog')).toHaveCount(0);
+
+  // Inès did not play: no ball, her laurels became coins all the same.
+  await ines.goto(`/o/${orgId}`);
+  const hers = ines.getByRole('dialog', { name: "La saison d'automne est terminée" });
+  await expect(hers).toContainText('Pas de boule cette fois');
+  await expect(hers).toContainText('Tes lauriers en or deviennent 100 pièces');
+  await hers.getByRole('link', { name: 'Voir la collection' }).click();
+  await expect(ines.getByRole('heading', { name: 'La collection' })).toBeVisible();
+  await expect(ines.getByRole('dialog')).toHaveCount(0);
 });

@@ -1,3 +1,5 @@
+from itertools import groupby
+
 import pytest
 from sqlalchemy import select
 
@@ -65,13 +67,25 @@ async def test_the_demo_has_a_prono_in_every_state(db: None) -> None:
             .where(Membership.org_id == org.id, LedgerEntry.kind == "season_reset")
         )
         assert dict(resets.all()) == {"Inès": 10, "Cami": 15}
-        # This week's conversion is done, once: every member's coins are their gold laurels.
+        # The end of the previous season and this week's conversion, once each: every member's
+        # coins are their gold laurels of then and of now.
         conversions = (
             await session.execute(
-                select(Membership.coins, CoinEntry.amount, CoinEntry.gold)
+                select(
+                    Membership.id,
+                    Membership.coins,
+                    CoinEntry.kind,
+                    CoinEntry.amount,
+                    CoinEntry.gold,
+                )
                 .join(CoinEntry, CoinEntry.membership_id == Membership.id)
                 .where(Membership.org_id == org.id)
+                .order_by(Membership.id, CoinEntry.kind)
             )
         ).all()
-        assert len(conversions) == 5
-        assert all(coins == amount == max(gold, 0) for coins, amount, gold in conversions)
+        assert len(conversions) == 10
+        assert all(amount == max(gold, 0) for _, _, _, amount, gold in conversions)
+        for _, entries in groupby(conversions, key=lambda row: row[0]):
+            rows = list(entries)
+            assert [kind for _, _, kind, _, _ in rows] == ["season", "weekly"]
+            assert rows[0][1] == sum(amount for _, _, _, amount, _ in rows)

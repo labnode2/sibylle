@@ -78,6 +78,7 @@ PK (`account_id`, `type`, `channel`) ; `type` ∈ `new_prono`, `closing_soon`, `
 | season_score | integer | cache du score de la saison en cours |
 | coins | integer | cache des pièces (somme de `coin_entries`), ≥ 0, défaut 0 |
 | coins_seen_week | date | dernier lundi dont la conversion a été annoncée, facultatif |
+| season_seen_id | smallint | FK `seasons` : dernière saison dont la fin (trophée, pièces, remise au solde) a été annoncée, facultatif |
 | card_public | boolean | carte de presse lisible sans compte à son adresse (US15) ; défaut faux ; remis à faux au départ de la rédaction |
 | card_token | text | jeton de l'adresse publique `/carte/<card_token>`, unique, tiré à la première mise en public puis gardé ; facultatif |
 | joined_at, charter_accepted_at, left_at | timestamptz | |
@@ -231,7 +232,7 @@ Aucune mise à jour ni suppression (droit `INSERT` seulement pour le rôle de l'
 
 ### season_closures
 
-PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que les trophées, les remises au solde et le passage en pièces des paris encore en attente (`bets.in_coins`), ce qui rend la clôture idempotente. La clôture n'attend aucun résultat : elle se fait dès la fin de la saison.
+PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que les trophées, la conversion des lauriers en or en pièces (`coin_entries` de type `season`), les remises au solde et le passage en pièces des paris encore en attente (`bets.in_coins`), ce qui rend la clôture idempotente. La clôture n'attend aucun résultat : elle se fait dès la fin de la saison.
 
 ### trophies (trophée)
 
@@ -253,16 +254,17 @@ PK (`org_id`, `season_id`), `closed_at`. Écrite dans la même transaction que l
 |---|---|---|
 | id | bigint | PK, identité |
 | org_id, membership_id | uuid | |
-| kind | text | `weekly` (conversion du lundi), `purchase` (achat), `wheel` (la roue), `prono` (ce que rapporte un pari d'une saison close), `reversal` (ce qu'une correction ou une annulation en reprend) |
-| amount | integer | effet sur les pièces (signé) : + lauriers en or pour `weekly` (≥ 0), − prix pour `purchase` |
+| kind | text | `weekly` (conversion du lundi), `season` (conversion de fin de saison), `purchase` (achat), `wheel` (la roue), `prono` (ce que rapporte un pari d'une saison close), `reversal` (ce qu'une correction ou une annulation en reprend) |
+| amount | integer | effet sur les pièces (signé) : + lauriers en or pour `weekly` et `season` (≥ 0), − prix pour `purchase` |
 | week_start | date | lundi de la conversion ; obligatoire pour `weekly`, vide sinon |
-| gold | integer | lauriers en or au moment de la conversion (`weekly`) |
+| season_id | smallint | FK `seasons` : la saison dont la fin a converti les lauriers ; obligatoire pour `season`, vide sinon |
+| gold | integer | lauriers en or convertis (`weekly` : ceux du moment ; `season` : ceux gravés sur le trophée, ou les lauriers verts de fin de saison pour qui n'a pas joué) |
 | item_key | text | objet acheté (`purchase`) |
 | prono_id, bet_id, settlement_id | uuid | pour `prono` et `reversal` : le pari et le règlement qui l'a écrite (`settlement_id` obligatoire pour ces deux types, vide sinon) |
 | laurel_kind | text | pour `prono` et `reversal` : le mouvement de lauriers qu'elle remplace (`base_gain`, `early_bird`, `pot_share`, `refund`) ; l'édition spéciale en tire le détail du gain |
 | created_at | timestamptz | |
 
-Comme le registre des lauriers : aucune mise à jour ni suppression, et `memberships.coins` est mis à jour dans la même transaction. Unique (`membership_id`, `week_start`) : une seule conversion par semaine. Une conversion à 0 pièce est écrite aussi, pour ne pas revenir sur ce membre. Index : (`membership_id`, `id`), (`settlement_id`). Un `reversal` ne descend jamais sous zéro pièce : il reprend au plus ce que le membre a.
+Comme le registre des lauriers : aucune mise à jour ni suppression, et `memberships.coins` est mis à jour dans la même transaction. Unique (`membership_id`, `week_start`) : une seule conversion par semaine ; unique (`membership_id`, `season_id`) : une seule par fin de saison. Une conversion à 0 pièce est écrite aussi, pour ne pas revenir sur ce membre. Index : (`membership_id`, `id`), (`settlement_id`). Un `reversal` ne descend jamais sous zéro pièce : il reprend au plus ce que le membre a.
 
 ### weekly_deals (promotion de la semaine)
 

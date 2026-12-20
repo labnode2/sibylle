@@ -1,8 +1,9 @@
 """Coins (research.md J6): Monday's conversion of gold laurels, purchases, what the bets of a closed
-season bring, and the good news."""
+season bring, and the good news, Monday's and a season's end's."""
 
 import uuid
 from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import date, datetime
 
 from sqlalchemy import func, select, true
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
 from sibylle.api.errors import AppError
-from sibylle.db.models import Bet, CoinEntry, Membership, Organisation
+from sibylle.db.models import Bet, CoinEntry, Membership, Organisation, Season, Trophy
 from sibylle.domain.coins import CoinKind, gold, weekly_amount
 from sibylle.domain.seasons import week_bounds, week_start
 from sibylle.realtime import bus
@@ -211,3 +212,67 @@ async def mark_seen(session: AsyncSession, member: Membership, week: date) -> No
     if member.coins_seen_week is None or member.coins_seen_week < week:
         member.coins_seen_week = week
         await session.flush()
+
+
+@dataclass(frozen=True)
+class SeasonNews:
+    """A season's end, for one member: the gold laurels it ended with, the coins they became and,
+    when the member played in it, the trophy engraved with them and how many got one."""
+
+    season: Season
+    gold: int
+    amount: int
+    trophy: Trophy | None
+    players: int
+
+
+async def season_news(session: AsyncSession, member: Membership) -> SeasonNews | None:
+    """The latest season's end the member was not told about yet."""
+    query = (
+        select(CoinEntry, Season)
+        .join(Season, Season.id == CoinEntry.season_id)
+        .where(CoinEntry.membership_id == member.id, CoinEntry.kind == CoinKind.SEASON.value)
+    )
+    if member.season_seen_id is not None:
+        seen = select(Season.starts_at).where(Season.id == member.season_seen_id)
+        query = query.where(Season.starts_at > seen.scalar_subquery())
+    row = (await session.execute(query.order_by(Season.starts_at.desc()).limit(1))).first()
+    if row is None:
+        return None
+    entry, season = row
+    trophy = await session.scalar(
+        select(Trophy).where(Trophy.membership_id == member.id, Trophy.season_id == season.id)
+    )
+    players = 0
+    if trophy is not None:
+        players = int(
+            await session.scalar(
+                select(func.count())
+                .select_from(Trophy)
+                .join(Membership, Membership.id == Trophy.membership_id)
+                .where(Membership.org_id == member.org_id, Trophy.season_id == season.id)
+            )
+            or 0
+        )
+    return SeasonNews(
+        season=season,
+        gold=entry.gold if entry.gold is not None else entry.amount,
+        amount=entry.amount,
+        trophy=trophy,
+        players=players,
+    )
+
+
+async def mark_season_seen(session: AsyncSession, member: Membership, year: int, name: str) -> None:
+    """The news of that season's end, and of the seasons before, will not show again."""
+    season = await session.scalar(select(Season).where(Season.year == year, Season.name == name))
+    if season is None:
+        raise AppError("validation_error", {"season": "unknown"})
+    if season.ends_at > clock.now():
+        raise AppError("validation_error", {"season": "not_over"})
+    if member.season_seen_id is not None:
+        seen = await session.get(Season, member.season_seen_id)
+        if seen is not None and seen.starts_at >= season.starts_at:
+            return
+    member.season_seen_id = season.id
+    await session.flush()
