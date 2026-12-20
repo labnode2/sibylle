@@ -220,8 +220,8 @@ sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh plan
 sudo -u sibylle -H /opt/sibylle/keycloak/terraform/tofu.sh apply
 ```
 
-The admin console needs the same `port-forward`, then `make keycloak-prod` from a PC:
-http://localhost:8180/admin/. From the Internet, Traefik answers 403 there.
+The admin console is at https://kc.labnode.ovh/admin/, from the local network only (labnode2/infra).
+On `auth.sibylle.cc`, `/admin` and the `master` realm answer 403.
 
 Keycloak sends its own e-mails, with the SMTP login and key that OpenTofu reads in
 `/opt/sibylle/deploy/.env`. A new key goes to both: sealed for the server, applied for Keycloak.

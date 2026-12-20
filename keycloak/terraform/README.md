@@ -39,14 +39,13 @@ The code it applies is the VM's copy, which no deployment moves: push a change t
 would apply the old settings.
 
 Started on a PC, `tofu.sh` runs itself there over SSH, to `PROD_SSH` from the PC's `deploy/.env`
-(`user@address`, or an alias of `~/.ssh/config`), which `make keycloak-prod` also uses for the
-admin console's tunnel: this repository is public, and the VM's address stays out of it.
+(`user@address`, or an alias of `~/.ssh/config`): this repository is public, and the VM's address
+stays out of it.
 
 ## The `terraform` client
 
-OpenTofu signs in to Keycloak as the master realm's `terraform` client. In the admin console, realm
-`master` (with the `port-forward` above open on the VM, `make keycloak-prod` from a PC, then
-http://localhost:8180/admin/):
+OpenTofu signs in to Keycloak as the master realm's `terraform` client. In the admin console
+(https://kc.labnode.ovh/admin/, from the local network), realm `master`:
 
 1. Clients, Create client: Client ID `terraform`. Then Client authentication on, Service account
    roles on, Standard flow and Direct access grants off.
