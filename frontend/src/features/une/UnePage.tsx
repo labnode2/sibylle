@@ -311,21 +311,22 @@ function Ranking({ orgId, front }: { orgId: string; front: FrontPage }) {
 }
 
 /** « N° 305 · DIM. 1 NOV. 2026 », then my laurels, my coins and the shop that opens « Ma
- *  collection », where coins are spent: the phone's top line. Like the line under my press card,
- *  the shop tells the collection which page opened it, for its way back. */
+ *  collection », where coins are spent: the phone's top line, one line whatever the phone. When
+ *  room runs short, the year goes first, then the date (see the CSS). Like the line under my press
+ *  card, the shop tells the collection which page opened it, for its way back. */
 function Dateline({ org }: { org: Org }) {
   const { t } = useTranslation('une');
   const { pathname } = useLocation();
   const me = org.my_membership;
-  const today = formatDate(new Date(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).toUpperCase();
+  const now = new Date();
+  const today = formatDate(now, { weekday: 'short', day: 'numeric', month: 'short' });
   return (
     <div className={`only-mobile ${styles.dateline}`}>
-      <span>{t('common:shell.dateline', { number: org.edition_number, date: today })}</span>
+      <span className={styles.edition}>
+        <span>{t('edition.number', { number: org.edition_number })}</span>
+        <span>{t('edition.date', { date: today.toUpperCase() })}</span>
+        <span>{formatDate(now, { year: 'numeric' })}</span>
+      </span>
       <span className={styles.mine}>
         <Wallet balance={me.balance} gold={me.gold} coins={me.coins} />
         <Link

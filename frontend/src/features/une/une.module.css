@@ -4,21 +4,39 @@
   flex-direction: column;
 }
 
-/* « N° 305 · DIM. 1 NOV. 2026 », then my laurels, my coins and the shop, on a phone. */
+/* « N° 305 · DIM. 1 NOV. 2026 », then my laurels, my coins and the shop, on a phone: always one
+   line. The number and the date give way first: the laurels keep their whole width. */
 .dateline {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
+  gap: 12px;
   min-height: var(--tap);
   font: 500 11px/1 var(--font-mono);
   letter-spacing: 0.04em;
   color: var(--ink-2);
 }
 
+/* « N° 305 », then the date, then its year, each when the line has room for all of it. Otherwise
+   it wraps onto a second line, cut off, with what follows: the year goes first, then the date,
+   never in part, whatever the phone's width or the counters'. */
+.edition {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  column-gap: 1ch;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Never narrower than the counters on one line: even a fraction of a pixel less would send the
+   coins onto a line of their own. */
 .mine {
   display: inline-flex;
+  flex: none;
   align-items: center;
   min-height: var(--tap);
   color: var(--ink);

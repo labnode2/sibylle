@@ -115,9 +115,9 @@ function visit(path: string) {
   // the frame, the phone's with la une.
   const desktop = container.querySelector<HTMLElement>('.only-desktop')!;
   const phone = screen
-    .queryAllByText(/^N° 305 · /)
-    .map((date) => date.parentElement!)
-    .find((line) => line.classList.contains('only-mobile'));
+    .queryAllByText(/^N° 305$/)
+    .map((number) => number.closest<HTMLElement>('.only-mobile'))
+    .find((line) => line !== null);
   return { router, desktop: within(desktop), phone: phone && within(phone) };
 }
 
@@ -181,7 +181,7 @@ describe('my coins', () => {
     expect(tipOf(coins)).toBeVisible();
     expect(tipOf(coins)).toHaveTextContent(coinsHint);
     // A tap elsewhere puts it away.
-    await user.click(phone!.getByText(/^N° 305 · /));
+    await user.click(phone!.getByText(/^N° 305$/));
     expect(coins).toHaveAttribute('aria-expanded', 'false');
     expect(tipOf(coins)).not.toBeVisible();
   });

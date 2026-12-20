@@ -37,5 +37,9 @@
   "editorNote": "Le mot de la rédaction en chef",
   "briefs": "EN BREF",
   "briefsPages": "Pages de « En bref »",
-  "aside": "Le classement et les jeux"
+  "aside": "Le classement et les jeux",
+  "edition": {
+    "number": "N° {{number}}",
+    "date": "· {{date}}"
+  }
 }
