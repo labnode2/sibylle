@@ -18,8 +18,8 @@ test('the first newsroom explains the game once, then on demand', async ({ brows
   await expect(welcome).toHaveAccessibleName('Bienvenue dans Sophia Office\u00a0!', {
     timeout: 15_000,
   });
-  await expect(welcome.getByText('ÉTAPE 1 SUR 5')).toBeVisible();
-  for (let step = 1; step < 5; step += 1) {
+  await expect(welcome.getByText('ÉTAPE 1 SUR 6')).toBeVisible();
+  for (let step = 1; step < 6; step += 1) {
     await welcome.getByRole('button', { name: 'Suivant' }).click();
   }
   await expect(welcome).toHaveAccessibleName('À toi de lancer la rédaction');

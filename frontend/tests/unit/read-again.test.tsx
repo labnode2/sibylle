@@ -212,8 +212,8 @@ describe('la une', () => {
     show('/o/org', frame);
     fireEvent.click(frame ? within(navigationBar()).getByRole('button', { name: TUTO }) : tuto());
     const welcome = screen.getByRole('dialog', { name: 'Bienvenue dans La Gazette\u00a0!' });
-    expect(within(welcome).getByText('ÉTAPE 1 SUR 5')).toBeVisible();
-    for (let step = 1; step < 5; step += 1) {
+    expect(within(welcome).getByText('ÉTAPE 1 SUR 6')).toBeVisible();
+    for (let step = 1; step < 6; step += 1) {
       fireEvent.click(within(welcome).getByRole('button', { name: 'Suivant' }));
     }
     expect(within(welcome).getByRole('heading', { name: 'Tu tiens la plume' })).toBeVisible();

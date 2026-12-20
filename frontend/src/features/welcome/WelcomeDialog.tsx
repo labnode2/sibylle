@@ -1,5 +1,5 @@
 // The welcome pop-up, shown in the person's first newsroom: the game in a few steps (pronos,
-// laurels, coins), then what their role lets them do. Closed whichever way, it does not come back
+// laurels, seasons, coins), then what their role lets them do. Closed whichever way, it does not come back
 // (`welcomed`, on every device); « Tuto », on la une (ReadAgain.tsx), opens it again. A card in
 // the middle of a computer's screen, a sheet rising from the bottom of a phone's.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Coins, Icon, Kicker, Laurel } from '../../ui/components';
 import { CrystalBall } from '../../ui/CrystalBall';
+import { TrophyBall } from '../../ui/TrophyBall';
 import type { Role } from '../admin/api';
 import styles from './welcome.module.css';
 
@@ -21,6 +22,19 @@ const STEPS: Step[] = [
       <>
         <Laurel size={32} />
         <Laurel size={32} tone="gold" />
+      </>
+    ),
+    more: true,
+  },
+  {
+    // A year of engraved balls, one per season, on plaques of gold, silver, bronze and stone.
+    key: 'seasons',
+    art: (
+      <>
+        <TrophyBall variant="spring" score={152} rank={1} size={32} />
+        <TrophyBall variant="summer" score={128} rank={2} size={32} />
+        <TrophyBall variant="autumn" score={117} rank={3} size={32} />
+        <TrophyBall variant="winter" score={100} rank={4} size={32} />
       </>
     ),
     more: true,

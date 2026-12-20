@@ -26,6 +26,11 @@
     "text": "Tes lauriers verts sont ceux que tu peux miser. Si tu vois juste, tu gagnes le gain fixe du prono et ta part de la cagnotte. Si tu te trompes, tu perds ta mise. Les jeux de la semaine en rapportent aussi.",
     "more": "Tes lauriers en or, ce sont tes verts plus tes mises encore en jeu. Chaque lundi, ils te rapportent autant de pièces."
   },
+  "seasons": {
+    "title": "Une boule par saison",
+    "text": "L'année compte quatre saisons, qui changent les 21 mars, 21 juin, 23 septembre et 21 décembre. À la fin de chacune, si tu as joué, une boule de cristal grave tes lauriers en or, sur une plaque d'or, d'argent ou de bronze pour le podium. Puis tout le monde repart avec le même solde de départ.",
+    "more": "Un pari fait avant la fin d'une saison et réglé après te rapporte des pièces, et non des lauriers. Tant que son prono est ouvert, il porte le tag « Ancienne saison »."
+  },
   "coins": {
     "title": "Des pièces pour ta carte de presse",
     "text": "Avec tes pièces, tu achètes dans la collection des cadres, des animations et des couleurs pour ton avatar. Un achat ne touche ni à tes lauriers ni à ton classement."
