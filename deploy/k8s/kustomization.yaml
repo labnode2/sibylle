@@ -22,4 +22,4 @@ images:
   - name: registry.labnode.ovh/sibylle/backend
     newTag: sha-69730aa
   - name: registry.labnode.ovh/sibylle/web
-    newTag: sha-69730aa
+    newTag: sha-7f5d456
