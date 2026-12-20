@@ -6,6 +6,7 @@ import type { components } from '../../api/schema';
 import { orgKey } from '../orgs/api';
 
 export type PronoSummary = components['schemas']['PronoSummary'];
+export type PronoListItem = components['schemas']['PronoListItem'];
 export type PronoDetail = components['schemas']['PronoDetail'];
 export type PronoIn = components['schemas']['PronoIn'];
 export type PronoPatch = components['schemas']['PronoPatch'];

@@ -372,6 +372,9 @@ class PronoSummary(BaseModel):
     # The messages of its discussion (US14).
     message_count: int
     created_by: MemberPublic
+    # Published in a season that is over: the bets placed then pay in coins once the newsroom
+    # has closed it (`bets.in_coins`).
+    past_season: bool
 
 
 class OptionOut(BaseModel):
@@ -490,8 +493,13 @@ class PronoDetail(PronoSummary):
     special_edition: SpecialEditionOut | None = None
 
 
+class PronoListItem(PronoSummary):
+    # The member's bet in force on it pays in coins: the pot is theirs in coins.
+    my_in_coins: bool
+
+
 class PronoList(BaseModel):
-    items: list[PronoSummary]
+    items: list[PronoListItem]
     next_cursor: str | None
 
 

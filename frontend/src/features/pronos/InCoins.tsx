@@ -10,7 +10,7 @@ export function InCoins({ settled }: { settled: boolean }) {
   const { t } = useTranslation('pronos');
   return (
     <span className={styles.inCoins}>
-      <Coins />
+      <Coins size={32} />
       <span>{settled ? t('inCoins.settled') : t('inCoins.pending')}</span>
       <Tip
         label={t('inCoins.helpLabel')}

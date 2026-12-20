@@ -24,6 +24,7 @@
     "closesAt": "CLÔTURE LE {{date}}",
     "closedAt": "CLOS LE {{date}}",
     "opensAt": "OUVRE LE {{date}}",
+    "pastSeason": "ANCIENNE SAISON",
     "propose": "Proposer"
   },
   "state": {

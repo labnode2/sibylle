@@ -1943,6 +1943,8 @@ export interface components {
             /** Message Count */
             message_count: number;
             created_by: components["schemas"]["MemberPublic"];
+            /** Past Season */
+            past_season: boolean;
             /** Options */
             options: components["schemas"]["OptionOut"][];
             /** Distribution */
@@ -2943,6 +2945,8 @@ export interface components {
             /** Message Count */
             message_count: number;
             created_by: components["schemas"]["MemberPublic"];
+            /** Past Season */
+            past_season: boolean;
             /** Description */
             description: string | null;
             /** Image Id */
@@ -3047,9 +3051,61 @@ export interface components {
         /** PronoList */
         PronoList: {
             /** Items */
-            items: components["schemas"]["PronoSummary"][];
+            items: components["schemas"]["PronoListItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** PronoListItem */
+        PronoListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "choice" | "yes_no" | "number" | "date" | "member";
+            /** Question */
+            question: string;
+            section: components["schemas"]["SectionOut"];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "rejected" | "scheduled" | "open" | "closed" | "resolved" | "cancelled";
+            /** Base Gain */
+            base_gain: number;
+            /** Opens At */
+            opens_at: string | null;
+            /** Closes At */
+            closes_at: string | null;
+            /** Open Ended */
+            open_ended: boolean;
+            /** Result Expected At */
+            result_expected_at: string | null;
+            /** Number Unit */
+            number_unit: string | null;
+            /** Link Url */
+            link_url: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Bet Count */
+            bet_count: number;
+            /** Pot */
+            pot: number;
+            /** Relaunch Count */
+            relaunch_count: number;
+            /** Message Count */
+            message_count: number;
+            created_by: components["schemas"]["MemberPublic"];
+            /** Past Season */
+            past_season: boolean;
+            /** My In Coins */
+            my_in_coins: boolean;
         };
         /** PronoPatch */
         PronoPatch: {
@@ -3141,6 +3197,8 @@ export interface components {
             /** Message Count */
             message_count: number;
             created_by: components["schemas"]["MemberPublic"];
+            /** Past Season */
+            past_season: boolean;
         };
         /**
          * PublicCard

@@ -83,11 +83,11 @@ async def wordle_reminders() -> int:
 
 @job("close_finished_seasons", minute="*")
 async def close_finished_seasons(org_id: uuid.UUID | None = None) -> int:
-    """Closes each newsroom's season once it is over and its bets have their results; returns
-    how many closures were done.
+    """Closes each newsroom's season once it is over, whatever its pronos still wait for (their
+    bets then pay in coins, services/seasons.py); returns how many closures were done.
 
     Checked every minute rather than once at midnight, so that a worker restarted after
-    midnight, or a last result designated days later, still closes the season straight away.
+    midnight still closes the season straight away.
     Seasons held back close one after the other, oldest first. `org_id` keeps one newsroom only
     (`sibylle seasons close --org`, for tests on a shared database).
     """

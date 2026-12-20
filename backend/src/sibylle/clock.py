@@ -8,6 +8,8 @@ it holds the simulated instant and the real instant it was set at, so time keeps
 """
 
 import json
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
@@ -76,6 +78,32 @@ def get_clock() -> Clock:
 
 def now() -> datetime:
     return get_clock().now()
+
+
+class _Behind:
+    """Another clock, `shift` behind."""
+
+    def __init__(self, base: Clock, shift: timedelta) -> None:
+        self.base = base
+        self.shift = shift
+
+    def now(self) -> datetime:
+        return self.base.now() - self.shift
+
+
+@contextmanager
+def back_to(instant: datetime) -> Iterator[None]:
+    """Runs a block as if it were `instant`, time flowing from there, then goes back to the
+    clock in use: the demo seed founds its newsroom in the previous season. This process only:
+    the API and the worker keep their own clock."""
+    global _override
+    previous = _override
+    base = get_clock()
+    _override = _Behind(base, base.now() - instant)
+    try:
+        yield
+    finally:
+        _override = previous
 
 
 def fake_clock() -> FakeClock:

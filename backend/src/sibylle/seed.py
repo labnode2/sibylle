@@ -1,17 +1,22 @@
 """Demo data (`sibylle seed-demo`): the « Sophia Office » newsroom, its five members and a few
 pronos in every state (open, closed, resolved, relaunched, cancelled).
 
+The newsroom is founded in the previous season, with the app's clock set back (`clock.back_to`),
+and that season is closed like the worker does: a prono published then is still open, its bets of
+then paying in coins and those placed since in laurels.
+
 Idempotent, and refused in production. The accounts, listed in backend/seed/README.md, sign in
 through the local Keycloak (`make keycloak`): seed.py ties each one to its account in
 keycloak/dev-realm.json by its fixed id.
 """
 
 import uuid
-from datetime import date, timedelta
+from contextlib import nullcontext
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sibylle import clock
@@ -20,7 +25,8 @@ from sibylle.db.models import Account, Membership, Organisation, Prono, PronoOpt
 from sibylle.db.session import transaction
 from sibylle.domain.content import AVATAR_TEMPLATES
 from sibylle.domain.lifecycle import State
-from sibylle.services import bets, coins, orgs, pronos, results
+from sibylle.domain.seasons import season_bounds, season_of
+from sibylle.services import bets, coins, orgs, pronos, results, seasons
 
 ORG_TITLE = "Sophia Office"
 
@@ -36,6 +42,14 @@ PEOPLE = [
 
 SECTIONS = ["Général", "Bureau", "Foot"]
 FIRST_QUESTION = "Qui gagnera le tournoi de baby-foot ?"
+LAST_SEASON_QUESTION = "Quel nom pour la nouvelle salle de réunion ?"
+
+
+def _founded_at(now: datetime) -> datetime:
+    """Twenty days before the current season started: in the previous one."""
+    key = season_of(now)
+    starts_at, _ = season_bounds(key.year, key.name)
+    return starts_at - timedelta(days=20)
 
 
 def _avatar(key: str) -> dict[str, object]:
@@ -102,6 +116,28 @@ class _Demo:
         """What the worker does at closing time."""
         prono.closes_at = clock.now() - timedelta(minutes=5)
         await pronos.set_state(self.session, prono, State.CLOSED, "closed")
+
+    async def seed_last_season(self, now: datetime) -> None:
+        """A prono published in the previous season and still open: once that season is closed,
+        the bets placed then pay in coins, those placed since in laurels."""
+        with clock.back_to(_founded_at(now) + timedelta(days=2)):
+            room = await self.publish(
+                "Hugo",
+                "Bureau",
+                "choice",
+                LAST_SEASON_QUESTION,
+                options=["Agora", "Le Phare", "La Cabane"],
+                closes_at=now + timedelta(days=7),
+            )
+            await self.bet("Inès", room, 10, "Agora")
+            await self.bet("Cami", room, 15, "Le Phare")
+        # What the worker does once the season is over: trophies, back to the starting balance.
+        await seasons.ensure_seasons(self.session)
+        while due := await seasons.due(self.session, self.org.id):
+            for org_id, season_id in due:
+                await seasons.close(self.session, org_id, season_id)
+        await self.bet("Léo", room, 10, "La Cabane")
+        await self.bet("Manon", room, 5, "Le Phare")
 
     async def seed(self) -> None:
         today = clock.now().date()
@@ -183,6 +219,7 @@ class _Demo:
 async def seed_demo() -> str:
     if get_settings().is_production:
         raise SystemExit("seed-demo est refusé en production")
+    now = clock.now()
     async with transaction() as session:
         accounts: dict[str, Account] = {}
         for pseudo, email, _, _, user_id in PEOPLE:
@@ -206,39 +243,48 @@ async def seed_demo() -> str:
             accounts[pseudo] = account
 
         ines = accounts["Inès"]
+        # A deleted demo newsroom is left as it is: the next run founds a new one.
         org = await session.scalar(
             select(Organisation)
             .join(Membership, Membership.org_id == Organisation.id)
-            .where(Organisation.title == ORG_TITLE, Membership.account_id == ines.id)
+            .where(
+                Organisation.title == ORG_TITLE,
+                Organisation.deleted_at.is_(None),
+                Membership.account_id == ines.id,
+            )
         )
-        if org is None:
-            org, _ = await orgs.create_org(
-                session,
-                ines,
-                title=ORG_TITLE,
-                background_key="mer",
-                logo=None,
-                pseudo="Inès",
-                avatar=_avatar("t1"),
-            )
-        for pseudo, _, role, template, _ in PEOPLE[1:]:
-            exists = await session.scalar(
-                select(Membership.id).where(
-                    Membership.org_id == org.id, Membership.account_id == accounts[pseudo].id
-                )
-            )
-            if exists is None:
-                await orgs.add_member(
+        founding = org is None
+        with clock.back_to(_founded_at(now)) if founding else nullcontext():
+            if org is None:
+                org, _ = await orgs.create_org(
                     session,
-                    org,
-                    accounts[pseudo],
-                    role=role,
-                    pseudo=pseudo,
-                    avatar=_avatar(template),
+                    ines,
+                    title=ORG_TITLE,
+                    background_key="mer",
+                    logo=None,
+                    pseudo="Inès",
+                    avatar=_avatar("t1"),
                 )
-        await session.flush()
-        demo = _Demo(session, org)
-        await demo.load()
+            for pseudo, _, role, template, _ in PEOPLE[1:]:
+                exists = await session.scalar(
+                    select(Membership.id).where(
+                        Membership.org_id == org.id, Membership.account_id == accounts[pseudo].id
+                    )
+                )
+                if exists is None:
+                    await orgs.add_member(
+                        session,
+                        org,
+                        accounts[pseudo],
+                        role=role,
+                        pseudo=pseudo,
+                        avatar=_avatar(template),
+                    )
+            await session.flush()
+            demo = _Demo(session, org)
+            await demo.load()
+        if founding:
+            await demo.seed_last_season(now)
         seeded = await session.scalar(
             select(Prono.id).where(Prono.org_id == org.id, Prono.question == FIRST_QUESTION)
         )
@@ -247,4 +293,7 @@ async def seed_demo() -> str:
         # This week's conversion of gold laurels, so that the demo shows its coins and the good
         # news without waiting for Monday. Once per week, like the worker's.
         await coins.grant_week(session, org_id=org.id, arrived_before=clock.now())
-        return f"{ORG_TITLE} : {len(PEOPLE)} membres, 7 pronos, code {org.access_code}"
+        count = await session.scalar(
+            select(func.count()).select_from(Prono).where(Prono.org_id == org.id)
+        )
+        return f"{ORG_TITLE} : {len(PEOPLE)} membres, {count} pronos, code {org.access_code}"

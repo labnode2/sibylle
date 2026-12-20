@@ -15,6 +15,8 @@ import { formatDate, formatNumber, parisDay } from '../../i18n';
 import {
   ButtonLink,
   Card,
+  Chip,
+  Coins,
   CountBadge,
   countedName,
   Icon,
@@ -27,7 +29,7 @@ import { useBriefList, type Brief } from '../briefs/api';
 import { useBriefKicker } from '../briefs/BriefStory';
 import { useUnread, type UnreadProno } from '../notifications/api';
 import { useOrg } from '../orgs/api';
-import { usePronoList, useSections, type PronoSummary } from './api';
+import { usePronoList, useSections, type PronoListItem } from './api';
 import styles from './pronos.module.css';
 
 const PAGE_SIZE = 5;
@@ -74,7 +76,7 @@ function PronoItem({
   unread,
 }: {
   orgId: string;
-  prono: PronoSummary;
+  prono: PronoListItem;
   unread: number;
 }) {
   const { t } = useTranslation('pronos');
@@ -96,7 +98,15 @@ function PronoItem({
             </span>
             <CountBadge count={unread} label={t('common:tabs.unread', { count: unread })} />
           </span>
-          <span className={styles.itemTitle}>{prono.question}</span>
+          <span className={styles.itemTitle}>
+            {prono.question}
+            {/* While it is open: its bets of then pay in coins, those placed now in laurels. */}
+            {prono.state === 'open' && prono.past_season && (
+              <span className={styles.pastSeason}>
+                <Chip variant="indigo">{t('list.pastSeason')}</Chip>
+              </span>
+            )}
+          </span>
           <span className={styles.meta}>
             {[
               when,
@@ -107,7 +117,8 @@ function PronoItem({
               .join(' · ')}
           </span>
           <span className={styles.meta}>
-            {t('list.pot', { pot: formatNumber(prono.pot) })} <Laurel />
+            {t('list.pot', { pot: formatNumber(prono.pot) })}{' '}
+            {prono.my_in_coins ? <Coins /> : <Laurel />}
           </span>
         </Link>
       </Card>

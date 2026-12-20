@@ -1,7 +1,12 @@
 # Données de démonstration
 
 `uv run sibylle seed-demo` (refusé en production) crée la rédaction « Sophia Office » et ses
-cinq membres. La commande peut être relancée sans rien dupliquer.
+cinq membres. La commande peut être relancée sans rien dupliquer. Pour repartir d'une démo neuve,
+supprime la rédaction (Inès, dans l'administration) puis relance la commande.
+
+La rédaction est fondée vingt jours avant le début de la saison en cours, et cette saison
+précédente est clôturée comme le ferait le worker : trophées d'Inès et Cami, retour au solde de
+départ.
 
 On se connecte par le Keycloak local (`make keycloak`), où ces comptes existent avec les mêmes
 identifiants (`keycloak/dev-realm.json`) : le seed rattache chaque compte au sien. Mot de passe
@@ -28,3 +33,4 @@ Le code d'accès de la rédaction est affiché à la fin de la commande, et dans
 | Nice ou Monaco samedi ? | Foot | résolu (Nice) |
 | L'OM battra-t-il Lens ? | Foot | relancé (match reporté) |
 | Qui gagnera le concours de déguisements ? | Bureau | annulé, mise rendue |
+| Quel nom pour la nouvelle salle de réunion ? | Bureau | ouvert depuis la saison précédente : les paris d'Inès et Cami se régleront en pièces, ceux de Léo et Manon en lauriers |

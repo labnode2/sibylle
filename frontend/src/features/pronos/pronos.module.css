@@ -287,9 +287,17 @@
   display: inline-flex;
   flex-basis: 100%;
   align-items: center;
-  gap: 6px;
-  font: 500 12px/1.4 var(--font-mono);
+  gap: 8px;
+  font: 500 13px/1.4 var(--font-mono);
   color: var(--ink-2);
+}
+
+/* Under « Ton prono », apart from it: a rule across the box. */
+.mine > .inCoins {
+  flex-basis: calc(100% + 24px);
+  margin: 2px -12px 0;
+  padding: 10px 12px 0;
+  border-top: 1px solid var(--ink);
 }
 
 .people {
@@ -671,6 +679,13 @@
 .itemTitle {
   font: 800 20px/1.15 var(--font-text);
   letter-spacing: -0.01em;
+}
+
+/* « ANCIENNE SAISON », after the question. */
+.pastSeason {
+  display: inline-block;
+  margin-left: 10px;
+  vertical-align: 3px;
 }
 
 .empty {

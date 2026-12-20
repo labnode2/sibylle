@@ -91,7 +91,7 @@ décrites dans `specs/002-keycloak-auth/contracts/auth.md`, qui remplace ici `PO
 | Méthode | Route | Qui | Corps → Réponse |
 |---|---|---|---|
 | GET | `/orgs/{org}/front-page` | Membre | → `FrontPage` : `{headline, open, open_count, to_designate (journalistes seulement), latest_results, leaderboard_top (les cinq premiers de la saison par lauriers verts, puis la ligne du membre s'il n'en est pas ; chaque ligne avec sa streak), leaderboard_period ("2026-autumn"), editor_note}` ; `headline` et `open` sont des `FrontProno` = `PronoSummary` + `{options, distribution}` (la jauge de la une) ; l'encadré des jeux lit `GET /orgs/{org}/games` |
-| GET | `/orgs/{org}/pronos` | Membre | `?state=&section=&cursor=` → `[PronoSummary]` |
+| GET | `/orgs/{org}/pronos` | Membre | `?state=&section=&cursor=` → `[PronoSummary + {my_in_coins}]` (`my_in_coins` : le pari en vigueur du membre sur ce prono se règle en pièces, sa saison étant close ; la liste montre alors la cagnotte en pièces) |
 | POST | `/orgs/{org}/pronos` | Membre | `PronoInput` → `201 PronoDetail` ; état `open`/`scheduled` pour un·e journaliste, `proposed` pour un·e lecteur·rice |
 | GET | `/orgs/{org}/pronos/{id}` | Membre | → `PronoDetail` ; `404` pour un prono supprimé |
 | PATCH | `/orgs/{org}/pronos/{id}` | créateur journaliste, Réd. chef | `PronoInput` partiel → `PronoDetail` ; tout avant le premier pari ; ensuite, tant que le prono est `open` ou `closed`, `422` avec `fields.<champ>: locked_after_bets` pour un changement de `kind`, `options`, `open_ended`, `base_gain`, `number_unit`, `opens_at` (et `closes_at` d'un prono clos), `fields.closes_at: not_later` pour une clôture avancée ; `409 invalid_state` pour un prono résolu, annulé, refusé, ou clos sans pari ; chaque changement est noté dans `events` (`edited`) |
@@ -126,7 +126,7 @@ décrites dans `specs/002-keycloak-auth/contracts/auth.md`, qui remplace ici `PO
 
 `PronoEvent` = `{kind, at, data, by: MemberPublic | null}` (`by` : qui l'a fait, `null` pour le `worker`) ; `data` d'un `edited` : `{changes: [{field, before, after}]}` (data-model.md).
 
-`PronoSummary` = `{id, number, kind, question, section, state, base_gain, opens_at, closes_at, open_ended, result_expected_at, bet_count, pot, relaunch_count, message_count, created_by: MemberPublic, image_url?}`.
+`PronoSummary` = `{id, number, kind, question, section, state, base_gain, opens_at, closes_at, open_ended, result_expected_at, bet_count, pot, relaunch_count, message_count, created_by: MemberPublic, image_url?, past_season}` (`past_season` : publié dans une saison terminée ; la liste le marque « ANCIENNE SAISON » tant qu'il est ouvert).
 
 `Message` = `{id, author: MemberPublic, body, created_at, likes, liked, likers: [pseudo], can_delete}` : `liked`, si le membre qui lit l'aime ; `likers`, les pseudos de qui l'aime, dans l'ordre des « J'aime » ; `can_delete`, pour son auteur·rice et la rédaction en chef.
 

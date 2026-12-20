@@ -49,7 +49,7 @@ from sibylle.domain.lifecycle import (
     transition,
 )
 from sibylle.domain.permissions import Action, can
-from sibylle.domain.seasons import PARIS
+from sibylle.domain.seasons import PARIS, season_bounds, season_of
 from sibylle.realtime import bus
 from sibylle.services import notifications, reactions
 from sibylle.services.orgs import public_member
@@ -677,6 +677,8 @@ async def summaries(session: AsyncSession, pronos: list[Prono]) -> list[dict[str
         )
         if prono_id is not None
     }
+    key = season_of(clock.now())
+    season_start, _ = season_bounds(key.year, key.name)
     return [
         {
             "id": p.id,
@@ -698,9 +700,28 @@ async def summaries(session: AsyncSession, pronos: list[Prono]) -> list[dict[str
             "relaunch_count": p.relaunch_count,
             "message_count": messages.get(p.id, 0),
             "created_by": public_member(authors[p.created_by]),
+            "past_season": p.published_at is not None and p.published_at < season_start,
         }
         for p in pronos
     ]
+
+
+async def paying_in_coins(
+    session: AsyncSession, member: Membership, pronos: list[Prono]
+) -> set[uuid.UUID]:
+    """The pronos among these where the member's bet in force pays in coins (its season is
+    closed)."""
+    if not pronos:
+        return set()
+    rows = await session.scalars(
+        select(Bet.prono_id).where(
+            Bet.prono_id.in_([p.id for p in pronos]),
+            Bet.membership_id == member.id,
+            Bet.superseded_at.is_(None),
+            Bet.in_coins.is_(True),
+        )
+    )
+    return set(rows)
 
 
 async def live_settlement(session: AsyncSession, prono_id: uuid.UUID) -> Settlement | None:

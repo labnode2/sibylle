@@ -259,6 +259,41 @@ async def test_the_season_closes_without_waiting_for_its_results(
     await caches_match(org.id)
 
 
+async def test_the_list_tells_a_prono_of_a_past_season(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    """In the list, a prono published in a season that is over says so, and its pot is in coins
+    for a member whose bet pays in coins: one placed then, not one placed since."""
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org()
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    autumn = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 23, 12, tzinfo=PARIS).isoformat(),
+    )
+    await place(cami.client, str(org.id), autumn["id"], option_id=option(autumn, "Nice"), stake=10)
+
+    fake_clock.set(WINTER_2026)
+    assert await close_finished_seasons() == 1
+    await place(leo.client, str(org.id), autumn["id"], option_id=option(autumn, "Nul"), stake=10)
+    winter = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2027, 1, 10, 12, tzinfo=PARIS).isoformat(),
+    )
+
+    async def listed(member: Person) -> dict[str, tuple[bool, bool]]:
+        page = await member.client.get(f"/api/orgs/{org.id}/pronos", params={"state": "open"})
+        return {p["id"]: (p["past_season"], p["my_in_coins"]) for p in page.json()["items"]}
+
+    assert await listed(cami) == {autumn["id"]: (True, True), winter["id"]: (False, False)}
+    assert await listed(leo) == {autumn["id"]: (True, False), winter["id"]: (False, False)}
+    assert await listed(hugo) == {autumn["id"]: (True, False), winter["id"]: (False, False)}
+
+
 async def test_an_open_ended_prono_pays_in_coins_after_its_season(
     make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
 ) -> None:
