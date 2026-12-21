@@ -494,8 +494,9 @@ class PronoDetail(PronoSummary):
 
 
 class PronoListItem(PronoSummary):
-    # The member's bet in force on it pays in coins: the pot is theirs in coins.
-    my_in_coins: bool
+    # The pot is shown in coins: the member's bet in force on it pays in coins, or, without one,
+    # the prono takes no more bets and all its bets pay in coins (services.pronos.pot_in_coins).
+    pot_in_coins: bool
 
 
 class PronoList(BaseModel):

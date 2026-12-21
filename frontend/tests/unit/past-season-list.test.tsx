@@ -1,5 +1,6 @@
 // A prono published in a season that is over, in the list of articles: « ANCIENNE SAISON » beside
-// its question while it is open, and its pot in coins for whoever's bet pays in coins.
+// its question while it is open, and its pot in coins when the server says so (pot_in_coins: the
+// member's bet pays in coins, or, without one, the prono takes no more bets and all pay in coins).
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +36,7 @@ function prono(
     message_count: 0,
     pot: 40,
     past_season: past,
-    my_in_coins: coins,
+    pot_in_coins: coins,
   } as PronoListItem;
 }
 
@@ -82,7 +83,7 @@ describe('a prono of a past season in the list', () => {
     expect(card('Quel nom pour la salle ?')).not.toHaveTextContent('ANCIENNE SAISON');
   });
 
-  it('shows its pot in coins to a member whose bet pays in coins, in laurels to the others', () => {
+  it('shows its pot in coins when the server says so, in laurels otherwise', () => {
     show([
       prono('salle', 'Quel nom pour la salle ?', { past: true, coins: true }),
       prono('phare', 'Le phare sera-t-il repeint ?', { past: true }),

@@ -3138,8 +3138,8 @@ export interface components {
             created_by: components["schemas"]["MemberPublic"];
             /** Past Season */
             past_season: boolean;
-            /** My In Coins */
-            my_in_coins: boolean;
+            /** Pot In Coins */
+            pot_in_coins: boolean;
         };
         /** PronoPatch */
         PronoPatch: {

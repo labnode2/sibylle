@@ -33,9 +33,9 @@ async def list_pronos(
     page, next_cursor = await pronos.list_pronos(
         session, member, states=state, section_id=section, cursor=cursor, limit=limit
     )
-    in_coins = await pronos.paying_in_coins(session, member, page)
+    in_coins = await pronos.pot_in_coins(session, member, page)
     items = [
-        PronoListItem.model_validate({**s, "my_in_coins": s["id"] in in_coins})
+        PronoListItem.model_validate({**s, "pot_in_coins": s["id"] in in_coins})
         for s in await pronos.summaries(session, page)
     ]
     return PronoList(items=items, next_cursor=next_cursor)

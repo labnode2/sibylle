@@ -118,7 +118,7 @@ function PronoItem({
           </span>
           <span className={styles.meta}>
             {t('list.pot', { pot: formatNumber(prono.pot) })}{' '}
-            {prono.my_in_coins ? <Coins /> : <Laurel />}
+            {prono.pot_in_coins ? <Coins /> : <Laurel />}
           </span>
         </Link>
       </Card>

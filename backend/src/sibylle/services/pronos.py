@@ -706,22 +706,29 @@ async def summaries(session: AsyncSession, pronos: list[Prono]) -> list[dict[str
     ]
 
 
-async def paying_in_coins(
+async def pot_in_coins(
     session: AsyncSession, member: Membership, pronos: list[Prono]
 ) -> set[uuid.UUID]:
-    """The pronos among these where the member's bet in force pays in coins (its season is
-    closed)."""
+    """The pronos among these whose pot the list shows the member in coins (their season is
+    closed): the member's bet in force pays in coins; without a bet of theirs, the prono takes
+    no more bets and all its bets in force pay in coins. An open one stays in laurels for them:
+    a bet placed now pays in laurels."""
     if not pronos:
         return set()
-    rows = await session.scalars(
-        select(Bet.prono_id).where(
-            Bet.prono_id.in_([p.id for p in pronos]),
-            Bet.membership_id == member.id,
-            Bet.superseded_at.is_(None),
-            Bet.in_coins.is_(True),
+    rows = await session.execute(
+        select(Bet.prono_id, Bet.membership_id, Bet.in_coins).where(
+            Bet.prono_id.in_([p.id for p in pronos]), Bet.superseded_at.is_(None)
         )
     )
-    return set(rows)
+    mine: dict[uuid.UUID, bool] = {}
+    all_in_coins: dict[uuid.UUID, bool] = {}
+    for prono_id, membership_id, in_coins in rows:
+        if membership_id == member.id:
+            mine[prono_id] = in_coins
+        all_in_coins[prono_id] = all_in_coins.get(prono_id, True) and in_coins
+    return {
+        p.id for p in pronos if mine.get(p.id, p.state != "open" and all_in_coins.get(p.id, False))
+    }
 
 
 async def live_settlement(session: AsyncSession, prono_id: uuid.UUID) -> Settlement | None:
