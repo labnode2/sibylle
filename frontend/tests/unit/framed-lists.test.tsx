@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import '../../src/i18n';
 import { LeaderboardPage } from '../../src/features/leaderboard/LeaderboardPage';
-import { MemberAvatar } from '../../src/ui/FramedAvatar';
+import { FramedAvatar, MemberAvatar } from '../../src/ui/FramedAvatar';
 
 // The avatars draw on a canvas, which jsdom does not have: an avatar stands here as a mark of its
 // pixels and its size.
@@ -90,5 +90,25 @@ describe('MemberAvatar', () => {
     const zoe = screen.getByTestId('avatar-Zoé');
     expect(zoe.parentElement).toBe(place(zoe));
     expect(place(zoe).style.width).toBe('28px');
+  });
+});
+
+describe('the flowers animation', () => {
+  it("grows three flowers at the feet of the avatar, bigger around the press card's", () => {
+    render(<FramedAvatar image={avatar('Iris')} animation="animation-flowers" size={96} />);
+    const garden = screen.getByTestId('avatar-Iris').parentElement!;
+    expect(garden.className).toMatch(/blossom/);
+    expect(garden.querySelectorAll('[class*="bloom"][aria-hidden="true"]')).toHaveLength(3);
+    expect(garden.style.getPropertyValue('--flower-px')).toBe('3px');
+    cleanup();
+
+    render(
+      <MemberAvatar
+        member={{ avatar: avatar('Iris'), animation: 'animation-flowers' }}
+        size={32}
+      />,
+    );
+    const small = screen.getByTestId('avatar-Iris').parentElement!;
+    expect(small.style.getPropertyValue('--flower-px')).toBe('1px');
   });
 });

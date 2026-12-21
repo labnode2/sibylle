@@ -27,15 +27,14 @@ const ANIMATIONS: Record<string, string | undefined> = {
   'animation-paparazzi': styles.paparazzi,
 };
 
-/** The things drawn around the avatar by some animations, four each, each moving in turn: the
- *  sparks of `animation-sparkles`, the flowers of `animation-flowers`, the camera flashes of
- *  `animation-paparazzi`. */
-const PARTICLES: Record<string, string | undefined> = {
-  'animation-sparkles': styles.spark,
-  'animation-flowers': styles.bloom,
-  'animation-paparazzi': styles.flash,
+/** The things drawn around the avatar by some animations, each moving in turn: the four sparks of
+ *  `animation-sparkles`, the three flowers of `animation-flowers` (a garden at the avatar's feet),
+ *  the four camera flashes of `animation-paparazzi`. */
+const PARTICLES: Record<string, { className: string | undefined; count: number } | undefined> = {
+  'animation-sparkles': { className: styles.spark, count: 4 },
+  'animation-flowers': { className: styles.bloom, count: 3 },
+  'animation-paparazzi': { className: styles.flash, count: 4 },
 };
-const PARTICLE_COUNT = 4;
 
 export function FramedAvatar({
   image,
@@ -68,12 +67,14 @@ export function FramedAvatar({
     pixels
   );
   const particle = animation ? PARTICLES[animation] : undefined;
+  // The flowers' pixels: 3 px around the press card's avatar, 1 px around small ones.
+  const flowers = { '--flower-px': size >= 96 ? '3px' : '1px' } as CSSProperties;
   const worn = animationStyle ? (
-    <span className={`${styles.animated} ${animationStyle}`}>
+    <span className={`${styles.animated} ${animationStyle}`} style={flowers}>
       {framed}
       {particle &&
-        Array.from({ length: PARTICLE_COUNT }, (_, index) => (
-          <span key={index} className={particle} data-n={index} aria-hidden="true" />
+        Array.from({ length: particle.count }, (_, index) => (
+          <span key={index} className={particle.className} data-n={index} aria-hidden="true" />
         ))}
     </span>
   ) : (
