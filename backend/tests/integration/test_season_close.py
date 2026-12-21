@@ -27,7 +27,7 @@ from sibylle.domain.coins import CoinKind
 from sibylle.domain.ledger import adjustment
 from sibylle.services import coins, ledger
 from sibylle.services.ledger import check_caches
-from sibylle.worker.jobs import advance_pronos, close_finished_seasons
+from sibylle.worker.jobs import advance_pronos, close_finished_seasons, grant_weekly_coins
 
 pytestmark = pytest.mark.integration
 
@@ -671,4 +671,68 @@ async def test_the_migration_converts_the_seasons_closed_before_it(
         await session.execute(text(revision.CONVERT_CLOSED))
         await session.execute(text(revision.ADD_COINS))
     assert await converted() == closure
+    await caches_match(org.id)
+
+
+async def _seasons_identity() -> int:
+    async with transaction() as session:
+        return int(await session.scalar(text("SELECT last_value FROM seasons_id_seq")) or 0)
+
+
+async def test_the_closure_takes_no_number_from_the_seasons_identity(
+    db: None, fake_clock: clock.FakeClock
+) -> None:
+    """Run every minute, the closure job no longer uses up the seasons' identity, a SMALLINT: each
+    try took a number, even with the season there, until 32767, and no season closed."""
+    before = await _seasons_identity()
+    for _ in range(5):
+        assert await close_finished_seasons() == 0
+    assert await _seasons_identity() == before
+
+
+async def test_revision_0052_gives_the_seasons_identity_its_numbers_back(db: None) -> None:
+    """In production the identity had reached 32767: the revision starts it again after the
+    largest id, so that a season still to come can be added."""
+    revision = _load_revision("0052_seasons_identity.py")
+    async with transaction() as session:
+        await session.execute(text("SELECT setval('seasons_id_seq', 32767)"))
+        await session.execute(text(revision.RESTART))
+        largest = await session.scalar(select(func.max(Season.id)))
+        assert largest is not None
+        assert await session.scalar(text("SELECT nextval('seasons_id_seq')")) == largest + 1
+        await session.execute(text(revision.RESTART))
+
+
+async def test_monday_waits_for_the_closure(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    """21 December 2026 is a Monday: the week's conversion waits for the autumn's closure, which
+    turns the autumn's gold laurels into coins, then converts the winter's starting balance,
+    instead of converting the autumn's laurels a second time."""
+    fake_clock.set(datetime(2026, 12, 19, 12, tzinfo=PARIS))
+    org = await make_org(early_bird_pct=0)
+    hugo = await person(org, "journalist", "Hugo")
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    prono = await publish(
+        hugo.client,
+        str(org.id),
+        closes_at=datetime(2026, 12, 19, 18, tzinfo=PARIS).isoformat(),
+    )
+    await place(cami.client, str(org.id), prono["id"], option_id=option(prono, "Nice"), stake=10)
+    await place(leo.client, str(org.id), prono["id"], option_id=option(prono, "Monaco"), stake=10)
+    fake_clock.set(datetime(2026, 12, 20, 12, tzinfo=PARIS))
+    await advance_pronos()
+    await resolve(hugo, org.id, prono, "Nice")
+
+    fake_clock.set(WINTER_2026)
+    # The conversion's turn comes first: it waits for the closure.
+    assert await grant_weekly_coins() == 0
+    assert await close_finished_seasons() == 1
+    assert await grant_weekly_coins() == 3
+    assert await wallet(org.id) == {
+        "Hugo": (100, 0, 100 + 100),
+        "Cami": (100, 0, 130 + 100),
+        "Léo": (100, 0, 90 + 100),
+    }
     await caches_match(org.id)

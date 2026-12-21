@@ -16,7 +16,7 @@ from sibylle.db.models import Bet, CoinEntry, Membership, Organisation, Season, 
 from sibylle.domain.coins import CoinKind, gold, weekly_amount
 from sibylle.domain.seasons import week_bounds, week_start
 from sibylle.realtime import bus
-from sibylle.services import ledger
+from sibylle.services import ledger, seasons
 
 
 async def in_play(
@@ -122,6 +122,9 @@ async def grant_week(
     """Turns the gold laurels of each active member into as many coins, once per week; returns
     how many members were converted. Members who arrived after Monday 00:00 wait for the next
     Monday. A member locked by a settlement is skipped, never waited for: the next run gets them.
+    A newsroom whose season is over waits for its closure (services/seasons.py), which runs in the
+    same minute when a season ends on a Monday: the week then converts the new season's laurels,
+    not the ones the closure has just turned into coins.
 
     `org_id` keeps one newsroom, and `arrived_before` moves the arrival limit: the demo seed
     converts its brand-new members straight away.
@@ -143,6 +146,7 @@ async def grant_week(
                 Organisation.deleted_at.is_(None),
                 newsroom,
                 ~converted.exists(),
+                ~seasons.closure_due(),
             )
             .order_by(Membership.id)
             .with_for_update(of=Membership, skip_locked=True)

@@ -45,15 +45,36 @@ _KEEPING = ("active", "left")
 
 
 async def ensure_seasons(session: AsyncSession) -> None:
-    """Adds the current and the next season to the table when they are missing."""
+    """Adds the current and the next season to the table when they are missing.
+
+    Only a missing one is inserted: an INSERT that gives way to its conflict still takes a number
+    from the identity, a SMALLINT, and two a minute used it up in less than two weeks. From then
+    on the closure failed before looking for a season to close (21 December 2026, revision 0052).
+    """
     key = season_of(clock.now())
     for season in (key, next_season(key)):
+        known = await session.scalar(
+            select(Season.id).where(Season.year == season.year, Season.name == season.name)
+        )
+        if known is not None:
+            continue
         starts_at, ends_at = season_bounds(season.year, season.name)
         await session.execute(
             insert(Season)
             .values(year=season.year, name=season.name, starts_at=starts_at, ends_at=ends_at)
             .on_conflict_do_nothing(index_elements=["year", "name"])
         )
+
+
+def closure_due() -> ColumnElement[bool]:
+    """The newsroom saw a season end and has not closed it yet, for a query on `Organisation`:
+    what depends on the new season's balances (Monday's coins) waits for the closure."""
+    closed = exists().where(
+        SeasonClosure.org_id == Organisation.id, SeasonClosure.season_id == Season.id
+    )
+    return exists().where(
+        Season.ends_at <= clock.now(), Season.ends_at > Organisation.created_at, ~closed
+    )
 
 
 async def due(
