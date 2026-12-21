@@ -20,6 +20,6 @@ configMapGenerator:
       - features.env
 images:
   - name: registry.labnode.ovh/sibylle/backend
-    newTag: sha-5aff88c
+    newTag: sha-27502c3
   - name: registry.labnode.ovh/sibylle/web
     newTag: sha-27502c3
