@@ -51,9 +51,10 @@ Test de charge (100 membres, 20 pronos ouverts, SC-002 et SC-004), pendant que `
 
 ## Mise en production
 
-https://sibylle.cc tourne dans le k3s de la VM dev-external, où Argo CD déploie `deploy/k8s/` depuis
-`main`. [`deploy/README.md`](deploy/README.md) dit comment une mise à jour arrive, comment changer un
-réglage et où sont les sauvegardes. `make setup` et `make dev` servent au développement seulement.
+L'appli (https://app.sibylle.cc) et le site vitrine (https://www.sibylle.cc) tournent dans le k3s de
+la VM dev-external, où Argo CD déploie `deploy/k8s/` depuis `main`.
+[`deploy/README.md`](deploy/README.md) dit comment une mise à jour arrive, comment changer un réglage
+et où sont les sauvegardes. `make setup` et `make dev` servent au développement seulement.
 
 ## Licence
 

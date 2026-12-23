@@ -46,6 +46,8 @@ spec:
                 name: sibylle-env        # deploy/.env
             - configMapRef:
                 name: sibylle-features   # features.env
+            - configMapRef:
+                name: sibylle-address    # PUBLIC_ORIGIN; the last one wins over deploy/.env
           env:
             # The database is the db Service's, not the one in deploy/.env (localhost in development).
             - name: DATABASE_URL

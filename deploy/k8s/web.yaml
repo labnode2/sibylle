@@ -34,8 +34,8 @@ spec:
           env:
             - name: PUBLIC_ORIGIN
               valueFrom:
-                secretKeyRef:
-                  name: sibylle-env
+                configMapKeyRef:
+                  name: sibylle-address
                   key: PUBLIC_ORIGIN
             # The cluster's DNS and the API's full name: nginx's resolver knows no search domain.
             - name: SIBYLLE_RESOLVER

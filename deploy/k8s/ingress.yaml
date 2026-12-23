@@ -1,4 +1,6 @@
-# https://sibylle.cc: a Let's Encrypt certificate by DNS-01 (cert-manager).
+# The three addresses, each with its Let's Encrypt certificate by DNS-01 (cert-manager): the site,
+# https://www.sibylle.cc; the app, https://app.sibylle.cc; and https://sibylle.cc, where the app was
+# before, which the site's nginx redirects (deploy/site/nginx.conf).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -14,13 +16,22 @@ spec:
     # read those listed after it.
     - hosts: [sibylle.cc]
       secretName: sibylle-cc-tls
-    # No rule leads to these two yet: their certificates are made ready before the app moves.
     - hosts: [app.sibylle.cc]
       secretName: app-sibylle-cc-tls
     - hosts: [www.sibylle.cc]
       secretName: www-sibylle-cc-tls
   rules:
-    - host: sibylle.cc
+    - host: www.sibylle.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: site
+                port:
+                  name: http
+    - host: app.sibylle.cc
       http:
         paths:
           - path: /
@@ -28,5 +39,15 @@ spec:
             backend:
               service:
                 name: sibylle
+                port:
+                  name: http
+    - host: sibylle.cc
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: site
                 port:
                   name: http

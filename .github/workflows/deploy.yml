@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 5
     environment:
       name: production
-      url: https://sibylle.cc
+      url: https://app.sibylle.cc
     steps:
       - uses: actions/checkout@v7
         with:

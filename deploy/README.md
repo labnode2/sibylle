@@ -1,6 +1,6 @@
 # Production
 
-Sibylle runs on dev-external, the labnode VM, in its k3s cluster: four Deployments in the namespace
+Sibylle runs on dev-external, the labnode VM, in its k3s cluster: five Deployments in the namespace
 `sibylle`, which Argo CD keeps as `deploy/k8s/` describes them on `main`. The cluster, what the VM's
 applications share (Argo CD, Traefik, the certificates, Keycloak), and Sibylle's namespace and
 volumes are in the labnode2/infra repository, whose `CLAUDE.md` gives the VM's rules.
@@ -10,10 +10,20 @@ volumes are in the labnode2/infra repository, whose `CLAUDE.md` gives the VM's r
 > They would start a second PostgreSQL on `/mnt/data/sibylle/db`, the `db` pod's folder: two servers
 > on one folder damage the database.
 
-Visitors reach `https://sibylle.cc` through Cloudflare's proxy, which connects to the box's port
-443; the box forwards it to the VM, where Traefik terminates TLS and passes the request to nginx, in
-plain HTTP (`ingress.yaml`). The Deployments, and what `networkpolicies.yaml` lets each one reach:
+It answers at three addresses:
 
+- `https://www.sibylle.cc`: the site, one page that presents Sibylle (`site/`);
+- `https://app.sibylle.cc`: the app, on computers and phones;
+- `https://sibylle.cc`, where the app was before: its links lead to the same page of the app, and
+  its front page leads to the site, or to the app for whoever has played there
+  (`deploy/site/nginx.conf`).
+
+Visitors reach them through Cloudflare's proxy, which connects to the box's port 443; the box
+forwards it to the VM, where Traefik terminates TLS and passes the request to one nginx or the other,
+in plain HTTP (`ingress.yaml`). The Deployments, and what `networkpolicies.yaml` lets each one reach:
+
+- `site` (`site.yaml`): nginx, which serves the site and redirects `sibylle.cc` (`deploy/site/`). It
+  reaches nothing.
 - `sibylle` (`web.yaml`): nginx, which serves the interface and relays `/api/`, its WebSocket
   included, to the API (`deploy/nginx/`). It reaches the API alone.
 - `api` (`api.yaml`): the server, which migrates the database when it starts. It reaches the
@@ -30,14 +40,17 @@ the cluster.
 1. A push to `main` starts the “Backend” workflow when the server changed (ruff, mypy, pytest, then
    the image `registry.labnode.ovh/sibylle/backend`), the “Frontend” workflow when the interface or
    `deploy/nginx/` changed (Prettier, ESLint, TypeScript, Vitest, then the image
-   `registry.labnode.ovh/sibylle/web`: the interface served by nginx), or both. Each image is
-   tagged `main` and `sha-<commit>`.
+   `registry.labnode.ovh/sibylle/web`: the interface served by nginx), the “Site” workflow when the
+   site, `deploy/site/` or the app's colours changed (Prettier, then the image
+   `registry.labnode.ovh/sibylle/site`), or several of them. Each image is tagged `main` and
+   `sha-<commit>`.
 2. Each workflow that pushed an image runs the “Deploy” job (`.github/workflows/deploy.yml`), which
    writes the image's new tag into `deploy/k8s/kustomization.yaml` and pushes that to `main`, in a
    commit of its own: “deploy: registry.labnode.ovh/sibylle/web:sha-…”.
 3. Argo CD reads `main` every 3 minutes and applies `deploy/k8s/`. What changed restarts: the old
-   pod stops, then the new one starts (`Recreate`), and the site or its API is away for about half a
-   minute. The browsers reconnect by themselves.
+   pod stops, then the new one starts (`Recreate`), and the app or its API is away for about half a
+   minute. The browsers reconnect by themselves. The site alone is never away: its new pod starts
+   before the old one stops.
 
 Nothing reaches the VM from GitHub: Argo CD pulls. A change to `deploy/k8s/` alone builds no image
 and arrives the same way. A change made by hand in the cluster is undone: every change goes through
@@ -48,7 +61,7 @@ PostgreSQL's version is in `db.yaml`. Renovate opens a pull request for each new
 
 ### Going back
 
-Nothing rolls back by itself: a version that does not start leaves the site or its API down until
+Nothing rolls back by itself: a version that does not start leaves the app or its API down until
 the next one. Reverting the Deploy job's commit, one per image, brings the previous image back:
 
 ```bash
@@ -68,12 +81,12 @@ before pushing a migration (“Backups and restore”).
 
 ## Looking at what runs
 
-`https://sibylle.cc/api/health` answers `{"status":"ok","db":"ok"}`. The interface gives its version
-and its commit at the bottom of the sign-in page and of the settings.
+`https://app.sibylle.cc/api/health` answers `{"status":"ok","db":"ok"}`. The interface gives its
+version and its commit at the bottom of the sign-in page and of the settings.
 
 ```bash
 kubectl -n argocd get application sibylle         # Synced, Healthy
-kubectl -n sibylle get pods                       # api, db, sibylle and worker: Running, 1/1
+kubectl -n sibylle get pods                       # api, db, sibylle, site and worker: Running, 1/1
 kubectl -n sibylle logs deploy/api --tail 50      # one JSON line per request
 kubectl -n sibylle logs deploy/api --previous     # what it said before it crashed
 kubectl -n sibylle describe pod -l app=api        # why it does not start
@@ -96,7 +109,6 @@ The settings that count, with the values in angle brackets to fill in:
 
 ```ini
 ENVIRONMENT=production
-PUBLIC_ORIGIN=https://sibylle.cc
 POSTGRES_PASSWORD=<printed by gen-secrets>
 VAPID_PUBLIC_KEY=<printed by gen-secrets>
 VAPID_PRIVATE_KEY=<printed by gen-secrets>
@@ -115,12 +127,12 @@ OIDC_CLIENT_SECRET=<keycloak/terraform/tofu.sh output -raw client_secret>
   is made once and kept: with another one, the devices already subscribed get no more notifications.
 - The server refuses to start in production without `OIDC_CLIENT_SECRET`, with an issuer in plain
   `http`, or with `SIBYLLE_CLOCK=fake`.
-- `MAIL_FROM` must be on a domain validated at Brevo, as `sibylle.cc` is. nginx also takes the
-  site's domain from `PUBLIC_ORIGIN`.
+- `MAIL_FROM` must be on a domain validated at Brevo, as `sibylle.cc` is.
 - `POSTGRES_PASSWORD` took effect when the database was created: change it in PostgreSQL first.
 - No comment at the end of a line: it would end up in the value.
-- The manifests set the rest themselves: `DATABASE_URL`, `UPLOAD_DIR`, `KEYCLOAK_INTERNAL_URL`, the
-  database's user and name, and nginx's own settings (`web.yaml`).
+- The manifests set the rest themselves: `PUBLIC_ORIGIN`, the app's address (`kustomization.yaml`,
+  “The addresses”; one left in `.env` no longer counts), `DATABASE_URL`, `UPLOAD_DIR`,
+  `KEYCLOAK_INTERNAL_URL`, the database's user and name, and nginx's own settings (`web.yaml`).
 
 To change one, on the VM: edit `.env`, then seal it. The last command must print the same number
 twice, the number of settings: an incomplete secret would stop the API at its next start.
@@ -139,7 +151,7 @@ scp "$(sed -n 's/^PROD_SSH=//p' deploy/.env):sealedsecret-env.yaml" deploy/k8s/
 ```
 
 Once Argo CD has applied that commit, restart the pods, which read their settings only when they
-start (`deploy/sibylle` too, for `PUBLIC_ORIGIN`):
+start:
 
 ```bash
 kubectl -n sibylle rollout restart deploy/api deploy/worker
@@ -159,7 +171,7 @@ under a new name at each change, so once Argo CD has applied the commit, the api
 restart with it by themselves (the API is away for about half a minute). To check:
 
 ```bash
-curl -s https://sibylle.cc/api/features
+curl -s https://app.sibylle.cc/api/features
 ```
 
 A new feature takes a `feature_<name>` setting in `backend/src/sibylle/config.py` (hidden by
@@ -167,20 +179,41 @@ default), its field in `Features` (`backend/src/sibylle/api/schemas.py`), a line
 `deploy/k8s/features.env`, and one in `deploy/features.env.example` for the development PCs, each
 of which has its own `deploy/features.env` (`make env` creates it).
 
-## Cloudflare and the certificate
+## The addresses
+
+The app's address is written in several places, since the page, the cluster and Keycloak each need
+it. They change together:
+
+- `PUBLIC_ORIGIN`, in `deploy/k8s/kustomization.yaml`: the only address the server accepts sign-ins,
+  requests and WebSockets from, and the one in its e-mails and invitations. A change restarts the
+  pods by itself;
+- `deploy/k8s/ingress.yaml`: which address leads to which nginx, and their certificates;
+- `deploy/site/nginx.conf`: where `sibylle.cc` leads, and what the page may ask the app for;
+- `site/vite.config.ts`: the page's links;
+- `keycloak/terraform/variables.tf`: where Keycloak may send people back. It takes OpenTofu, on the
+  VM (“Keycloak”), and comes right before the rest: until it is applied, nobody can sign in at a new
+  address; once it is, the links of Keycloak's own pages lead there. `former_app_origins` keeps the
+  former address accepted.
+
+An address is an origin for the browsers: whoever used the app at another one signs in again,
+installs it again and turns the notifications on again. The service worker of the former address
+keeps opening the old app from its cache until it is replaced, which `deploy/site/sw.js` does.
+
+## Cloudflare and the certificates
 
 In Cloudflare's dashboard, for `sibylle.cc`:
 
-- *DNS*: an `A` record for `sibylle.cc` and one for `auth.sibylle.cc` (Keycloak), to the box's
-  public address, **proxied**; no `AAAA` record (IPv6 has no NAT: the box's forwarding would not
-  apply). If that address changes, the records have to follow it; nothing here does it.
+- *DNS*: `A` records for `sibylle.cc`, `www`, `app` and `auth` (Keycloak), or a wildcard `*` for the
+  last three, to the box's public address, **proxied**; no `AAAA` record (IPv6 has no NAT: the box's
+  forwarding would not apply). If that address changes, the records have to follow it; nothing here
+  does it.
 - *DNS*, for the e-mails: the records Brevo asks for, which are its code (`TXT`), two `_domainkey`
   (`CNAME`, DKIM) and `_dmarc` (`TXT`).
 - *SSL/TLS → Overview*: **Full (strict)**.
 
-The certificate is Let's Encrypt's. cert-manager asks for it and renews it by itself, proving the
-domain through Cloudflare's DNS (`ingress.yaml`, and `letsencrypt-dns` in labnode2/infra);
-`kubectl -n sibylle get certificate` says whether it is ready.
+The certificates, one for each address, are Let's Encrypt's. cert-manager asks for them and renews
+them by itself, proving the domain through Cloudflare's DNS (`ingress.yaml`, and `letsencrypt-dns` in
+labnode2/infra); `kubectl -n sibylle get certificate` says whether they are ready.
 
 There is neither an origin certificate nor Authenticated Origin Pulls: Traefik only lets in
 Cloudflare's addresses and the local network's (labnode2/infra), so nobody goes around Cloudflare,
@@ -188,7 +221,7 @@ even with the box's public address. From outside the local network, on a phone's
 instance, this prints 403 with that address; 200 would mean that anyone can:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' --resolve 'sibylle.cc:443:<address>' https://sibylle.cc/api/health
+curl -s -o /dev/null -w '%{http_code}\n' --resolve 'app.sibylle.cc:443:<address>' https://app.sibylle.cc/api/health
 ```
 
 The API limits public cards and joining by the visitor's address. nginx takes it from
@@ -240,8 +273,8 @@ workflows of every branch and pull request, whatever they say. In *Settings → 
 
 The repository itself keeps no secret (*Settings → Secrets and variables → Actions*). The Deploy job
 pushes to `main` with the workflow's own token: a rule that protects `main` would have to let it
-through. *Actions → Backend* or *Frontend → Run workflow*, on `main`, builds and deploys without a
-push.
+through. *Actions → Backend*, *Frontend* or *Site → Run workflow*, on `main`, builds and deploys
+without a push.
 
 ## Backups and restore
 
