@@ -300,7 +300,7 @@
   }
 }
 
-@container (max-width: 1004px) {
+@container (max-width: 1023px) {
   .lead-grid .actions {
     margin-bottom: 0;
   }
@@ -339,6 +339,14 @@
 
   .actions > .button {
     padding: 0 8px;
+  }
+}
+
+/* Both buttons still share one line on a phone 360 px wide. */
+@container (max-width: 375px) {
+  .actions > .button {
+    padding: 0 6px;
+    font-size: 15px;
   }
 }
 
