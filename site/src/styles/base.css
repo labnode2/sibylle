@@ -1,0 +1,146 @@
+/* The page's ground rules, the app's own: paper, ink, square corners, 1 and 2 px rules, hard offset
+   shadows. The colours and the fonts come from frontend/src/styles/tokens.css. */
+
+:root {
+  /* Two shades the app has no token for: the pale blue of its pixel art, and a grey that an
+     example inside a field can be read in. */
+  --pale: #d9dbff;
+  --hint: #63667f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The page's width decides the layout: the breakpoints are container queries on the body, which a
+   scrollbar does not throw off. */
+body {
+  container-type: inline-size;
+  margin: 0;
+  color: var(--ink);
+  font: 400 17px/1.5 var(--font-text);
+}
+
+.page {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--indigo);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+/* Pixel art is only shown at whole multiples of its grid. */
+.pixelated {
+  image-rendering: pixelated;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  font: 700 16px/1.1 var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--indigo);
+  background: var(--indigo);
+  color: var(--on-ink);
+}
+
+.button.secondary {
+  background: transparent;
+  color: var(--ink);
+}
+
+.button.secondary:hover {
+  border-color: var(--ink);
+  background: var(--grey);
+}
+
+.link {
+  font-weight: 600;
+  line-height: 44px;
+}
+
+/* A screenshot of the app. */
+.shot {
+  width: 100%;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.caption {
+  padding-top: 9px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.section {
+  padding: 36px 0 44px;
+  border-top: 1px solid var(--ink);
+}
+
+.section-title {
+  font: 400 60px/0.9 var(--font-title);
+  text-wrap: balance;
+}
+
+@container (max-width: 639px) {
+  .page {
+    padding: 0 20px;
+  }
+
+  .section {
+    padding: 30px 0 36px;
+  }
+
+  .section-title {
+    font-size: 48px;
+  }
+}

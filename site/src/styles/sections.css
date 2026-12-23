@@ -1,0 +1,962 @@
+/* The page from top to bottom: each section, then its narrower layouts. */
+
+/* The date bar */
+
+.datebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 5px;
+  min-height: 45px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-2);
+  font: 500 12px/1.25 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.datebar p {
+  text-transform: uppercase;
+}
+
+.datebar .short {
+  display: none;
+}
+
+.datebar a {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 44px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.datebar a:hover {
+  text-decoration: underline;
+}
+
+@container (max-width: 639px) {
+  .datebar .long {
+    display: none;
+  }
+
+  .datebar .short {
+    display: block;
+  }
+}
+
+/* The masthead */
+
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px 0 16px;
+}
+
+/* The app's crystal ball: sixteen frames side by side, two turns when the page opens. */
+.ball {
+  width: 64px;
+  height: 64px;
+  background: url('../images/ball.webp') 0 0 / 1024px 64px no-repeat;
+  image-rendering: pixelated;
+}
+
+.kicker,
+.name {
+  display: block;
+}
+
+.kicker {
+  color: var(--ink-2);
+  font: 600 13px/1 var(--font-mono);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.name {
+  margin-top: 2px;
+  font: 400 96px/0.85 var(--font-title);
+}
+
+.double-rule {
+  height: 7px;
+  border-top: 4px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ball {
+    animation: ball 1.92s steps(16) 2;
+  }
+}
+
+@keyframes ball {
+  to {
+    background-position: -1024px 0;
+  }
+}
+
+@container (max-width: 639px) {
+  .masthead {
+    gap: 12px;
+    padding: 18px 0 12px;
+  }
+
+  .ball {
+    width: 48px;
+    height: 48px;
+    background-size: 768px 48px;
+    animation-name: ball-small;
+  }
+
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 0.24em;
+  }
+
+  .name {
+    font-size: 60px;
+    line-height: 0.9;
+  }
+}
+
+@keyframes ball-small {
+  to {
+    background-position: -768px 0;
+  }
+}
+
+/* The front page: tomorrow's headline, what Sibylle is, and the app's own page */
+
+.lead h1 {
+  padding: 20px 0 18px;
+  font-size: clamp(42px, 7.5cqw, 96px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+/* The app's one thin gold underline per screen. */
+.lead h1 span {
+  text-decoration: underline;
+  text-decoration-color: var(--gold-line);
+  text-decoration-thickness: 0.055em;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 0.11em;
+}
+
+/* The words sit in the middle of the screenshot's height, between two free rows. */
+.lead-grid {
+  display: grid;
+  grid-template: 1fr auto auto auto 1fr / minmax(0, 1fr) 696px;
+  gap: 18px 32px;
+  padding-bottom: 36px;
+}
+
+.lead-grid .standfirst {
+  grid-row: 2;
+}
+
+.lead-grid .opening {
+  grid-row: 3;
+}
+
+.lead-grid .actions {
+  grid-row: 4;
+  margin-bottom: 30px;
+}
+
+.lead-grid .screen {
+  grid-area: 1 / 2 / 6 / 3;
+}
+
+.standfirst {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.opening {
+  max-width: 28em;
+}
+
+.opening::first-letter {
+  float: left;
+  margin-left: -3px;
+  padding: 7px 8px 0 0;
+  font: 800 88px/64px var(--font-text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: 408px;
+}
+
+.actions > .button {
+  flex: 1 1 auto;
+  gap: 9px;
+  padding: 0 10px;
+}
+
+.actions > p {
+  flex-basis: 100%;
+}
+
+.actions .secondary[aria-expanded='true'] {
+  background: var(--pale);
+}
+
+/* How to install the app, under the buttons: an empty line of their row holds it. */
+.guide-anchor {
+  position: relative;
+  flex-basis: 100%;
+  margin-bottom: -8px;
+}
+
+.guide {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 0;
+  left: 0;
+  padding: 18px 20px 6px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--shadow);
+}
+
+.guide h2 {
+  padding-right: 40px;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.guide p {
+  padding-top: 8px;
+  line-height: 1.4;
+}
+
+.guide ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide li {
+  padding: 11px 0 13px;
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+.guide li b {
+  display: block;
+  color: var(--ink);
+}
+
+.guide li svg {
+  color: var(--ink);
+  vertical-align: -2px;
+}
+
+.unbroken {
+  display: inline-block;
+}
+
+.close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--indigo);
+}
+
+.close:focus-visible {
+  outline-offset: -6px;
+}
+
+@container (max-width: 1099px) {
+  .lead-grid {
+    grid-template-columns: minmax(0, 1fr) 580px;
+  }
+}
+
+@container (max-width: 1004px) {
+  .lead-grid .actions {
+    margin-bottom: 0;
+  }
+}
+
+@container (max-width: 959px) {
+  .lead-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .screen .shot {
+    max-width: 724px;
+  }
+}
+
+@container (max-width: 639px) {
+  .lead h1 {
+    padding: 20px 0 14px;
+    font-size: clamp(34px, 10.8cqw, 60px);
+  }
+
+  .lead-grid {
+    gap: 14px;
+    padding-bottom: 30px;
+  }
+
+  .standfirst {
+    font-size: 22px;
+  }
+
+  .actions {
+    gap: 8px;
+    padding-bottom: 6px;
+  }
+
+  .actions > .button {
+    padding: 0 8px;
+  }
+}
+
+/* Mode d'emploi: four steps, one screenshot, then a column of two */
+
+.howto {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) 356px 300px;
+  align-items: start;
+  gap: 0 32px;
+}
+
+.howto > :first-child {
+  grid-row: 1 / 3;
+}
+
+.steps {
+  display: grid;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.steps b,
+.letter b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+.stack {
+  display: grid;
+  align-content: space-between;
+  align-self: stretch;
+  gap: 26px;
+}
+
+@container (max-width: 1099px) {
+  .howto {
+    grid-template: none / minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .howto > :first-child {
+    grid-area: auto / 1 / auto / -1;
+  }
+
+  .steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+  }
+}
+
+/* One column, where each screenshot follows the step it shows. */
+@container (max-width: 639px) {
+  .howto {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+  }
+
+  .howto > :first-child,
+  .steps {
+    display: contents;
+  }
+
+  .steps > :nth-child(1) {
+    order: 1;
+    padding-top: 4px;
+  }
+
+  .steps > :nth-child(2) {
+    order: 2;
+  }
+
+  .howto > .shot {
+    order: 3;
+  }
+
+  .steps > :nth-child(3) {
+    order: 4;
+    padding-top: 8px;
+  }
+
+  .stack {
+    order: 5;
+  }
+
+  .steps > :nth-child(4) {
+    order: 6;
+    padding-top: 8px;
+  }
+
+  .stack .not-on-phone {
+    display: none;
+  }
+}
+
+/* Types de questions: a carousel of whole questions, one at a time (src/carousel.js) */
+
+/* The ink behind the frame shows through as its inner rules. */
+.carousel {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / 56px minmax(0, 1fr) 56px;
+  margin-top: 24px;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+}
+
+.types {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, 20%) minmax(0, 1fr);
+  border-bottom: 2px solid var(--ink);
+}
+
+.carousel button {
+  padding: 0;
+  border: 0 solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.carousel button:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -5px;
+}
+
+.types button {
+  min-height: 48px;
+  font: 700 13px/1.1 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.types button + button {
+  border-left-width: 1px;
+}
+
+.carousel .arrow {
+  display: grid;
+  place-items: center;
+  background: var(--pale);
+}
+
+.arrow.previous {
+  grid-area: 2 / 1;
+  border-right-width: 1px;
+}
+
+.arrow.next {
+  grid-area: 2 / 3;
+  border-left-width: 1px;
+}
+
+@media (hover: hover) {
+  .types button:hover {
+    background: var(--pale);
+  }
+
+  .carousel .arrow:hover {
+    background: var(--indigo);
+    color: var(--on-ink);
+  }
+}
+
+.arrow:not([aria-disabled='true']):active svg {
+  transform: translateY(1px);
+}
+
+.carousel .types [aria-current='true'] {
+  background: var(--indigo);
+  color: var(--on-ink);
+}
+
+.carousel .arrow[aria-disabled='true'] {
+  background: var(--paper);
+  color: var(--rule);
+  cursor: default;
+}
+
+.carousel .arrow[aria-disabled='true']:focus-visible {
+  outline-color: var(--ink);
+}
+
+.strip {
+  position: relative;
+  display: grid;
+  grid-area: 2 / 2;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  column-gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  background: var(--surface);
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip:focus-visible {
+  outline-offset: -4px;
+}
+
+.strip li {
+  display: grid;
+  grid-template-columns: 99px minmax(0, 1fr);
+  align-content: center;
+  gap: 0 32px;
+  padding: 34px 40px;
+  box-shadow: -1px 0 var(--ink);
+  font-size: 20px;
+  line-height: 1.4;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.vignette {
+  display: flex;
+  grid-row: 1 / 4;
+  align-items: center;
+  justify-content: center;
+}
+
+.strip h3 {
+  padding: 4px 0 10px;
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.strip .answer {
+  color: var(--ink-2);
+  font-size: 18px;
+}
+
+@container (max-width: 1099px) {
+  .strip h3 {
+    font-size: 34px;
+  }
+}
+
+@container (max-width: 959px) {
+  .strip li {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 28px 32px 30px;
+    font-size: 18px;
+  }
+
+  .vignette {
+    grid-row: auto;
+    align-items: flex-end;
+    justify-content: flex-start;
+    height: 57px;
+    margin-bottom: 18px;
+  }
+
+  .strip h3 {
+    font-size: 32px;
+  }
+
+  .strip .answer {
+    font-size: 17px;
+  }
+}
+
+/* The arrows go under the question, side by side. */
+@container (max-width: 639px) {
+  .carousel {
+    grid-template: auto minmax(0, 1fr) 52px / 50% minmax(0, 1fr);
+    margin-top: 20px;
+  }
+
+  .strip {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .carousel .arrow {
+    grid-row: 3;
+    border-width: 1px 0 0;
+  }
+
+  .carousel .arrow.next {
+    grid-column: 2;
+    border-left-width: 1px;
+  }
+
+  .types button {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .strip li {
+    padding: 22px 18px 24px;
+  }
+
+  .strip h3 {
+    font-size: 27px;
+  }
+}
+
+@container (max-width: 379px) {
+  #questions .section-title {
+    font-size: 44px;
+  }
+}
+
+/* Without JavaScript the tabs and the arrows would do nothing: the strip scrolls by itself, and
+   the app is one link away. */
+@media (scripting: none) {
+  .types,
+  .carousel .arrow,
+  .actions > button {
+    display: none;
+  }
+
+  .carousel {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .strip {
+    grid-area: auto;
+    scrollbar-width: auto;
+  }
+
+  .strip::-webkit-scrollbar {
+    display: block;
+  }
+}
+
+/* Jeux and Classement, side by side */
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.columns > :first-child {
+  padding-right: 32px;
+  border-right: 1px solid var(--ink);
+}
+
+.columns > :last-child {
+  padding-left: 32px;
+}
+
+.intro {
+  margin-top: 14px;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: minmax(0, 452fr) minmax(0, 246fr);
+  gap: 26px 28px;
+  margin-top: 24px;
+}
+
+/* The mystery picture: two mornings in a column, then the last one, large. */
+.mystery {
+  display: grid;
+  grid-template-columns: calc((100% - 32px) / 3) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.mystery img {
+  width: 100%;
+  border: 2px solid var(--ink);
+}
+
+.mystery > :nth-child(2) {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+.ranking {
+  margin-top: 24px;
+}
+
+@container (max-width: 1099px) {
+  .columns {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .columns > :first-child {
+    padding-right: 24px;
+  }
+
+  .columns > :last-child {
+    padding-left: 24px;
+  }
+
+  .games {
+    gap: 22px 18px;
+  }
+}
+
+@container (max-width: 719px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columns > * {
+    max-width: 560px;
+  }
+
+  .columns > :first-child {
+    padding: 0 0 40px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+
+  .columns > :last-child {
+    padding: 36px 0 0;
+  }
+}
+
+/* The word's grid takes the large picture's column, its caption the other. */
+@container (max-width: 639px) {
+  .games {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+
+  .mystery,
+  .games > :nth-child(2) {
+    display: grid;
+    grid-template-columns: calc((100% - 24px) / 3) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .games > :nth-child(2) {
+    align-items: end;
+  }
+
+  .games > :nth-child(2) .caption {
+    padding: 0;
+  }
+}
+
+/* Courrier des lecteurs */
+
+.letters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 26px;
+}
+
+.letter {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 14px;
+  padding: 0 24px;
+  border-left: 1px solid var(--ink);
+}
+
+.letter:nth-child(3n + 1) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.letter:nth-child(3n) {
+  padding-right: 0;
+}
+
+.letter:nth-child(-n + 3) {
+  padding-bottom: 30px;
+}
+
+@container (max-width: 959px) {
+  .letters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .letter:nth-child(n) {
+    padding: 0 24px;
+    border-left: 1px solid var(--ink);
+  }
+
+  .letter:nth-child(2n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .letter:nth-child(2n) {
+    padding-right: 0;
+  }
+
+  .letter:nth-child(-n + 4) {
+    padding-bottom: 30px;
+  }
+}
+
+@container (max-width: 639px) {
+  .letters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .letter:nth-child(n) {
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* Bulletin: a coupon to cut out */
+
+.coupon {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  margin: 10px 0 48px;
+  border: 2px dashed var(--ink);
+  background: var(--surface);
+}
+
+.coupon > div,
+.coupon form {
+  padding: 34px 32px 32px;
+}
+
+.coupon p {
+  max-width: 52ch;
+  padding: 14px 0 22px;
+}
+
+/* Astride the dashed line, which they cut: the paper above it, the coupon below. */
+.scissors {
+  position: absolute;
+  top: -18px;
+  left: 18px;
+  box-sizing: content-box;
+  padding: 0 6px;
+  background: linear-gradient(var(--paper) 17px, var(--surface) 17px);
+}
+
+.coupon form {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  border-left: 2px dashed var(--ink);
+}
+
+.coupon label {
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.coupon input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 16px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.coupon input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+
+@container (max-width: 719px) {
+  .coupon {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coupon > div,
+  .coupon form {
+    padding: 28px 18px 24px;
+  }
+
+  .coupon form {
+    border-top: 2px dashed var(--ink);
+    border-left: 0;
+  }
+}
+
+@container (max-width: 639px) {
+  .coupon .button {
+    width: 100%;
+  }
+}
+
+/* The imprint */
+
+.imprint {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  padding: 20px 0 40px;
+  border-top: 4px solid var(--ink);
+  font-size: 15px;
+}
+
+.imprint a {
+  padding: 11px 0;
+}
+
+@container (max-width: 639px) {
+  .imprint {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

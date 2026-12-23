@@ -4,7 +4,8 @@ Jeu de pronostics pour les rédactions : on pronostique, on mise des lauriers et
 
 - Spécification, plan et tâches : `specs/001-sibylle-v1/`
 - Lancer et valider l'appli : `specs/001-sibylle-v1/quickstart.md`
-- Serveur (Python, FastAPI) : `backend/` ; interface (React) : `frontend/` ; hébergement : `deploy/`
+- Serveur (Python, FastAPI) : `backend/` ; interface (React) : `frontend/` ; site vitrine (une page
+  HTML et CSS) : `site/` ; hébergement : `deploy/`
 
 ## Démarrer en local
 
@@ -35,10 +36,13 @@ Les fois suivantes, `make dev` suffit ; après avoir récupéré de nouvelles mi
 `make migrate`. `make stop` arrête la base et Mailpit sans perdre les données. `make` seul liste
 toutes les commandes.
 
+Le site vitrine se lance à part : `make site`, puis http://localhost:5175. Ses liens mènent à l'appli
+en ligne ; pour l'essayer avec celle du PC : `VITE_APP_ORIGIN=http://localhost:5173 make site`.
+
 ## Vérifier
 
 ```bash
-make check   # formatage, analyse, types, tests du serveur et de l'interface
+make check   # formatage, analyse, types, tests du serveur et de l'interface, page du site vitrine
 make e2e     # parcours de bout en bout dans le navigateur (Playwright)
 ```
 

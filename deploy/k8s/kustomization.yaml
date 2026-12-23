@@ -11,6 +11,7 @@ resources:
   - api.yaml
   - worker.yaml
   - web.yaml
+  - site.yaml
   - ingress.yaml
 # The features production shows: a change gives the ConfigMap a new name, which restarts the
 # pods that read it.
@@ -18,8 +19,15 @@ configMapGenerator:
   - name: sibylle-features
     envs:
       - features.env
+  # The app's address, for nginx (web.yaml) and the server (api.yaml, worker.yaml). Every other place
+  # that names it: “The addresses” in deploy/README.md.
+  - name: sibylle-address
+    literals:
+      - PUBLIC_ORIGIN=https://app.sibylle.cc
 images:
   - name: registry.labnode.ovh/sibylle/backend
     newTag: sha-27502c3
   - name: registry.labnode.ovh/sibylle/web
     newTag: sha-db90c9c
+  - name: registry.labnode.ovh/sibylle/site
+    newTag: main

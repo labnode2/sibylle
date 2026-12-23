@@ -10,8 +10,15 @@ metadata:
 spec:
   ingressClassName: traefik
   tls:
+    # sibylle.cc first: while cert-manager gets the certificate of a new address, Traefik does not
+    # read those listed after it.
     - hosts: [sibylle.cc]
       secretName: sibylle-cc-tls
+    # No rule leads to these two yet: their certificates are made ready before the app moves.
+    - hosts: [app.sibylle.cc]
+      secretName: app-sibylle-cc-tls
+    - hosts: [www.sibylle.cc]
+      secretName: www-sibylle-cc-tls
   rules:
     - host: sibylle.cc
       http:

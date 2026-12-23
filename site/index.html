@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sibylle, la gazette des pronostics entre collègues ou entre amis</title>
+    <meta
+      name="description"
+      content="Une question, des mises, et la vraie vie tranche. Sibylle est gratuite, sans argent réel et sans traceur."
+    />
+    <meta name="theme-color" content="#f3f4fa" />
+    <link rel="canonical" href="%VITE_SITE_ORIGIN%/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sibylle" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:url" content="%VITE_SITE_ORIGIN%/" />
+    <meta
+      property="og:title"
+      content="Sibylle, la gazette des pronostics entre collègues ou entre amis"
+    />
+    <meta
+      property="og:description"
+      content="Une question, des mises, et la vraie vie tranche. Sibylle est gratuite, sans argent réel et sans traceur."
+    />
+    <meta property="og:image" content="%VITE_SITE_ORIGIN%/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="La Gazette de Sibylle : « La machine à café sera réparée vendredi »."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- The fonts of the first screen, asked for before the stylesheet names them. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/jacquard-12/files/jacquard-12-latin-400-normal.woff2"
+    />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div class="page">
+      <div class="datebar">
+        <!-- Tomorrow's date comes from the visitor's clock (src/main.js). -->
+        <p class="long" data-edition="long">Édition de demain</p>
+        <p class="short" data-edition="short">Édition de demain</p>
+        <a href="%VITE_APP_ORIGIN%/connexion">Me connecter</a>
+      </div>
+
+      <header>
+        <div class="masthead">
+          <div class="ball" aria-hidden="true"></div>
+          <p><span class="kicker">La Gazette de</span> <span class="name">Sibylle</span></p>
+        </div>
+        <div class="double-rule"></div>
+      </header>
+
+      <main>
+        <section class="lead">
+          <h1>La machine à café sera réparée <span>vendredi</span></h1>
+          <div class="lead-grid">
+            <p class="standfirst">C’est l’avis de Cami, qui a misé 20 lauriers dessus.</p>
+            <p class="opening">
+              Sibylle, c’est la gazette des pronostics entre collègues ou entre amis. Une question,
+              des mises, et la vraie vie tranche.
+            </p>
+            <div class="actions" data-install>
+              <a class="button" href="%VITE_APP_ORIGIN%/creer">Créer une rédaction</a>
+              <button
+                class="button secondary"
+                type="button"
+                aria-label="Télécharger l’appli"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                data-install-button
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 12 12"
+                  shape-rendering="crispEdges"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M5 0h2v4h-2zM3 4h6v1h-6zM4 5h4v1h-4zM5 6h2v1h-2zM0 8h2v2h-2zM10 8h2v2h-2zM0 10h12v1h-12z"
+                  />
+                </svg>
+                Télécharger
+              </button>
+              <!-- Where the browser has no install dialog of its own (src/install.js). -->
+              <div class="guide-anchor">
+                <div
+                  class="guide"
+                  role="dialog"
+                  aria-labelledby="guide-title"
+                  tabindex="-1"
+                  hidden
+                  data-install-guide
+                >
+                  <h2 id="guide-title">Installer Sibylle</h2>
+                  <button class="close" type="button" aria-label="Fermer" data-install-close>
+                    <svg
+                      width="24"
+                      height="24"
+                      viewBox="0 0 12 12"
+                      shape-rendering="crispEdges"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="currentColor"
+                        d="M2 2h2v1h-2zM8 2h2v1h-2zM3 3h2v1h-2zM7 3h2v1h-2zM4 4h4v1h-4zM5 5h2v1h-2zM4 6h4v1h-4zM3 7h2v1h-2zM7 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2z"
+                      />
+                    </svg>
+                  </button>
+                  <p>Ouvre <a href="%VITE_APP_ORIGIN%/">%VITE_APP_HOST%</a>, puis :</p>
+                  <ul>
+                    <li>
+                      <b>Sur iPhone et iPad</b>
+                      Le bouton Partager
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 12 12"
+                        shape-rendering="crispEdges"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M5 0h2v1h-2zM4 1h4v1h-4zM3 2h6v1h-6zM5 3h2v5h-2zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h1v6h-1zM10 5h1v6h-1zM1 11h10v1h-10z"
+                        /></svg
+                      >, puis <span class="unbroken">« Sur l’écran d’accueil ».</span>
+                    </li>
+                    <li>
+                      <b>Sur Android</b>
+                      Le menu
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 12 12"
+                        shape-rendering="crispEdges"
+                        aria-hidden="true"
+                      >
+                        <path fill="currentColor" d="M5 1h2v2h-2zM5 5h2v2h-2zM5 9h2v2h-2z" />
+                      </svg>
+                      de Chrome, puis
+                      <span class="unbroken">« Installer et créer un raccourci ».</span>
+                    </li>
+                    <li>
+                      <b>Sur ordinateur</b>
+                      L’icône d’installation, dans la barre d’adresse de Chrome ou d’Edge.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+              <p><a class="link" href="%VITE_APP_ORIGIN%/rejoindre">J’ai un code</a></p>
+            </div>
+            <figure class="screen">
+              <picture>
+                <source
+                  media="(max-width: 639px)"
+                  srcset="/src/images/question-phone.webp"
+                  width="1170"
+                  height="887"
+                />
+                <img
+                  class="shot"
+                  src="/src/images/question.webp"
+                  width="1450"
+                  height="916"
+                  fetchpriority="high"
+                  alt="Écran de l’application : la question « Quand la machine à café sera‑t‑elle réparée ? ». Mercredi 14 % des lauriers misés, jeudi 33 %, vendredi 0 %, pas cette semaine 52 %."
+                />
+              </picture>
+              <figcaption class="caption">
+                La une du troisième étage, lundi soir : personne ne mise encore sur vendredi.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section howto" id="emploi">
+          <div>
+            <h2 class="section-title">Mode d’emploi</h2>
+            <div class="steps">
+              <p>
+                <b>On pose une question.</b> Ici, c’est la machine à café. Les paris ferment mardi à
+                18 h.
+              </p>
+              <p>
+                <b>On mise.</b> Chacun reçoit 100 lauriers en arrivant. On en met un, vingt ou cent
+                sur sa réponse, et on ne revient pas dessus.
+              </p>
+              <p>
+                <b>On regarde les autres.</b> Qui a dit quoi, et combien : tout est affiché. La
+                discussion ne ferme jamais.
+              </p>
+              <p>
+                <b>On attend.</b> Le jour où la réponse tombe, ceux qui ont vu juste se partagent la
+                cagnotte, selon leur mise.
+              </p>
+            </div>
+          </div>
+          <img
+            class="shot"
+            src="/src/images/pick.webp"
+            width="1170"
+            height="1528"
+            loading="lazy"
+            alt="Écran de l’application : Cami coche « Vendredi » et mise 20 lauriers. Personne d’autre n’a choisi vendredi."
+          />
+          <div class="stack">
+            <img
+              class="shot"
+              src="/src/images/bets.webp"
+              width="1170"
+              height="694"
+              loading="lazy"
+              alt="Écran de l’application : la liste des pronostiqueurs, avec la réponse et la mise de chacun."
+            />
+            <img
+              class="shot not-on-phone"
+              src="/src/images/discussion.webp"
+              width="1170"
+              height="910"
+              loading="lazy"
+              alt="Écran de l’application : la discussion. Hugo écrit que le réparateur passe « dans la journée », sans dire laquelle."
+            />
+          </div>
+        </section>
+
+        <section class="section" id="questions">
+          <h2 class="section-title">Types de questions</h2>
+          <div
+            class="carousel"
+            role="region"
+            aria-label="Types de questions"
+            aria-roledescription="carrousel"
+            data-carousel
+          >
+            <div class="types" role="group" aria-label="Type de question">
+              <button type="button" aria-current="true">Choix</button>
+              <button type="button" aria-current="false">Oui/non</button>
+              <button type="button" aria-current="false">Nombre</button>
+              <button type="button" aria-current="false">Date</button>
+              <button type="button" aria-current="false">Qui ?</button>
+            </div>
+            <button
+              class="arrow previous"
+              type="button"
+              aria-label="Question précédente"
+              aria-disabled="true"
+            >
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 12 12"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M7 2h2v1h-2zM6 3h2v1h-2zM5 4h2v1h-2zM4 5h2v1h-2zM4 6h2v1h-2zM5 7h2v1h-2zM6 8h2v1h-2zM7 9h2v1h-2z"
+                />
+              </svg>
+            </button>
+            <button
+              class="arrow next"
+              type="button"
+              aria-label="Question suivante"
+              aria-disabled="false"
+            >
+              <svg
+                width="48"
+                height="48"
+                viewBox="0 0 12 12"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+              >
+                <path
+                  fill="currentColor"
+                  d="M3 2h2v1h-2zM4 3h2v1h-2zM5 4h2v1h-2zM6 5h2v1h-2zM6 6h2v1h-2zM5 7h2v1h-2zM4 8h2v1h-2zM3 9h2v1h-2z"
+                />
+              </svg>
+            </button>
+            <ul class="strip" tabindex="0" aria-label="Les cinq exemples">
+              <li>
+                <div class="vignette">
+                  <img class="pixelated" src="/src/images/mug.webp" alt="" width="66" height="48" />
+                </div>
+                <p><b>Machine à café</b>, en panne, à prendre sur place.</p>
+                <h3>Quand sera‑t‑elle réparée ?</h3>
+                <p class="answer">On coche une réponse dans la liste.</p>
+              </li>
+              <li>
+                <div class="vignette">
+                  <img
+                    class="pixelated"
+                    src="/src/images/plant.webp"
+                    alt=""
+                    width="63"
+                    height="57"
+                  />
+                </div>
+                <p><b>Plante du hall</b> cherche arrosage, urgent.</p>
+                <h3>Passera‑t‑elle l’hiver ?</h3>
+                <p class="answer">C’est oui ou c’est non.</p>
+              </li>
+              <li>
+                <div class="vignette">
+                  <img
+                    class="pixelated"
+                    src="/src/images/bubble.webp"
+                    alt=""
+                    width="99"
+                    height="54"
+                  />
+                </div>
+                <p><b>Réunion du jeudi</b>, salle sans fenêtre.</p>
+                <h3>Combien de « du coup » dira Basile ?</h3>
+                <p class="answer">Le nombre le plus proche gagne.</p>
+              </li>
+              <li>
+                <div class="vignette">
+                  <img
+                    class="pixelated"
+                    src="/src/images/stapler.webp"
+                    alt=""
+                    width="84"
+                    height="45"
+                  />
+                </div>
+                <p><b>Perdu agrafeuse</b>, valeur sentimentale.</p>
+                <h3>Quel jour reviendra‑t‑elle ?</h3>
+                <p class="answer">La date la plus proche gagne.</p>
+              </li>
+              <li>
+                <div class="vignette">
+                  <img class="pixelated" src="/src/images/hat.webp" alt="" width="69" height="48" />
+                </div>
+                <p><b>Pot de Noël</b>, salle du fond, à partir de 18 h.</p>
+                <h3>Qui arrivera le dernier ?</h3>
+                <p class="answer">On désigne quelqu’un de la rédaction.</p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="section columns" id="jeux">
+          <div>
+            <h2 class="section-title">Jeux</h2>
+            <p class="intro">Entre deux paris, on joue. Ça rapporte aussi des lauriers.</p>
+            <div class="games">
+              <figure>
+                <div class="mystery">
+                  <img
+                    src="/src/images/mystery-tuesday.webp"
+                    width="640"
+                    height="640"
+                    loading="lazy"
+                    alt="Mardi : quelques points dorés sur un damier gris."
+                  />
+                  <img
+                    src="/src/images/mystery-last-day.webp"
+                    width="640"
+                    height="640"
+                    loading="lazy"
+                    alt="Le dernier matin : un arbre d’automne au feuillage doré, dans un pré."
+                  />
+                  <img
+                    src="/src/images/mystery-thursday.webp"
+                    width="640"
+                    height="640"
+                    loading="lazy"
+                    alt="Jeudi : la moitié des cases sont dévoilées, un arbre se devine."
+                  />
+                </div>
+                <figcaption class="caption">
+                  <b>Pixel mystère.</b> Hugo a caché un dessin, qui se dévoile en sept jours.
+                </figcaption>
+              </figure>
+              <figure>
+                <img
+                  src="/src/images/word.webp"
+                  width="732"
+                  height="882"
+                  loading="lazy"
+                  alt="Une grille de cinq lettres sur six lignes. Les essais : lundi, jeudi, pause, puis tasse, le mot trouvé."
+                />
+                <figcaption class="caption">
+                  <b>Le mot du jour.</b> Cinq lettres, six essais.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <div>
+            <h2 class="section-title">Classement</h2>
+            <img
+              class="shot ranking"
+              src="/src/images/ranking.webp"
+              width="1038"
+              height="1149"
+              loading="lazy"
+              alt="Écran de l’application : le classement. Cami est première avec 200 lauriers, devant Manon et Hugo."
+            />
+          </div>
+        </section>
+
+        <section class="section" id="courrier">
+          <h2 class="section-title">Courrier des lecteurs</h2>
+          <div class="letters">
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-odile.webp"
+                alt="Odile"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>C’est payant ?</b> Non. Ni abonnement, ni argent réel, ni lot à gagner. On joue
+                pour pouvoir dire « je l’avais dit ».
+              </p>
+            </div>
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-farid.webp"
+                alt="Farid"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>Il faut installer quelque chose ?</b> Non. Sibylle s’ouvre dans le navigateur. Tu
+                peux aussi télécharger l’appli.
+              </p>
+            </div>
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-yasmine.webp"
+                alt="Yasmine"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>Tout le monde voit ma mise ?</b> Toute ta rédaction, oui, et ta réponse avec.
+                C’est tout l’intérêt.
+              </p>
+            </div>
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-tom.webp"
+                alt="Tom"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>Et si personne n’a vu juste ?</b> La cagnotte est perdue. Pour un nombre ou une
+                date, le plus proche gagne.
+              </p>
+            </div>
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-nora.webp"
+                alt="Nora"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>Et si c’est annulé ?</b> Chacun reprend sa mise. Si c’est repoussé, les paris
+                tiennent.
+              </p>
+            </div>
+            <div class="letter">
+              <img
+                class="pixelated"
+                src="/src/images/avatar-sacha.webp"
+                alt="Sacha"
+                width="48"
+                height="48"
+              />
+              <p>
+                <b>Et mes données ?</b> Aucun traceur. Tu exportes tout ou tu supprimes ton compte
+                en un clic.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="coupon" id="bulletin">
+          <img
+            class="pixelated scissors"
+            src="/src/images/scissors.webp"
+            alt=""
+            width="60"
+            height="33"
+          />
+          <div>
+            <h2 class="section-title">Bulletin</h2>
+            <p>
+              Je monte ma rédaction, entre collègues ou entre amis, et j’envoie le lien. Chacun
+              entre avec 100 lauriers et un avis sur tout.
+            </p>
+            <a class="button" href="%VITE_APP_ORIGIN%/creer">Créer une rédaction</a>
+          </div>
+          <form action="%VITE_APP_ORIGIN%/rejoindre" method="get">
+            <label for="code">J’ai un code d’accès</label>
+            <input
+              id="code"
+              name="code"
+              type="text"
+              placeholder="TROISI-QXM"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+            <button class="button secondary" type="submit">Rejoindre avec ce code</button>
+          </form>
+        </section>
+      </main>
+
+      <footer class="imprint">
+        <p>
+          Sibylle est gratuite, sans argent réel et sans traceur.
+          <a href="https://github.com/labnode2/sibylle">Le code est public.</a>
+        </p>
+        <p>
+          Le troisième étage et ses douze collègues sont inventés. La machine à café, beaucoup
+          moins.
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

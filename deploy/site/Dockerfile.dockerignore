@@ -1,0 +1,8 @@
+# The site's image is built from the repository root (Dockerfile): only the page's sources, its nginx
+# configuration and the app's colours go in, without what the builds leave behind.
+*
+!site/
+!deploy/site/
+!frontend/src/styles/tokens.css
+site/node_modules/
+site/dist/

@@ -1,7 +1,13 @@
 variable "app_origin" {
   description = "Where Sibylle answers: the client's sign-in and logout addresses hang off it."
   type        = string
-  default     = "https://sibylle.cc"
+  default     = "https://app.sibylle.cc"
+}
+
+variable "former_app_origins" {
+  description = "Where Sibylle answered before: Keycloak accepts these too, so that this can be applied before the app moves, and still holds if it has to move back."
+  type        = list(string)
+  default     = ["https://sibylle.cc"]
 }
 
 variable "backchannel_logout_url" {

@@ -18,8 +18,8 @@ KEYCLOAK_URL ?= http://localhost:8280
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup env install db stop migrate seed dev api worker web \
-	check check-backend check-frontend e2e keycloak keycloak-stop check-keycloak
+.PHONY: help setup env install db stop migrate seed dev api worker web site \
+	check check-backend check-frontend check-site e2e keycloak keycloak-stop check-keycloak
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -56,9 +56,10 @@ deploy/features.env:
 	cp deploy/features.env.example $@
 	@echo "deploy/features.env créé (features de développement)."
 
-install: ## Installe les dépendances du serveur et de l'interface
+install: ## Installe les dépendances du serveur, de l'interface et du site vitrine
 	cd backend && uv sync
 	cd frontend && npm install
+	cd site && npm install
 
 # Base de données et faux serveur d'e-mails pour le développement
 db: env ## Démarre PostgreSQL et Mailpit (Docker)
@@ -90,9 +91,12 @@ web: ## Lance seulement l'interface (sur UI_HOST)
 	cd frontend && SIBYLLE_API_PORT=$(API_PORT) \
 		npm run dev -- --host $(UI_HOST) --port $(WEB_PORT) --strictPort
 
+site: ## Lance le site vitrine (http://localhost:5175)
+	cd site && npm run dev
+
 # Vérifications
 
-check: check-backend check-frontend ## Formatage, analyse, types et tests
+check: check-backend check-frontend check-site ## Formatage, analyse, types et tests
 
 check-backend:
 	cd backend && uv run ruff format --check
@@ -106,6 +110,10 @@ check-frontend:
 	cd frontend && npm run typecheck
 	cd frontend && npm run test
 	cd frontend && npm run check:api
+
+check-site:
+	cd site && npm run format:check
+	cd site && npm run build
 
 # Les parcours se connectent par les pages du Keycloak local, avec son client sibylle-e2e.
 e2e: ## Parcours de bout en bout (Playwright), avec le Keycloak local (make keycloak)

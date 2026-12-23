@@ -89,13 +89,17 @@ resource "keycloak_openid_client" "sibylle" {
   base_url = "/"
   # The way back from Keycloak's pages, and the end of the address check's link: a sign-in that
   # Keycloak passes at once, back to the settings (/api/auth/login?suite=/compte, research.md K9).
-  valid_redirect_uris = [
-    "${var.app_origin}/api/auth/callback",
-    "${var.app_origin}/api/auth/login*",
+  valid_redirect_uris = flatten([
+    for origin in concat([var.app_origin], var.former_app_origins) : [
+      "${origin}/api/auth/callback",
+      "${origin}/api/auth/login*",
+    ]
+  ])
+  valid_post_logout_redirect_uris = [
+    for origin in concat([var.app_origin], var.former_app_origins) : "${origin}/*"
   ]
-  valid_post_logout_redirect_uris = ["${var.app_origin}/*"]
-  web_origins                     = []
-  pkce_code_challenge_method      = "S256"
+  web_origins                = []
+  pkce_code_challenge_method = "S256"
 
   # Keycloak tells the app's server when a session ends: signed out elsewhere, a new password, an
   # administrator's « Sign out ». It calls Sibylle's nginx over the VM's network (research.md K8).

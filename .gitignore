@@ -12,6 +12,7 @@ htmlcov/
 # Node
 node_modules/
 frontend/dist/
+site/dist/
 playwright-report/
 test-results/
 *.log
