@@ -30,4 +30,4 @@ images:
   - name: registry.labnode.ovh/sibylle/web
     newTag: sha-db90c9c
   - name: registry.labnode.ovh/sibylle/site
-    newTag: sha-8518d77
+    newTag: sha-bb3c901
