@@ -500,3 +500,8 @@
   letter-spacing: 0.03em;
   color: var(--ink-2);
 }
+
+/* A brief not published yet, without its discussion beside it: as wide as its column then. */
+.alone {
+  max-width: 692px;
+}

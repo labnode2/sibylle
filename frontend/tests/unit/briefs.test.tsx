@@ -8,7 +8,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import '../../src/i18n';
 import type { Brief, BriefIn } from '../../src/features/briefs/api';
-import { CreateBriefPage } from '../../src/features/briefs/BriefFormPage';
+import { CreateBriefPage, EditBriefPage } from '../../src/features/briefs/BriefFormPage';
+import { BriefPage } from '../../src/features/briefs/BriefPage';
 import { PronoListPage } from '../../src/features/pronos/PronoListPage';
 import type { FrontPage, FrontProno } from '../../src/features/une/api';
 import { UnePage } from '../../src/features/une/UnePage';
@@ -17,9 +18,13 @@ const state = vi.hoisted(() => ({
   role: 'journalist' as 'reader' | 'journalist' | 'editor',
   page: undefined as unknown,
   briefs: [] as unknown[],
+  drafts: [] as unknown[],
+  scheduled: [] as unknown[],
   // Pages already loaded, for « ‹ » and « › »; one page of `briefs` without them.
   briefPages: null as unknown[][] | null,
   created: [] as unknown[],
+  edited: [] as unknown[],
+  brief: undefined as unknown,
 }));
 
 vi.mock('../../src/features/une/api', async (importOriginal) => ({
@@ -50,12 +55,17 @@ vi.mock('../../src/features/games/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/features/games/api')>()),
   useGames: () => ({ data: { scheduled: [] } }),
 }));
+vi.mock('../../src/features/pronos/Discussion', () => ({ Discussion: () => <p>La discussion</p> }));
+vi.mock('../../src/features/pronos/ReactionBar', () => ({
+  BriefReactions: () => <p>Les réactions</p>,
+}));
 vi.mock('../../src/features/pronos/ProposalsPanel', () => ({ ProposalsPanel: () => null }));
 vi.mock('../../src/features/orgs/NewsroomPage', () => ({ NewsroomSwitcher: () => null }));
 vi.mock('../../src/features/install/InstallButton', () => ({ InstallButton: () => null }));
 vi.mock('../../src/ui/CrystalBall', () => ({ CrystalBall: () => null }));
 vi.mock('../../src/features/notifications/api', () => ({
   useUnread: () => ({ data: undefined }),
+  useReadBrief: () => undefined,
   useBubbleEvents: () => undefined,
 }));
 vi.mock('../../src/features/pronos/api', async (importOriginal) => ({
@@ -66,19 +76,34 @@ vi.mock('../../src/features/pronos/api', async (importOriginal) => ({
 }));
 vi.mock('../../src/features/briefs/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/features/briefs/api')>()),
-  useBriefList: (_orgId: string, { enabled = true }: { enabled?: boolean } = {}) => ({
-    isPending: false,
-    hasNextPage: false,
-    data: enabled
-      ? { pages: (state.briefPages ?? [state.briefs]).map((items) => ({ items })) }
-      : undefined,
-  }),
+  useBriefList: (
+    _orgId: string,
+    { enabled = true, state: of = 'published' }: { enabled?: boolean; state?: string } = {},
+  ) => {
+    const pages =
+      of === 'draft'
+        ? [state.drafts]
+        : of === 'scheduled'
+          ? [state.scheduled]
+          : (state.briefPages ?? [state.briefs]);
+    return {
+      isPending: false,
+      hasNextPage: false,
+      data: enabled ? { pages: pages.map((items) => ({ items })) } : undefined,
+    };
+  },
+  useBrief: () => ({ data: state.brief, error: null }),
   useCreateBrief: () => ({
     mutate: (body: BriefIn) => state.created.push(body),
     isPending: false,
     error: null,
   }),
-  useEditBrief: () => ({ mutate: vi.fn(), isPending: false, error: null }),
+  useEditBrief: () => ({
+    mutate: (body: unknown) => state.edited.push(body),
+    isPending: false,
+    error: null,
+  }),
+  useDeleteBrief: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 afterEach(() => {
@@ -87,6 +112,10 @@ afterEach(() => {
   state.briefs = [];
   state.briefPages = null;
   state.created = [];
+  state.drafts = [];
+  state.scheduled = [];
+  state.edited = [];
+  state.brief = undefined;
 });
 
 const hugo = { id: 'hugo', pseudo: 'Hugo', avatar: null } as unknown as Brief['created_by'];
@@ -101,6 +130,8 @@ function brief(id: string, title: string, over: Partial<Brief> = {}): Brief {
     image_id: null,
     image_url: null,
     created_by: hugo,
+    state: 'published',
+    publish_at: null,
     published_at: '2026-12-18T09:00:00Z',
     updated_at: '2026-12-18T09:00:00Z',
     message_count: 0,
@@ -483,7 +514,35 @@ describe('« Nouvelle brève »', () => {
         description: null,
         image_id: null,
         layout: 'cover',
+        state: 'published',
+        publish_at: null,
       },
+    ]);
+  });
+
+  const publication = () => screen.getByRole('radiogroup', { name: 'PUBLICATION' });
+
+  it('schedules a brief at a time of Paris', () => {
+    showForm();
+    fireEvent.change(screen.getByLabelText('TITRE'), { target: { value: 'Le pot est vendredi' } });
+    expect(screen.queryByLabelText(/DATE ET HEURE/)).toBeNull();
+    fireEvent.click(within(publication()).getByRole('radio', { name: 'Programmer' }));
+    fireEvent.change(screen.getByLabelText(/DATE ET HEURE/), {
+      target: { value: '2027-01-08T09:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Programmer la brève' }));
+    expect(state.created).toEqual([
+      expect.objectContaining({ state: 'scheduled', publish_at: '2027-01-08T08:30:00.000Z' }),
+    ]);
+  });
+
+  it('keeps a draft', () => {
+    showForm();
+    fireEvent.change(screen.getByLabelText('TITRE'), { target: { value: 'Pas encore prêt' } });
+    fireEvent.click(within(publication()).getByRole('radio', { name: 'Brouillon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer le brouillon' }));
+    expect(state.created).toEqual([
+      expect.objectContaining({ title: 'Pas encore prêt', state: 'draft', publish_at: null }),
     ]);
   });
 
@@ -491,5 +550,96 @@ describe('« Nouvelle brève »', () => {
     state.role = 'reader';
     showForm();
     expect(screen.getByText('La une')).toBeInTheDocument();
+  });
+});
+
+const mine = { ...hugo, id: 'me' };
+const draft = brief('d1', 'Pas encore prêt', {
+  state: 'draft',
+  published_at: null,
+  created_by: mine,
+});
+const waiting = brief('s1', 'Le pot est vendredi', {
+  state: 'scheduled',
+  publish_at: '2027-01-08T08:30:00Z',
+  published_at: null,
+});
+
+describe('drafts and scheduled briefs', () => {
+  it('lists the drafts first, tagged, and the scheduled ones under their tab', () => {
+    state.briefs = [brief('coffee', 'La machine à café est réparée')];
+    state.drafts = [draft];
+    state.scheduled = [waiting];
+    showList('journalist');
+    const drafts = screen.getByRole('region', { name: 'MES BROUILLONS' });
+    expect(within(drafts).getByRole('link', { name: /Pas encore prêt/ })).toHaveTextContent(
+      'BROUILLON',
+    );
+    expect(screen.getAllByText('BROUILLON')).toHaveLength(1);
+    expect(screen.queryByText('Le pot est vendredi')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'PROGRAMMÉES' }));
+    expect(screen.getByRole('region', { name: /^VENDREDI 8 JANVIER/ })).toHaveTextContent(
+      'BRÈVE · PAR HUGO · 09:30Le pot est vendredi',
+    );
+    expect(screen.queryByText('Pas encore prêt')).toBeNull();
+    expect(screen.queryByText('La machine à café est réparée')).toBeNull();
+  });
+
+  it('shows a reader neither tab nor draft, whatever the address says', () => {
+    state.briefs = [brief('coffee', 'La machine à café est réparée')];
+    state.drafts = [draft];
+    state.scheduled = [waiting];
+    showList('reader', '/o/org/pronos?type=breves&filtre=programmees');
+    expect(screen.queryByRole('button', { name: 'PROGRAMMÉES' })).toBeNull();
+    expect(screen.queryByText('Pas encore prêt')).toBeNull();
+    expect(screen.queryByText('Le pot est vendredi')).toBeNull();
+    expect(screen.getByText('La machine à café est réparée')).toBeInTheDocument();
+  });
+
+  function showPage(shown: Brief, page: 'read' | 'edit') {
+    state.brief = shown;
+    render(
+      <MemoryRouter initialEntries={['/o/org/breves/x']}>
+        <Routes>
+          <Route
+            path="/o/:orgId/breves/:briefId"
+            element={page === 'read' ? <BriefPage /> : <EditBriefPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it('publishes a draft from its page, whose discussion is not open yet', () => {
+    showPage(draft, 'read');
+    expect(screen.getByText('BROUILLON')).toBeInTheDocument();
+    expect(screen.queryByText('La discussion')).toBeNull();
+    expect(screen.queryByText('Les réactions')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Publier maintenant' }));
+    expect(state.edited).toEqual([{ state: 'published' }]);
+  });
+
+  it('has nothing left to publish on a published brief', () => {
+    showPage(brief('coffee', 'La machine à café est réparée'), 'read');
+    expect(screen.getByText('La discussion')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publier maintenant' })).toBeNull();
+    cleanup();
+    showPage(brief('coffee', 'La machine à café est réparée'), 'edit');
+    expect(screen.queryByRole('radiogroup', { name: 'PUBLICATION' })).toBeNull();
+  });
+
+  it('lets only its author take a scheduled brief back as a draft', () => {
+    const choices = () =>
+      within(screen.getByRole('radiogroup', { name: 'PUBLICATION' }))
+        .getAllByRole('radio')
+        .map((radio) => radio.textContent);
+    showPage(waiting, 'edit');
+    expect(choices()).toEqual(['Maintenant', 'Programmer']);
+    expect(screen.getByLabelText(/DATE ET HEURE/)).toHaveValue('2027-01-08T09:30');
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    cleanup();
+    showPage({ ...waiting, created_by: mine }, 'edit');
+    expect(choices()).toEqual(['Maintenant', 'Programmer', 'Brouillon']);
   });
 });

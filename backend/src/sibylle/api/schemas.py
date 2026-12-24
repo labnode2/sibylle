@@ -720,6 +720,8 @@ class LatestResult(BaseModel):
 
 # Image above the text, beside it, or behind the title and the subtitle.
 BriefLayout = Literal["top", "side", "cover"]
+# A draft is its author's alone; a scheduled one is the newsroom's writers' until its time.
+BriefState = Literal["draft", "scheduled", "published"]
 BriefTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
 BriefSubtitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 BriefText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
@@ -731,16 +733,22 @@ class BriefIn(BaseModel):
     description: BriefText | None = None
     image_id: uuid.UUID | None = None
     layout: BriefLayout = "top"
+    state: BriefState = "published"
+    # When a scheduled brief comes out; ignored otherwise.
+    publish_at: AwareDatetime | None = None
 
 
 class BriefPatch(BaseModel):
-    """Only what changes; null clears the subtitle, the text or the image."""
+    """Only what changes; null clears the subtitle, the text or the image. A published brief
+    keeps its `state`."""
 
     title: BriefTitle | None = None
     subtitle: BriefSubtitle | None = None
     description: BriefText | None = None
     image_id: uuid.UUID | None = None
     layout: BriefLayout | None = None
+    state: BriefState | None = None
+    publish_at: AwareDatetime | None = None
 
 
 class BriefOut(BaseModel):
@@ -754,7 +762,11 @@ class BriefOut(BaseModel):
     image_id: uuid.UUID | None
     image_url: str | None
     created_by: MemberPublic
-    published_at: datetime
+    state: BriefState
+    # When a scheduled one comes out; None otherwise.
+    publish_at: datetime | None
+    # None until it is published.
+    published_at: datetime | None
     updated_at: datetime
     # Its discussion's, as a prono's `message_count`.
     message_count: int

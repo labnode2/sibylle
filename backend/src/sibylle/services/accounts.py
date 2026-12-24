@@ -17,6 +17,7 @@ from sibylle.config import get_settings
 from sibylle.db.models import (
     Account,
     AuthSession,
+    Brief,
     Invitation,
     Membership,
     Message,
@@ -24,6 +25,7 @@ from sibylle.db.models import (
     NotificationPref,
     PushSubscription,
 )
+from sibylle.domain.briefs import State as BriefState
 from sibylle.domain.content import DEFAULT_AVATAR
 from sibylle.realtime import bus
 from sibylle.services import keycloak, orgs
@@ -196,8 +198,8 @@ async def delete_account(
 ) -> None:
     """Deletes an account (research.md R20): what identifies the person goes, their bets and
     ledger entries stay under « Ancien membre », so that past pots stay right for the others.
-    Their messages go too, with their likes, since what they wrote may say who they are; their
-    own likes stay, under « Ancien membre » (research.md J9).
+    Their messages go too, with their likes, since what they wrote may say who they are, and
+    their drafts of briefs; their own likes stay, under « Ancien membre » (research.md J9).
 
     The newsroom's last editor names another first (`last_editor`, with its `org_id`); a
     newsroom whose only member this was goes with it.
@@ -225,6 +227,13 @@ async def delete_account(
 
     await session.execute(
         delete(Message).where(Message.membership_id.in_([member.id for member in memberships]))
+    )
+    # Their drafts too: nobody else ever saw them.
+    await session.execute(
+        delete(Brief).where(
+            Brief.created_by.in_([member.id for member in memberships]),
+            Brief.state == BriefState.DRAFT.value,
+        )
     )
     for member in memberships:
         member.pseudo = ANONYMOUS_PSEUDO

@@ -215,3 +215,12 @@ async def advance_pronos() -> int:
             else:
                 await set_state(session, prono, State.CLOSED, "closed")
         return len(due)
+
+
+@job("publish_briefs", minute="*")
+async def publish_briefs() -> int:
+    """Publishes the scheduled briefs whose time has come; returns how many."""
+    from sibylle.services import briefs
+
+    async with transaction() as session:
+        return await briefs.publish_due(session)

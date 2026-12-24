@@ -11,7 +11,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
-import { formatNumber, fromParisInput, parisDayAt, toParisInput } from '../../i18n';
+import { formatNumber, parisDayAt, parisInputToIso as toIso, toParisInput } from '../../i18n';
 import { Button, Chip, Field, Icon, Segmented, Stepper, SwitchRow } from '../../ui/components';
 import { toast } from '../../ui/Toaster';
 import { useFormErrors } from '../forms';
@@ -39,7 +39,6 @@ const QUESTION_MAX = 200;
 const DESCRIPTION_MAX = 1000;
 const GAIN_STEP = 5;
 
-const toIso = (value: string) => (value ? fromParisInput(value).toISOString() : null);
 const parisInput = (value: string | null | undefined) =>
   value ? toParisInput(new Date(value)) : '';
 // Tomorrow at 18:00, Paris time: a sensible default closing time.

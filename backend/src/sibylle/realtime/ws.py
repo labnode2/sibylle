@@ -14,6 +14,7 @@ from sibylle.config import get_settings
 from sibylle.db.models import Brief, Prono
 from sibylle.db.session import transaction
 from sibylle.realtime.hub import CLOSE_UNAUTHENTICATED, Connection, Hub
+from sibylle.services import briefs
 from sibylle.services.pronos import visible_to
 
 PING_EVERY = 25.0
@@ -47,7 +48,7 @@ async def authorize(account_id: uuid.UUID, topic: str) -> tuple[uuid.UUID, uuid.
                 return None
             org_id = prono.org_id
         elif kind == "brief":
-            # A brief is for the whole newsroom: its discussion's messages and likes.
+            # A published brief is for the whole newsroom: its discussion's messages and likes.
             brief = await session.get(Brief, target)
             if brief is None:
                 return None
@@ -60,6 +61,12 @@ async def authorize(account_id: uuid.UUID, topic: str) -> tuple[uuid.UUID, uuid.
         if kind == "prono":
             visible = await session.scalar(
                 select(Prono.id).where(Prono.id == target, visible_to(member))
+            )
+            if visible is None:
+                return None
+        if kind == "brief":
+            visible = await session.scalar(
+                select(Brief.id).where(Brief.id == target, briefs.visible_to(member))
             )
             if visible is None:
                 return None

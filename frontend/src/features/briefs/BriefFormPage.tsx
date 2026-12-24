@@ -1,14 +1,15 @@
 // Writing a brief (« Nouvelle brève », from « Articles »): its own header (close, title, role),
 // the presentation among three, the image, the title, the subtitle and the text, then a preview
-// of the brief as la une shows it, and the button kept at the bottom of the screen. Journalists
-// and the editor write briefs; a reader who reaches the page goes back to la une. The same form
-// edits a brief (« Modifier » on its page): only what changed is sent.
+// of the brief as la une shows it, when it comes out (now, at a chosen time, or kept as a draft
+// that its author alone sees), and the button kept at the bottom of the screen. Journalists and the editor write briefs; a reader who reaches the page goes back to la une. The same form
+// edits a brief (« Modifier » on its page): only what changed is sent; once published, it no
+// longer offers when.
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
-import { formatNumber } from '../../i18n';
-import { Button, Chip, Field, Icon } from '../../ui/components';
+import { formatNumber, parisDayAt, parisInputToIso, toParisInput } from '../../i18n';
+import { Button, Chip, Field, Icon, Segmented } from '../../ui/components';
 import { toast } from '../../ui/Toaster';
 import { useFormErrors } from '../forms';
 import { useOrg } from '../orgs/api';
@@ -23,6 +24,7 @@ import {
   type BriefIn,
   type BriefLayout,
   type BriefPatch,
+  type BriefState,
 } from './api';
 import { BriefStory } from './BriefStory';
 import styles from './briefs.module.css';
@@ -40,9 +42,23 @@ type Values = {
   title: string;
   subtitle: string;
   description: string;
+  state: BriefState;
+  /** When it comes out, kept while another choice is made. */
+  publishAt: string;
 };
 
-const blank: Values = { layout: 'top', imageId: null, title: '', subtitle: '', description: '' };
+/** Tomorrow at 9:00, Paris time: a sensible time to come out. */
+const defaultTime = () => parisDayAt(1, 9);
+
+const blank = (): Values => ({
+  layout: 'top',
+  imageId: null,
+  title: '',
+  subtitle: '',
+  description: '',
+  state: 'published',
+  publishAt: defaultTime(),
+});
 
 const valuesOf = (brief: Brief): Values => ({
   layout: brief.layout,
@@ -50,6 +66,8 @@ const valuesOf = (brief: Brief): Values => ({
   title: brief.title,
   subtitle: brief.subtitle ?? '',
   description: brief.description ?? '',
+  state: brief.state,
+  publishAt: brief.publish_at ? toParisInput(new Date(brief.publish_at)) : defaultTime(),
 });
 
 const bodyOf = (values: Values): BriefIn => ({
@@ -58,6 +76,8 @@ const bodyOf = (values: Values): BriefIn => ({
   description: values.description.trim() || null,
   image_id: values.imageId,
   layout: values.layout,
+  state: values.state,
+  publish_at: values.state === 'scheduled' ? parisInputToIso(values.publishAt) : null,
 });
 
 function changesOf(before: Values, after: Values): BriefPatch {
@@ -88,11 +108,14 @@ function BriefForm({
   orgId,
   role,
   author,
+  mine = true,
   brief,
 }: {
   orgId: string;
   role: Role;
   author: string;
+  /** Whether the reader is its author. */
+  mine?: boolean;
   /** The brief to edit; a new one without it. */
   brief?: Brief;
 }) {
@@ -106,11 +129,18 @@ function BriefForm({
   const uploadErrors = useFormErrors(upload.error);
   const id = useId();
 
-  const [initial] = useState(() => (brief ? valuesOf(brief) : blank));
+  const [initial] = useState(() => (brief ? valuesOf(brief) : blank()));
   const [values, setValues] = useState(initial);
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
   const changes = brief ? changesOf(initial, values) : {};
+  const state = values.state;
+  // Another writer cannot take a scheduled brief for a draft: only its author would see it.
+  const states: BriefState[] =
+    brief?.state === 'published'
+      ? []
+      : ['published', 'scheduled', ...(mine ? (['draft'] as const) : [])];
+  const changedState = !brief || brief.state !== state;
   const unchanged = Boolean(brief) && Object.keys(changes).length === 0;
   const briefPath = brief ? `/o/${orgId}/breves/${brief.id}` : '';
   const imageUrl = values.imageId ? `/api/orgs/${orgId}/uploads/${values.imageId}` : null;
@@ -120,7 +150,7 @@ function BriefForm({
     if (brief) {
       edit.mutate(changes, {
         onSuccess: () => {
-          toast.success(t('toast.edited'));
+          toast.success(t(changedState ? `toast.${state}` : 'toast.edited'));
           void navigate(briefPath);
         },
       });
@@ -128,7 +158,7 @@ function BriefForm({
     }
     create.mutate(bodyOf(values), {
       onSuccess: (created) => {
-        toast.success(t('toast.published'));
+        toast.success(t(`toast.${state}`));
         void navigate(`/o/${orgId}/breves/${created.id}`);
       },
     });
@@ -281,6 +311,31 @@ function BriefForm({
         />
       </section>
 
+      {states.length > 0 && (
+        <div className={formStyles.fieldset}>
+          <span className={formStyles.label}>{t('form.when')}</span>
+          <Segmented
+            label={t('form.when')}
+            mode="radio"
+            value={state}
+            onChange={(value) => set('state', value)}
+            options={states.map((value) => ({ value, label: t(`form.whenOption.${value}`) }))}
+          />
+          {state === 'scheduled' && (
+            <Field
+              label={t('form.publishAt')}
+              hint={t('form.publishAtHint')}
+              type="datetime-local"
+              value={values.publishAt}
+              min={toParisInput(new Date())}
+              onChange={(event) => set('publishAt', event.target.value)}
+              error={errors.field('publish_at')}
+              required
+            />
+          )}
+        </div>
+      )}
+
       {errors.message && (
         <p role="alert" className={formStyles.alert}>
           {errors.message}
@@ -288,9 +343,9 @@ function BriefForm({
       )}
       <footer className={formStyles.formFoot}>
         <Button type="submit" block disabled={save.isPending || upload.isPending || unchanged}>
-          {t(brief ? 'form.submitEdit' : 'form.submit')}
+          {t(changedState ? `form.submit.${state}` : 'form.submitEdit')}
         </Button>
-        {!brief && <p className={formStyles.note}>{t('form.foot')}</p>}
+        {states.length > 0 && <p className={formStyles.note}>{t(`form.foot.${state}`)}</p>}
       </footer>
     </form>
   );
@@ -320,6 +375,7 @@ export function EditBriefPage() {
       orgId={orgId}
       role={org.data.my_membership.role}
       author={brief.data.created_by.pseudo}
+      mine={brief.data.created_by.id === org.data.my_membership.id}
       brief={brief.data}
     />
   );

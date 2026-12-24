@@ -4,7 +4,6 @@
   "messages_one": "{{count}} MESSAGE",
   "messages_other": "{{count}} MESSAGES",
   "image": "Illustration de la brève",
-  "published": "Publiée le {{date}}",
   "layout": {
     "top": "En tête",
     "side": "À côté",
@@ -32,9 +31,25 @@
     "counter": "{{length}}/{{max}}",
     "preview": "APERÇU À LA UNE",
     "previewTitle": "Le titre de ta brève",
-    "submit": "Publier la brève",
+    "submit": {
+      "published": "Publier la brève",
+      "scheduled": "Programmer la brève",
+      "draft": "Enregistrer le brouillon"
+    },
     "submitEdit": "Enregistrer",
-    "foot": "La brève prend la tête de la une, puis descend à mesure que d'autres articles paraissent. Elle reste dans « Articles »."
+    "foot": {
+      "published": "La brève prend la tête de la une, puis descend à mesure que d'autres articles paraissent. Elle reste dans « Articles ».",
+      "scheduled": "La brève paraîtra toute seule à l'heure dite. D'ici là, seuls les journalistes et la rédaction en chef la voient, dans « Programmées ».",
+      "draft": "Toi seul·e vois ce brouillon, dans « Articles ». Tu le publies ou le programmes quand tu veux."
+    },
+    "when": "PUBLICATION",
+    "whenOption": {
+      "published": "Maintenant",
+      "scheduled": "Programmer",
+      "draft": "Brouillon"
+    },
+    "publishAt": "DATE ET HEURE DE PUBLICATION",
+    "publishAtHint": "Heure de Paris"
   },
   "detail": {
     "back": "LA UNE",
@@ -45,11 +60,24 @@
     "deleteConfirm": "Supprimer cette brève ? Elle quitte la une et les articles pour toute la rédaction.",
     "deleteBack": "Garder",
     "deleteSubmit": "Supprimer",
-    "notFound": "Cette brève n'existe plus."
+    "notFound": "Cette brève n'existe plus.",
+    "publishNow": "Publier maintenant",
+    "deleteUnpublished": "Supprimer cette brève ? Elle n'a pas encore été publiée, et son texte sera perdu."
   },
   "toast": {
     "published": "Brève publiée.",
     "edited": "Brève modifiée.",
-    "deleted": "Brève supprimée."
+    "deleted": "Brève supprimée.",
+    "scheduled": "Brève programmée.",
+    "draft": "Brouillon enregistré."
+  },
+  "when": {
+    "published": "Publiée le {{date}}",
+    "scheduled": "Paraîtra le {{date}} · cachée aux lecteur·rices",
+    "draft": "Modifié le {{date}} · toi seul·e vois ce brouillon"
+  },
+  "tag": {
+    "draft": "BROUILLON",
+    "scheduled": "PROGRAMMÉE"
   }
 }

@@ -11,6 +11,8 @@ export type BriefDetail = components['schemas']['BriefDetail'];
 export type BriefIn = components['schemas']['BriefIn'];
 export type BriefPatch = components['schemas']['BriefPatch'];
 export type BriefLayout = Brief['layout'];
+/** A draft (its author's alone), scheduled (the writers'), or published (everyone's). */
+export type BriefState = Brief['state'];
 
 /** Image above the text, beside it, or behind the title: the order of the form's choice. */
 export const LAYOUTS: BriefLayout[] = ['top', 'side', 'cover'];
@@ -18,11 +20,16 @@ export const LAYOUTS: BriefLayout[] = ['top', 'side', 'cover'];
 export const briefKey = (orgId: string, briefId: string) => ['brief', orgId, briefId] as const;
 export const briefListKey = (orgId: string) => ['briefs', orgId] as const;
 
-/** The newsroom's briefs, the newest first, by pages of `limit` (the server's page size
- *  without it); `enabled: false` waits. */
+/** The newsroom's briefs in a state, by pages of `limit` (the server's page size without it):
+ *  published, the newest first; scheduled, the next one first; one's own drafts, the last
+ *  changed first. `enabled: false` waits. */
 export function useBriefList(
   orgId: string,
-  { enabled = true, limit }: { enabled?: boolean; limit?: number } = {},
+  {
+    state = 'published',
+    enabled = true,
+    limit,
+  }: { state?: BriefState; enabled?: boolean; limit?: number } = {},
 ) {
   const client = useQueryClient();
   // A brief written, edited or deleted anywhere in the newsroom refreshes the list.
@@ -32,7 +39,7 @@ export function useBriefList(
     }
   });
   return useInfiniteQuery({
-    queryKey: [...briefListKey(orgId), limit ?? null],
+    queryKey: [...briefListKey(orgId), state, limit ?? null],
     enabled,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
@@ -40,7 +47,11 @@ export function useBriefList(
         api.GET('/api/orgs/{org_id}/briefs', {
           params: {
             path: { org_id: orgId },
-            query: { ...(limit ? { limit } : {}), ...(pageParam ? { cursor: pageParam } : {}) },
+            query: {
+              state,
+              ...(limit ? { limit } : {}),
+              ...(pageParam ? { cursor: pageParam } : {}),
+            },
           },
         }),
       ),

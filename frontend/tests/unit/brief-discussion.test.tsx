@@ -36,6 +36,8 @@ const coffee: BriefDetail = {
   image_id: null,
   image_url: null,
   created_by: hugo,
+  state: 'published',
+  publish_at: null,
   published_at: '2026-12-18T09:00:00Z',
   updated_at: '2026-12-18T09:00:00Z',
   message_count: 1,

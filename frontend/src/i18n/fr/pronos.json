@@ -25,7 +25,15 @@
     "closedAt": "CLOS LE {{date}}",
     "opensAt": "OUVRE LE {{date}}",
     "pastSeason": "ANCIENNE SAISON",
-    "propose": "Proposer"
+    "propose": "Proposer",
+    "briefFilters": "Filtrer les brèves",
+    "briefTab": {
+      "published": "PUBLIÉES",
+      "scheduled": "PROGRAMMÉES"
+    },
+    "drafts": "MES BROUILLONS",
+    "changedAt": "MODIFIÉ LE {{date}}",
+    "emptyScheduled": "Aucune brève programmée pour l'instant."
   },
   "state": {
     "proposed": "PROPOSÉ",

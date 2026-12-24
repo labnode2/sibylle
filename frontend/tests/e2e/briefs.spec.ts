@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import {
+  advanceClock,
   call,
   createNewsroom,
   invitationPath,
@@ -93,6 +94,52 @@ test('a brief on la une', async ({ browser }, testInfo) => {
     'Qui gagne le baby-foot ?',
   );
   await expect(cami.getByText('La machine à café est réparée')).toHaveCount(0);
+});
+
+test('a draft for its author alone, then a brief published later', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const ines = await newPerson(browser, testInfo, 'Inès');
+  await createNewsroom(ines, 'Sophia Office', 'Inès');
+  const orgId = orgIdOf(ines);
+  const invitation = await invitationPath(ines);
+  const cami = await newPerson(browser, testInfo, 'Camille', invitation);
+  await joinWith(cami, 'Cami');
+  await expect(cami.getByRole('heading', { name: /^La une de / })).toBeVisible();
+  const list = `/o/${orgId}/pronos?type=breves`;
+
+  // Inès keeps a draft: tagged in her list, unknown to Cami.
+  await ines.goto(`/o/${orgId}/breves/nouvelle`);
+  await ines.getByLabel('TITRE', { exact: true }).fill('Le pot est vendredi');
+  await ines.getByRole('radio', { name: 'Brouillon' }).click();
+  await ines.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  await expect(notes(ines)).toContainText('Brouillon enregistré.');
+  await expect(ines.getByText('BROUILLON', { exact: true })).toBeVisible();
+  const page = ines.url();
+  await ines.goto(list);
+  await expect(ines.getByRole('region', { name: 'MES BROUILLONS' })).toContainText(
+    'Le pot est vendredi',
+  );
+  await cami.goto(page);
+  await expect(cami.getByText("Cette brève n'existe plus.")).toBeVisible();
+
+  // She schedules it: it waits under « Programmées ».
+  await ines.goto(`${page}/modifier`);
+  await ines.getByRole('radio', { name: 'Programmer' }).click();
+  await ines.getByRole('button', { name: 'Programmer la brève' }).click();
+  await expect(notes(ines)).toContainText('Brève programmée.');
+  await ines.goto(list);
+  await ines.getByRole('button', { name: 'PROGRAMMÉES' }).click();
+  await expect(ines.getByRole('link', { name: /Le pot est vendredi/ })).toBeVisible();
+  await cami.goto(list);
+  await expect(cami.getByText("Aucune brève pour l'instant.")).toBeVisible();
+  await expect(cami.getByRole('button', { name: 'PROGRAMMÉES' })).toHaveCount(0);
+
+  // Its time comes: Cami's list takes it without reloading.
+  advanceClock('2d');
+  await expect(cami.getByRole('link', { name: /Le pot est vendredi/ })).toBeVisible();
+  await expect(ines.getByText('Aucune brève programmée')).toBeVisible();
 });
 
 const discussion = (page: Page) => page.getByRole('region', { name: 'La discussion' });

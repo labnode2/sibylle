@@ -23,7 +23,7 @@ Sujets autorisés :
 |---|---|---|
 | `org:<id>` | membre actif | la une, les listes, le classement |
 | `prono:<id>` | membre actif de l'organisation du prono | l'écran du prono |
-| `brief:<id>` | membre actif de l'organisation de la brève | la discussion et les réactions de la brève |
+| `brief:<id>` | membre actif de l'organisation de la brève, qui peut la voir | la discussion et les réactions de la brève |
 | `me` | toujours (abonnement automatique) | solde, score, notifications dans l'appli |
 
 Le serveur répond `{"type": "subscribed", "topics": [...]}` ou `{"type": "error", "code": "forbidden_topic", "topic": "..."}`. Un membre qui quitte une organisation ou qui en est retiré est désabonné immédiatement.
@@ -38,6 +38,7 @@ Enveloppe commune : `{"type": "event", "topic": "<sujet>", "event": "<nom>", "at
 | `prono.state_changed` | `org`, `prono` | `{prono_id, state, closes_at, relaunch_count}` (ouverture, clôture à l'heure prévue ou anticipée, relance, refus, annulation) |
 | `prono.edited` | `org`, `prono` | `{prono: PronoSummary}` |
 | `prono.deleted` | `org`, `prono` | `{prono_id}` : la rédaction en chef a supprimé le prono annulé ; le client recharge les listes et la une, et la page du prono, qui répond `404` |
+| `brief.published`, `brief.edited`, `brief.deleted` | `org` | `{brief_id}` ; le client recharge la une, les listes et la brève. Une brève programmée n'est annoncée qu'aux journalistes, un brouillon qu'à son auteur·rice |
 | `bet.placed` | `prono` | `{bet: Bet, pot, bet_count}` ; le client recharge le détail pour la répartition |
 | `bet.placed` | `org` | `{prono_id, pot, bet_count}` (version courte pour les listes) |
 | `prono.resolved` | `org`, `prono` | `{prono_id, settlement_seq, kind: "resolution" \| "correction" \| "cancellation"}` ; le client recharge l'édition spéciale |

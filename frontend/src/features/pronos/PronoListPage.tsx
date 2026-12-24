@@ -5,7 +5,9 @@
 // one to open: on the sections of the chosen filter too, and on « › » while they wait on the
 // next pages. Five at a time, « ‹ » and « › » beside the filters go from one page to the next.
 // The choice and the filter are in the address (`?type=breves`,
-// `?filtre=clos`), for the way back from a prono or a brief. On a computer, as la une and the
+// `?filtre=clos`), for the way back from a prono or a brief. The newsroom's writers have two tabs
+// over the briefs, « Publiées » and « Programmées » (`?filtre=programmees`); their own drafts,
+// tagged « BROUILLON », come before the published ones. On a computer, as la une and the
 // press card, two columns: the choice at the left, the pronos' filters and the list at the right.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +28,7 @@ import {
   uiStyles,
 } from '../../ui/components';
 import { useBriefList, type Brief } from '../briefs/api';
-import { useBriefKicker } from '../briefs/BriefStory';
+import { BriefTag, useBriefKicker } from '../briefs/BriefStory';
 import { useUnread, type UnreadProno } from '../notifications/api';
 import { useOrg } from '../orgs/api';
 import { usePronoList, useSections, type PronoListItem } from './api';
@@ -43,6 +45,13 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS;
 /** What « Articles » lists: the pronos, or the briefs. */
 type Kind = 'pronos' | 'briefs';
+/** The writers' tabs over the briefs. */
+type BriefTab = 'published' | 'scheduled';
+
+const BRIEF_TABS: BriefTab[] = ['published', 'scheduled'];
+const SCHEDULED_PARAM = 'programmees';
+// More drafts than anyone keeps; they are listed whole.
+const DRAFTS_LIMIT = 100;
 
 // Their names in the address.
 const PARAMS: Record<Filter, string> = {
@@ -137,11 +146,14 @@ function dayName(value: string): string {
   }).toUpperCase();
 }
 
+/** When a brief came out, or will. */
+const briefTime = (brief: Brief) => brief.published_at ?? brief.publish_at ?? brief.updated_at;
+
 /** The briefs of a page by day (Paris time): the day between two rules, then its briefs. */
 function BriefDays({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
   const days: { day: string; briefs: Brief[] }[] = [];
   for (const brief of briefs) {
-    const day = parisDay(new Date(brief.published_at));
+    const day = parisDay(new Date(briefTime(brief)));
     const last = days.at(-1);
     if (last?.day === day) last.briefs.push(brief);
     else days.push({ day, briefs: [brief] });
@@ -149,7 +161,7 @@ function BriefDays({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
   return (
     <div className={styles.days}>
       {days.map((group) => {
-        const name = dayName(group.briefs[0]!.published_at);
+        const name = dayName(briefTime(group.briefs[0]!));
         return (
           <section key={group.day} className={styles.day} aria-label={name}>
             <h2 className={styles.dayRule}>{name}</h2>
@@ -165,11 +177,32 @@ function BriefDays({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
   );
 }
 
+/** « MES BROUILLONS »: the member's own, before the published briefs. */
+function Drafts({ orgId, briefs }: { orgId: string; briefs: Brief[] }) {
+  const { t } = useTranslation('pronos');
+  const name = t('list.drafts');
+  return (
+    <section className={styles.day} aria-label={name}>
+      <h2 className={styles.dayRule}>{name}</h2>
+      <ul className={styles.list}>
+        {briefs.map((brief) => (
+          <BriefItem key={brief.id} orgId={orgId} brief={brief} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** A brief in the list: its thumbnail, who wrote it, at what time (its day heads the group) and
- *  its number of messages, its title and its subtitle. */
+ *  its number of messages, its title and its subtitle; a draft has its tag, and when it was last
+ *  changed. */
 function BriefItem({ orgId, brief }: { orgId: string; brief: Brief }) {
+  const { t } = useTranslation('pronos');
   const kicker = useBriefKicker();
-  const time = formatDate(brief.published_at, { hour: '2-digit', minute: '2-digit' });
+  const draft = brief.state === 'draft';
+  const time = draft
+    ? t('list.changedAt', { date: shortDate(brief.updated_at) })
+    : formatDate(briefTime(brief), { hour: '2-digit', minute: '2-digit' });
   return (
     <li>
       <Card as="article">
@@ -181,7 +214,10 @@ function BriefItem({ orgId, brief }: { orgId: string; brief: Brief }) {
             <img src={brief.image_url} alt="" className={styles.briefThumb} loading="lazy" />
           )}
           <span className={styles.briefItemText}>
-            <span className={styles.kicker}>{kicker(brief, { time })}</span>
+            <span className={styles.itemHead}>
+              <span className={styles.kicker}>{kicker(brief, { time })}</span>
+              {draft && <BriefTag state="draft" />}
+            </span>
             <span className={styles.itemTitle}>{brief.title}</span>
             {brief.subtitle && <span className={styles.meta}>{brief.subtitle}</span>}
           </span>
@@ -199,6 +235,16 @@ export function PronoListPage() {
   const [params, setParams] = useSearchParams();
   const kind: Kind = params.get('type') === 'breves' ? 'briefs' : 'pronos';
   const filter = filterOf(params.get('filtre'));
+  const role = org.data?.my_membership.role;
+  const proposing = role === 'reader';
+  const writer = Boolean(role) && !proposing;
+  const briefTab: BriefTab =
+    writer && params.get('filtre') === SCHEDULED_PARAM ? 'scheduled' : 'published';
+  const chooseBriefs = (tab: BriefTab) =>
+    setParams(
+      { type: 'breves', ...(tab === 'scheduled' ? { filtre: SCHEDULED_PARAM } : {}) },
+      { replace: true },
+    );
   const choose = (next: { kind?: Kind; filter?: Filter }) => {
     const query: Record<string, string> = {};
     if ((next.kind ?? kind) === 'briefs') query.type = 'breves';
@@ -213,24 +259,34 @@ export function PronoListPage() {
     enabled: !onBriefs,
     limit: PAGE_SIZE,
   });
-  const briefList = useBriefList(orgId, { enabled: onBriefs, limit: PAGE_SIZE });
+  const briefList = useBriefList(orgId, {
+    state: briefTab,
+    // The tab of the address waits for the member's role.
+    enabled: onBriefs && Boolean(role),
+    limit: PAGE_SIZE,
+  });
+  const draftList = useBriefList(orgId, {
+    state: 'draft',
+    enabled: onBriefs && writer && briefTab === 'published',
+    limit: DRAFTS_LIMIT,
+  });
   const shown = onBriefs ? briefList : list;
   // The page shown: the first one again whenever what is listed changes.
-  const listing = `${kind} ${filter} ${section}`;
+  const listing = `${kind} ${filter} ${section} ${briefTab}`;
   const [paging, setPaging] = useState({ listing, page: 0 });
   if (paging.listing !== listing) setPaging({ listing, page: 0 });
   const loadedPages = shown.data?.pages.length ?? 0;
   const page = paging.listing === listing ? Math.min(paging.page, Math.max(loadedPages - 1, 0)) : 0;
   const items = list.data?.pages[page]?.items ?? [];
   const briefs = briefList.data?.pages[page]?.items ?? [];
+  const drafts =
+    briefTab === 'published' && page === 0 ? (draftList.data?.pages[0]?.items ?? []) : [];
   const hasNext = page + 1 < loadedPages || Boolean(shown.hasNextPage);
   const goTo = (next: number) => setPaging({ listing, page: next });
   const nextPage = () => {
     if (page + 1 < loadedPages) goTo(page + 1);
     else void shown.fetchNextPage().then(() => goTo(page + 1));
   };
-  const role = org.data?.my_membership.role;
-  const proposing = role === 'reader';
   const waiting = useUnread(orgId).data?.pronos ?? [];
   const here = under(filter, waiting);
   const unreadBadge = (count: number) => ({
@@ -291,6 +347,21 @@ export function PronoListPage() {
         </div>
         <div className={styles.listMain}>
           <div className={styles.listBar}>
+            {onBriefs && writer && (
+              <div className={styles.filters} role="group" aria-label={t('list.briefFilters')}>
+                {BRIEF_TABS.map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    className={styles.filter}
+                    aria-pressed={briefTab === tab}
+                    onClick={() => chooseBriefs(tab)}
+                  >
+                    {t(`list.briefTab.${tab}`)}
+                  </button>
+                ))}
+              </div>
+            )}
             {!onBriefs && (
               <div className={styles.filters} role="group" aria-label={t('list.filters')}>
                 {(Object.keys(FILTERS) as Filter[]).map((value) => {
@@ -349,11 +420,16 @@ export function PronoListPage() {
           {shown.isPending ? (
             <p role="status">{t('common:shell.loading')}</p>
           ) : onBriefs ? (
-            briefs.length === 0 ? (
-              <p className={styles.empty}>{t('list.emptyBriefs')}</p>
-            ) : (
-              <BriefDays orgId={orgId} briefs={briefs} />
-            )
+            <div className={styles.days}>
+              {drafts.length > 0 && <Drafts orgId={orgId} briefs={drafts} />}
+              {briefs.length > 0 ? (
+                <BriefDays orgId={orgId} briefs={briefs} />
+              ) : (
+                <p className={styles.empty}>
+                  {t(briefTab === 'scheduled' ? 'list.emptyScheduled' : 'list.emptyBriefs')}
+                </p>
+              )}
+            </div>
           ) : items.length === 0 ? (
             <p className={styles.empty}>{t('list.empty')}</p>
           ) : (

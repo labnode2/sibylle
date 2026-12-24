@@ -3,7 +3,8 @@
 // the list for everyone, its discussion and reactions with it). Under it, its reactions, as under a
 // prono (any emoji, research.md J21). Beside it on a computer, under it on a phone,
 // its discussion, laid out as a prono's: messages, « J'aime », tags; opening the page reads its
-// notifications. The way back leads to the page that opened it: la une, or « Articles ».
+// notifications. A brief not published yet shows « BROUILLON » or « PROGRAMMÉE », and « Publier
+// maintenant »; neither discussion nor reactions until it is out. The way back leads to the page that opened it: la une, or « Articles ».
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
@@ -11,16 +12,20 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '../../api/client';
 import { formatDate } from '../../i18n';
 import { Button, ButtonLink, TopBar } from '../../ui/components';
+import { toast } from '../../ui/Toaster';
+import { useFormErrors } from '../forms';
 import { useReadBrief } from '../notifications/api';
 import { useOrg } from '../orgs/api';
 import { Discussion } from '../pronos/Discussion';
 import pronoStyles from '../pronos/pronos.module.css';
 import { BriefReactions } from '../pronos/ReactionBar';
-import { useBrief, useDeleteBrief, type Brief } from './api';
-import { BriefStory } from './BriefStory';
+import { useBrief, useDeleteBrief, useEditBrief, type Brief } from './api';
+import { BriefStory, BriefTag } from './BriefStory';
 import styles from './briefs.module.css';
 
-const LIST = (orgId: string) => `/o/${orgId}/pronos?type=breves`;
+/** « Articles », where the brief is listed: under « Programmées » while it waits. */
+const LIST = (orgId: string, brief?: Brief) =>
+  `/o/${orgId}/pronos?type=breves${brief?.state === 'scheduled' ? '&filtre=programmees' : ''}`;
 
 function DeleteBrief({ orgId, brief }: { orgId: string; brief: Brief }) {
   const { t } = useTranslation('briefs');
@@ -36,7 +41,7 @@ function DeleteBrief({ orgId, brief }: { orgId: string; brief: Brief }) {
   }
   return (
     <div className={pronoStyles.confirm} role="group" aria-label={t('detail.delete')}>
-      <p>{t('detail.deleteConfirm')}</p>
+      <p>{t(brief.state === 'published' ? 'detail.deleteConfirm' : 'detail.deleteUnpublished')}</p>
       <div className={pronoStyles.actions}>
         <Button variant="secondary" onClick={() => setAsking(false)}>
           {t('detail.deleteBack')}
@@ -46,7 +51,7 @@ function DeleteBrief({ orgId, brief }: { orgId: string; brief: Brief }) {
           disabled={remove.isPending}
           onClick={() =>
             remove.mutate(undefined, {
-              onSuccess: () => void navigate(LIST(orgId), { replace: true }),
+              onSuccess: () => void navigate(LIST(orgId, brief), { replace: true }),
             })
           }
         >
@@ -54,6 +59,28 @@ function DeleteBrief({ orgId, brief }: { orgId: string; brief: Brief }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+function PublishNow({ orgId, brief }: { orgId: string; brief: Brief }) {
+  const { t } = useTranslation('briefs');
+  const publish = useEditBrief(orgId, brief.id);
+  const { message } = useFormErrors(publish.error);
+  return (
+    <>
+      <Button
+        disabled={publish.isPending}
+        onClick={() =>
+          publish.mutate(
+            { state: 'published' },
+            { onSuccess: () => toast.success(t('toast.published')) },
+          )
+        }
+      >
+        {t('detail.publishNow')}
+      </Button>
+      {message && <p role="alert">{message}</p>}
+    </>
   );
 }
 
@@ -68,7 +95,7 @@ export function BriefPage() {
   const fromUne = from === 'une';
   const back = (
     <TopBar
-      back={fromUne ? `/o/${orgId}` : LIST(orgId)}
+      back={fromUne ? `/o/${orgId}` : LIST(orgId, brief.data)}
       backLabel={fromUne ? t('detail.back') : t('detail.backList')}
     />
   );
@@ -83,7 +110,8 @@ export function BriefPage() {
   }
   if (!brief.data) return <p role="status">{t('common:shell.loading')}</p>;
   const data = brief.data;
-  const published = formatDate(data.published_at, {
+  const isPublished = data.state === 'published';
+  const when = formatDate(data.published_at ?? data.publish_at ?? data.updated_at, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -94,7 +122,8 @@ export function BriefPage() {
   return (
     <div className={pronoStyles.page}>
       {back}
-      <div className={pronoStyles.columns}>
+      {/* The second column is the discussion's: none before the brief is out. */}
+      <div className={isPublished ? pronoStyles.columns : styles.alone}>
         <div className={pronoStyles.page}>
           <BriefStory
             brief={data}
@@ -103,11 +132,13 @@ export function BriefPage() {
             imageAlt={t('image')}
             kicker={t('kicker', { author: data.created_by.pseudo.toUpperCase() })}
           >
-            <p className={styles.pageMeta}>{t('published', { date: published })}</p>
+            <BriefTag state={data.state} />
+            <p className={styles.pageMeta}>{t(`when.${data.state}`, { date: when })}</p>
           </BriefStory>
-          <BriefReactions orgId={orgId} briefId={data.id} />
+          {isPublished && <BriefReactions orgId={orgId} briefId={data.id} />}
           {data.can_edit && (
             <div className={pronoStyles.actions}>
+              {!isPublished && <PublishNow orgId={orgId} brief={data} />}
               <ButtonLink variant="secondary" to={`/o/${orgId}/breves/${data.id}/modifier`}>
                 {t('detail.edit')}
               </ButtonLink>
@@ -115,16 +146,18 @@ export function BriefPage() {
             </div>
           )}
         </div>
-        <div className={pronoStyles.page}>
-          {me && (
-            <Discussion
-              orgId={orgId}
-              thread={{ kind: 'brief', id: data.id }}
-              count={data.message_count}
-              me={me.id}
-            />
-          )}
-        </div>
+        {isPublished && (
+          <div className={pronoStyles.page}>
+            {me && (
+              <Discussion
+                orgId={orgId}
+                thread={{ kind: 'brief', id: data.id }}
+                count={data.message_count}
+                me={me.id}
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

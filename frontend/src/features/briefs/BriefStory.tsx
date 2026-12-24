@@ -9,7 +9,8 @@ import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { Brief } from './api';
+import { Chip } from '../../ui/components';
+import type { Brief, BriefState } from './api';
 import styles from './briefs.module.css';
 
 export type BriefSize = 'lead' | 'card' | 'mini' | 'page';
@@ -34,6 +35,13 @@ export function useBriefKicker() {
     ]
       .filter(Boolean)
       .join(' · ');
+}
+
+/** « BROUILLON » or « PROGRAMMÉE », on a brief not published yet. */
+export function BriefTag({ state }: { state: BriefState }) {
+  const { t } = useTranslation('briefs');
+  if (state === 'published') return null;
+  return <Chip variant={state === 'draft' ? 'indigo' : 'ink'}>{t(`tag.${state}`)}</Chip>;
 }
 
 export function BriefStory({

@@ -77,6 +77,10 @@ export function fromParisInput(value: string): Date {
   return new Date(guess.getTime() - offsetAt(first));
 }
 
+/** A datetime-local value as the server takes it; null when empty. */
+export const parisInputToIso = (value: string) =>
+  value ? fromParisInput(value).toISOString() : null;
+
 /** The day of an instant in Paris ("2026-11-05"). */
 export function parisDay(value: Date): string {
   return toParisInput(value).slice(0, 10);

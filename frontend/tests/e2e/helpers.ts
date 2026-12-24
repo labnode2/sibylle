@@ -215,10 +215,12 @@ export function dispatchNotifications(): void {
   throw new Error('dispatch_notifications still had notifications after 100 batches');
 }
 
-/** Moves the simulated clock and lets the worker open and close the pronos. */
+/** Moves the simulated clock and lets the worker open and close the pronos, and publish the
+ *  scheduled briefs. */
 export function advanceClock(duration: string): void {
   sibylle('clock', 'advance', duration);
   sibylle('jobs', 'run', 'advance_pronos');
+  sibylle('jobs', 'run', 'publish_briefs');
 }
 
 // Answers are read loosely in tests: the contract tests check their shape.

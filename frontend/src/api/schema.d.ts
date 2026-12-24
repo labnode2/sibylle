@@ -644,7 +644,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Briefs */
+        /**
+         * List Briefs
+         * @description The published briefs; for the writers, those scheduled (`state=scheduled`, the next one
+         *     first) and their own drafts (`state=draft`, the last changed first).
+         */
         get: operations["list_briefs_api_orgs__org_id__briefs_get"];
         put?: never;
         /** Create Brief */
@@ -1686,10 +1690,14 @@ export interface components {
             image_url: string | null;
             created_by: components["schemas"]["MemberPublic"];
             /**
-             * Published At
-             * Format: date-time
+             * State
+             * @enum {string}
              */
-            published_at: string;
+            state: "draft" | "scheduled" | "published";
+            /** Publish At */
+            publish_at: string | null;
+            /** Published At */
+            published_at: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -1726,6 +1734,14 @@ export interface components {
              * @enum {string}
              */
             layout: "top" | "side" | "cover";
+            /**
+             * State
+             * @default published
+             * @enum {string}
+             */
+            state: "draft" | "scheduled" | "published";
+            /** Publish At */
+            publish_at?: string | null;
         };
         /** BriefList */
         BriefList: {
@@ -1758,10 +1774,14 @@ export interface components {
             image_url: string | null;
             created_by: components["schemas"]["MemberPublic"];
             /**
-             * Published At
-             * Format: date-time
+             * State
+             * @enum {string}
              */
-            published_at: string;
+            state: "draft" | "scheduled" | "published";
+            /** Publish At */
+            publish_at: string | null;
+            /** Published At */
+            published_at: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -1774,7 +1794,8 @@ export interface components {
         };
         /**
          * BriefPatch
-         * @description Only what changes; null clears the subtitle, the text or the image.
+         * @description Only what changes; null clears the subtitle, the text or the image. A published brief
+         *     keeps its `state`.
          */
         BriefPatch: {
             /** Title */
@@ -1787,6 +1808,10 @@ export interface components {
             image_id?: string | null;
             /** Layout */
             layout?: ("top" | "side" | "cover") | null;
+            /** State */
+            state?: ("draft" | "scheduled" | "published") | null;
+            /** Publish At */
+            publish_at?: string | null;
         };
         /**
          * BucketOut
@@ -5564,6 +5589,7 @@ export interface operations {
     list_briefs_api_orgs__org_id__briefs_get: {
         parameters: {
             query?: {
+                state?: "draft" | "scheduled" | "published";
                 cursor?: string | null;
                 limit?: number;
             };

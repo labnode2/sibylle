@@ -112,7 +112,9 @@ décrites dans `specs/002-keycloak-auth/contracts/auth.md`, qui remplace ici `PO
 | DELETE | `/orgs/{org}/pronos/{id}/messages/{message}` | auteur·rice, Réd. chef | → `204` ; `403` pour le message d'un autre |
 | PUT | `/orgs/{org}/pronos/{id}/messages/{message}/like` | Membre | → `204` (aime ; deux fois ne change rien) |
 | DELETE | `/orgs/{org}/pronos/{id}/messages/{message}/like` | Membre | → `204` (n'aime plus) |
-| GET, POST | `/orgs/{org}/briefs/{id}/messages` | Membre | la discussion d'une brève, comme celle d'un prono (mêmes paramètres, mêmes réponses), ouverte dès sa publication ; `404` pour une brève supprimée ou d'une autre rédaction |
+| GET | `/orgs/{org}/briefs` | Membre | `?state=published\|scheduled\|draft&cursor=&limit=` → `{items, next_cursor}` ; publiées (par défaut) de la plus récente à la plus ancienne ; `scheduled` (la prochaine d'abord) et `draft` (les siens seulement) : journalistes et rédaction en chef, `403` sinon |
+| POST, PATCH | `/orgs/{org}/briefs[/{id}]` | Journaliste | `state` (`published` par défaut à la création) et `publish_at`, obligatoire et à venir pour `scheduled` (`422`, `fields.publish_at: missing` ou `in_past`) ; une brève publiée le reste (`409 invalid_state`) ; seul·e son auteur·rice remet une brève programmée en brouillon (`403`) ; `404` pour le brouillon d'un autre |
+| GET, POST | `/orgs/{org}/briefs/{id}/messages` | Membre | la discussion d'une brève, comme celle d'un prono (mêmes paramètres, mêmes réponses), ouverte dès sa publication ; `404` pour une brève pas encore publiée, supprimée ou d'une autre rédaction |
 | DELETE | `/orgs/{org}/briefs/{id}/messages/{message}` | auteur·rice, Réd. chef | → `204` ; `403` pour le message d'un autre |
 | PUT, DELETE | `/orgs/{org}/briefs/{id}/messages/{message}/like` | Membre | → `204` (aime, n'aime plus) |
 | PUT, DELETE | `/orgs/{org}/briefs/{id}/reactions/{emoji}` | Membre | → `204`, comme sous un prono (mêmes règles, même limite) ; la page d'une brève (`GET`, `POST` et `PATCH` sur `/orgs/{org}/briefs[/{id}]`) porte `reactions`, `my_reactions` et `reactors`, pas les listes |

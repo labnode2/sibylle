@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 
 from sibylle.api.deps import CurrentMember, Db, Emoji
-from sibylle.api.schemas import BriefDetail, BriefIn, BriefList, BriefOut, BriefPatch
+from sibylle.api.schemas import BriefDetail, BriefIn, BriefList, BriefOut, BriefPatch, BriefState
+from sibylle.domain.briefs import State
 from sibylle.services import briefs
 
 router = APIRouter(prefix="/orgs/{org_id}/briefs", tags=["briefs"])
@@ -17,10 +18,15 @@ async def list_briefs(
     org_id: uuid.UUID,
     member: CurrentMember,
     session: Db,
+    state: BriefState = "published",
     cursor: str | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
 ) -> BriefList:
-    page, next_cursor = await briefs.latest(session, member, cursor=cursor, limit=limit)
+    """The published briefs; for the writers, those scheduled (`state=scheduled`, the next one
+    first) and their own drafts (`state=draft`, the last changed first)."""
+    page, next_cursor = await briefs.latest(
+        session, member, state=State(state), cursor=cursor, limit=limit
+    )
     items = [BriefOut.model_validate(view) for view in await briefs.views(session, member, page)]
     return BriefList(items=items, next_cursor=next_cursor)
 
@@ -37,7 +43,7 @@ async def create_brief(
 async def get_brief(
     org_id: uuid.UUID, brief_id: uuid.UUID, member: CurrentMember, session: Db
 ) -> BriefDetail:
-    brief = await briefs.get_brief(session, member, brief_id)
+    brief = await briefs.get_brief(session, member, brief_id, unpublished=True)
     return BriefDetail.model_validate(await briefs.view(session, member, brief))
 
 
