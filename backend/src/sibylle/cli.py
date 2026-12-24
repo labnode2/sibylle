@@ -9,7 +9,7 @@ import secrets
 import sys
 import uuid
 from collections.abc import Callable, Sequence
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sibylle import clock
 
@@ -173,12 +173,15 @@ def _seasons_close(args: argparse.Namespace) -> None:
 
 def _secret_code_add(args: argparse.Namespace) -> None:
     from sibylle.db.session import dispose_engine, transaction
+    from sibylle.domain.seasons import PARIS
     from sibylle.services.collection import add_secret_code
+
+    expires_at = datetime.combine(args.before, time(), PARIS) if args.before else None
 
     async def run() -> None:
         try:
             async with transaction() as session:
-                await add_secret_code(session, args.code, args.item_key)
+                await add_secret_code(session, args.code, args.item_key, expires_at=expires_at)
             print(f"code ajouté pour {args.item_key}")
         except LookupError as error:
             raise SystemExit(f"objet inconnu : {args.item_key}") from error
@@ -374,6 +377,12 @@ def build_parser() -> argparse.ArgumentParser:
     add_parser.add_argument("code")
     add_parser.add_argument(
         "item_key", help="clé d'un objet du catalogue, par exemple ball-halloween"
+    )
+    add_parser.add_argument(
+        "--before",
+        type=date.fromisoformat,
+        metavar="AAAA-MM-JJ",
+        help="le code ne marche plus à partir de ce jour, minuit heure de Paris (sans fin sinon)",
     )
 
     orgs_parser = commands.add_parser("orgs", help="rédactions")

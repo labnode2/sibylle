@@ -2,6 +2,7 @@
 press card that shows a member's statistics, trophies and collection."""
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, or_, select, tuple_
@@ -135,23 +136,27 @@ def _fingerprint(code: str) -> str:
     return token_hash(code.strip().upper())
 
 
-async def add_secret_code(session: AsyncSession, code: str, item_key: str) -> SecretCode:
+async def add_secret_code(
+    session: AsyncSession, code: str, item_key: str, *, expires_at: datetime | None = None
+) -> SecretCode:
     item = await session.scalar(select(CatalogItem).where(CatalogItem.key == item_key))
     if item is None:
         raise LookupError(f"no catalog item {item_key!r}")
-    secret = SecretCode(code_hash=_fingerprint(code), item_id=item.id)
+    secret = SecretCode(code_hash=_fingerprint(code), item_id=item.id, expires_at=expires_at)
     session.add(secret)
     await session.flush()
     return secret
 
 
 async def redeem(session: AsyncSession, member: Membership, code: str) -> CatalogItem:
-    """Unlocks a code's surprise, once per member."""
+    """Unlocks a code's surprise, once per member and before the code expires."""
     secret = await session.scalar(
         select(SecretCode).where(SecretCode.code_hash == _fingerprint(code), SecretCode.active)
     )
     if secret is None:
         raise AppError("validation_error", {"code": "unknown"})
+    if secret.expires_at is not None and secret.expires_at <= clock.now():
+        raise AppError("validation_error", {"code": "expired"})
     item = await session.get(CatalogItem, secret.item_id)
     assert item is not None
     used = await session.execute(

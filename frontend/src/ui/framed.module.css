@@ -52,6 +52,38 @@
     8 round;
 }
 
+/* The Christmas frame, a candy cane under the snow: one drawing of 48 × 48 pixels laid over the
+   avatar, which fills the 32 × 32 in its middle; the icicles and the bow overlap it a little. The
+   glints on the snow are a second drawing, which twinkles; without animations, they stay lit. */
+.christmas {
+  position: relative;
+  padding: calc(var(--avatar-size) / 4);
+}
+
+.christmas::before,
+.christmas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./assets/frame-christmas.svg') 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.christmas::after {
+  background-image: url('./assets/frame-christmas-lights.svg');
+  animation: snow-glints 2.4s steps(4) infinite alternate;
+}
+
+@keyframes snow-glints {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.15;
+  }
+}
+
 /* The animations around the avatar (and its frame). They are drawn outside the avatar's box,
    so that the layout does not move whether a member wears one or not. */
 .animated {
@@ -401,6 +433,10 @@
   box-shadow:
     0 0 0 1px #5c3d05,
     inset 0 0 0 1px #c99a18;
+}
+
+.compact .christmas {
+  padding: calc(var(--avatar-size) / 4);
 }
 
 .compact .vine,

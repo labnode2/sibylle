@@ -346,6 +346,39 @@ async def test_secret_codes(make_org: MakeOrg, person: MakePerson) -> None:
     assert blocked.status_code == 429 and blocked.json()["error"]["code"] == "rate_limited"
 
 
+async def test_the_christmas_frame_comes_from_a_code_that_expires(
+    make_org: MakeOrg, person: MakePerson, fake_clock: clock.FakeClock
+) -> None:
+    """The frame is never on sale; its code works until the instant it expires, and the frame
+    stays with whoever unlocked it in time."""
+    end = datetime(2026, 12, 31, tzinfo=PARIS)
+    fake_clock.set(end - timedelta(minutes=5))
+    org = await make_org()
+    cami = await person(org, "reader", "Cami")
+    leo = await person(org, "reader", "Léo")
+    async with transaction() as session:
+        await add_secret_code(session, "HIVER-TEST", "frame-christmas", expires_at=end)
+    assert "frame-christmas" not in await catalog(cami.client, org.id)
+    redeem = org_url(org.id, "/secret-codes/redeem")
+
+    in_time = await cami.client.post(redeem, json={"code": "hiver-test"})
+    assert in_time.status_code == 201, in_time.text
+    frame = in_time.json()["item"]
+    assert (frame["kind"], frame["key"], frame["price"]) == ("frame", "frame-christmas", None)
+
+    fake_clock.set(end)
+    late = await leo.client.post(redeem, json={"code": "HIVER-TEST"})
+    assert late.status_code == 422
+    assert late.json()["error"]["fields"] == {"code": "expired"}
+    assert "frame-christmas" not in await catalog(leo.client, org.id)
+
+    assert (await catalog(cami.client, org.id))["frame-christmas"]["owned"] is True
+    worn = await cami.client.patch(
+        org_url(org.id, "/members/me"), json={"avatar_frame_item_id": frame["id"]}
+    )
+    assert worn.status_code == 200 and worn.json()["frame"] == "frame-christmas"
+
+
 async def test_the_showcase_shows_three_things_of_my_own(
     make_org: MakeOrg, person: MakePerson
 ) -> None:

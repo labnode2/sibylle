@@ -75,6 +75,7 @@
     "label": "TON CODE",
     "submit": "Débloquer",
     "unknown": "Ce code ne mène nulle part.",
+    "expired": "Trop tard : ce code n'est plus valable.",
     "unlocked": "Débloqué : {{name}} !"
   },
   "ledger": {
@@ -154,6 +155,7 @@
     "frame-vine": "Cadre liane",
     "frame-flowers": "Cadre fleuri",
     "frame-gold": "Cadre doré",
+    "frame-christmas": "Cadre de Noël",
     "animation-sun": "Animation soleil",
     "animation-shine": "Animation éclat",
     "animation-sparkles": "Animation étincelles",

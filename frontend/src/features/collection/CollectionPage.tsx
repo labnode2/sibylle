@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 
+import { ApiError } from '../../api/client';
 import { formatDate, formatNumber } from '../../i18n';
 import { Button, Card, Chip, Coins, Field, TopBar } from '../../ui/components';
 import { toast } from '../../ui/Toaster';
@@ -212,6 +213,7 @@ function SecretCode({ orgId }: { orgId: string }) {
   const { t } = useTranslation('profile');
   const { redeem } = useCollectionActions(orgId);
   const errors = useFormErrors(redeem.error);
+  const expired = redeem.error instanceof ApiError && redeem.error.fields.code === 'expired';
   const [code, setCode] = useState('');
 
   const submit = (event: FormEvent) => {
@@ -234,7 +236,9 @@ function SecretCode({ orgId }: { orgId: string }) {
           maxLength={64}
           autoComplete="off"
           onChange={(event) => setCode(event.target.value)}
-          error={errors.field('code') ? t('secret.unknown') : undefined}
+          error={
+            errors.field('code') ? t(expired ? 'secret.expired' : 'secret.unknown') : undefined
+          }
         />
         <Button type="submit" disabled={!code.trim() || redeem.isPending}>
           {t('secret.submit')}

@@ -93,6 +93,15 @@ describe('MemberAvatar', () => {
   });
 });
 
+describe('the Christmas frame', () => {
+  it('is sized on the avatar it goes around', () => {
+    render(<FramedAvatar image={avatar('Iris')} frame="frame-christmas" size={96} />);
+    const framed = screen.getByTestId('avatar-Iris').parentElement!;
+    expect(framed.className).toMatch(/christmas/);
+    expect(framed.style.getPropertyValue('--avatar-size')).toBe('96px');
+  });
+});
+
 describe('the flowers animation', () => {
   it("grows three flowers at the feet of the avatar, bigger around the press card's", () => {
     render(<FramedAvatar image={avatar('Iris')} animation="animation-flowers" size={96} />);

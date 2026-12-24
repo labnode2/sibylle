@@ -1,6 +1,6 @@
 // An avatar in the frame its member chose in the collection (`frame-ink`, `frame-indigo`,
-// `frame-double`, `frame-dotted`, `frame-vine`, `frame-flowers`, `frame-gold`), or none, and
-// with the animation they chose around it (`animation-sun`, `animation-shine`,
+// `frame-double`, `frame-dotted`, `frame-vine`, `frame-flowers`, `frame-gold`, and `frame-christmas`,
+// which only a secret code gives), or none, and with the animation they chose around it (`animation-sun`, `animation-shine`,
 // `animation-sparkles`, `animation-flowers`, and `animation-paparazzi`, which only la roue de la
 // fortune's Scoop gives), or none. Without animations (.reduce-motion,
 // prefers-reduced-motion), the animation stands still.
@@ -17,6 +17,7 @@ const FRAMES: Record<string, string | undefined> = {
   'frame-vine': styles.vine,
   'frame-flowers': styles.floral,
   'frame-gold': styles.gold,
+  'frame-christmas': styles.christmas,
 };
 
 const ANIMATIONS: Record<string, string | undefined> = {
@@ -58,7 +59,11 @@ export function FramedAvatar({
   const animationStyle = animation ? ANIMATIONS[animation] : undefined;
   const pixels = <PixelImage image={image} size={size} label={label} />;
   // The drawn frames' pixels: 1 px around small avatars, 2 px around the press card's.
-  const scale = { '--frame-px': size >= 96 ? '2px' : '1px' } as CSSProperties;
+  // The Christmas frame is one drawing, sized on the avatar.
+  const scale = {
+    '--frame-px': size >= 96 ? '2px' : '1px',
+    '--avatar-size': `${size}px`,
+  } as CSSProperties;
   const framed = frameStyle ? (
     <span className={`${styles.frame} ${frameStyle}`} style={scale}>
       {pixels}

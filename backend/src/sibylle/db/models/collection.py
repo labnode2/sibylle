@@ -56,6 +56,8 @@ class SecretCode(Base):
     code_hash: Mapped[str] = mapped_column(Text, unique=True)
     item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("catalog_items.id"))
     active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    # From this instant the code no longer works; what it unlocked stays. None: no end.
+    expires_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(default=lambda: clock.now())
 
 

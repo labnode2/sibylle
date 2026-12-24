@@ -272,7 +272,7 @@ PK (`org_id`, `week_start`) ; `week_start` (date du lundi, Paris), `item_id` (un
 
 ### secret_codes, secret_code_redemptions
 
-`secret_codes` : `id`, `code_hash` (unique), `item_id`, `active`. `secret_code_redemptions` : unique (`secret_code_id`, `membership_id`), `redeemed_at`. Saisie limitée en débit pour empêcher l'essai systématique.
+`secret_codes` : `id`, `code_hash` (unique), `item_id`, `active`, `expires_at` (l'instant où le code cesse de marcher ; `NULL` s'il n'a pas de fin). `secret_code_redemptions` : unique (`secret_code_id`, `membership_id`), `redeemed_at`. Saisie limitée en débit pour empêcher l'essai systématique.
 
 ## Interactions
 
