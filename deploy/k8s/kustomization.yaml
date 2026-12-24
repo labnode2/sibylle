@@ -26,7 +26,7 @@ configMapGenerator:
       - PUBLIC_ORIGIN=https://app.sibylle.cc
 images:
   - name: registry.labnode.ovh/sibylle/backend
-    newTag: sha-27502c3
+    newTag: sha-b2e6ff4
   - name: registry.labnode.ovh/sibylle/web
     newTag: sha-b2e6ff4
   - name: registry.labnode.ovh/sibylle/site
