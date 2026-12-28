@@ -28,6 +28,6 @@ images:
   - name: registry.labnode.ovh/sibylle/backend
     newTag: sha-ebcd47f
   - name: registry.labnode.ovh/sibylle/web
-    newTag: sha-4cf8d00
+    newTag: sha-1714b9f
   - name: registry.labnode.ovh/sibylle/site
     newTag: sha-bb3c901
