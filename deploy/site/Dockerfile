@@ -14,7 +14,7 @@ COPY frontend/src/styles/tokens.css /src/frontend/src/styles/
 COPY site/ ./
 RUN npm run build
 
-FROM nginx:1.30-alpine
+FROM nginx:1.31-alpine
 # nginx's own site and pages go, and its `user` directive: it already runs as that user
 # (deploy/k8s/site.yaml), and the directive would only warn.
 RUN rm /etc/nginx/conf.d/default.conf \
