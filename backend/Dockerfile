@@ -4,7 +4,7 @@
 # Elle tourne sous un utilisateur sans droits ; seules les images envoyées s'écrivent, dans
 # /data/uploads.
 
-FROM python:3.14-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /bin/uv
 # Le bytecode compilé une fois pour toutes, des copies plutôt que des liens vers le cache (un
 # montage qui disparaît après la construction), le Python de l'image et pas un autre, et
@@ -20,7 +20,7 @@ COPY . .
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 RUN useradd --system --user-group --uid 10001 --no-create-home --home-dir /nonexistent \
         --shell /usr/sbin/nologin sibylle \
     && mkdir -p /data/uploads \
